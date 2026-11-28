@@ -283,4 +283,6 @@ export default defineSchema({
     alertId: v.optional(v.id('alerts')),
   }).index('by_user', ['userId']).index('by_status_due', ['status', 'dueAt']),
   rateLimits: defineTable({ key: v.string(), windowStart: v.number(), hits: v.number() }).index('by_key', ['key']),
+  // Sign in with Apple: refresh token om bij accountverwijdering in te trekken (alleen server, nooit naar de app).
+  appleSiwaTokens: defineTable({ userId: v.id('users'), refreshToken: v.string(), createdAt: v.number() }).index('by_user', ['userId']),
 });

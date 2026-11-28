@@ -8,6 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "nl.safewalk.app",
+      "usesAppleSignIn": true,
       "supportsTablet": false,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "SafeWalk gebruikt je locatie om je reis te delen met contacten die jij kiest, om een bestemming op de kaart te tonen en om je laatst bekende locatie mee te sturen bij SOS.",
@@ -95,6 +96,7 @@
         }
       ],
       "expo-web-browser",
+      "expo-apple-authentication",
       [
         "expo-camera",
         {

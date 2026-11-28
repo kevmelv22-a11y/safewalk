@@ -4,7 +4,7 @@ import { useAuthActions } from '@convex-dev/auth/react';
 import { useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { Logo } from '../src/components/Logo';
-import { GoogleButton } from '../src/components/GoogleButton';
+import { SocialLoginButtons } from '../src/components/SocialLoginButtons';
 import { AuthPanel } from '../src/components/AuthPanel';
 import { AuthCapabilityNotice, mapAuthEmailError } from '../src/components/AuthCapabilityNotice';
 import { Screen, H1, P, Button, Field, Notice } from '../src/components/ui';
@@ -37,8 +37,7 @@ export default function Login() {
         <H1>Inloggen</H1>
         <P muted>Log in met je SafeWalk-account. Bij direct gevaar bel je zelf 112 — SafeWalk doet dat niet automatisch.</P>
         <AuthCapabilityNotice providers={providers} />
-        <GoogleButton />
-        {providers?.google ? <P muted style={{ textAlign: 'center' }}>of met e-mail</P> : null}
+        <SocialLoginButtons google={providers?.google} mode="signIn" />
         <Field label="E-mailadres" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="naam@voorbeeld.nl" />
         <Field label="Wachtwoord" value={pw} onChangeText={setPw} secureTextEntry autoComplete="current-password" placeholder="••••••••••" />
         {err && <Notice kind="danger">{err}</Notice>}

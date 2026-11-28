@@ -473,9 +473,9 @@ describe('Google OAuth', () => {
     const t = convexTest(schema, modules);
     delete process.env.AUTH_GOOGLE_ID; delete process.env.AUTH_GOOGLE_SECRET;
     delete process.env.RESEND_API_KEY; delete process.env.AUTH_EMAIL_DEV_LOG;
-    expect(await t.query(api.auth.providers, {})).toEqual({ google: false, email: false, emailDelivery: false, emailDevLog: false });
+    expect(await t.query(api.auth.providers, {})).toEqual({ google: false, apple: true, email: false, emailDelivery: false, emailDevLog: false });
     process.env.AUTH_GOOGLE_ID = 'id'; process.env.AUTH_GOOGLE_SECRET = 'secret';
-    expect(await t.query(api.auth.providers, {})).toEqual({ google: true, email: false, emailDelivery: false, emailDevLog: false });
+    expect(await t.query(api.auth.providers, {})).toEqual({ google: true, apple: true, email: false, emailDelivery: false, emailDevLog: false });
     delete process.env.AUTH_GOOGLE_ID; delete process.env.AUTH_GOOGLE_SECRET;
   });
   test('OAuth-gebruiker krijgt profiel + gratis abonnement (idempotent)', async () => {

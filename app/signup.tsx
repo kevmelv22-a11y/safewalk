@@ -4,7 +4,7 @@ import { useAuthActions } from '@convex-dev/auth/react';
 import { useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { Logo } from '../src/components/Logo';
-import { GoogleButton } from '../src/components/GoogleButton';
+import { SocialLoginButtons } from '../src/components/SocialLoginButtons';
 import { AuthPanel } from '../src/components/AuthPanel';
 import { AuthCapabilityNotice, mapAuthEmailError } from '../src/components/AuthCapabilityNotice';
 import { Screen, H1, P, Button, Field, Notice } from '../src/components/ui';
@@ -38,8 +38,7 @@ export default function SignUp() {
       <AuthPanel>
         <H1>Account aanmaken</H1>
         <AuthCapabilityNotice providers={providers} />
-        <GoogleButton />
-        {providers?.google ? <P muted style={{ textAlign: 'center' }}>of met e-mail</P> : null}
+        <SocialLoginButtons google={providers?.google} mode="signUp" />
         <P muted>Je naam is alleen zichtbaar voor je vertrouwde contacten.</P>
         <Field label="Naam" value={name} onChangeText={setName} autoComplete="name" placeholder="Voornaam" />
         <Field label="E-mailadres" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="naam@voorbeeld.nl" />
