@@ -27,6 +27,7 @@ import type * as deviceStatus from "../deviceStatus.js";
 import type * as geo from "../geo.js";
 import type * as geofence from "../geofence.js";
 import type * as homeCheckIn from "../homeCheckIn.js";
+import type * as homeCheckInLogic from "../homeCheckInLogic.js";
 import type * as http from "../http.js";
 import type * as incidents from "../incidents.js";
 import type * as lib from "../lib.js";
@@ -77,6 +78,7 @@ declare const fullApi: ApiFromModules<{
   geo: typeof geo;
   geofence: typeof geofence;
   homeCheckIn: typeof homeCheckIn;
+  homeCheckInLogic: typeof homeCheckInLogic;
   http: typeof http;
   incidents: typeof incidents;
   lib: typeof lib;
