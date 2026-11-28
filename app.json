@@ -168,6 +168,14 @@
         {
           "motionPermission": false
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "usePrecompiledModules": false
+          }
+        }
       ]
     ],
     "experiments": {
