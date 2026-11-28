@@ -1,9 +1,10 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../lib/theme';
 import { ThemeBackdrop } from './ThemeBackdrop';
 import { ConnectionBanner } from './ConnectionBanner';
+import { keyboardDoneAccessoryProps } from './KeyboardDoneBar';
 
 export function Screen({
   children, scroll = true, ambient = true, backgroundColor,
@@ -15,11 +16,28 @@ export function Screen({
 }) {
   const t = useTheme();
   const bg = backgroundColor ?? t.bg;
-  const inner = <View style={{ padding: 20, gap: 14 }}><ConnectionBanner />{children}</View>;
+  // Tik buiten een veld: toetsenbord weg. Pressable vangt alleen lege ruimte; knoppen en velden blijven werken.
+  const inner = (
+    <Pressable accessible={false} onPress={Keyboard.dismiss} style={{ padding: 20, gap: 14, flexGrow: 1 }}>
+      <ConnectionBanner />
+      {children}
+    </Pressable>
+  );
+  const body = scroll ? (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      contentContainerStyle={{ flexGrow: 1 }}
+    >
+      {inner}
+    </ScrollView>
+  ) : inner;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
       {ambient ? <ThemeBackdrop /> : null}
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {body}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -79,6 +97,10 @@ export function Field(props: TextInputProps & { label: string }) {
       <TextInput
         accessibilityLabel={props.label}
         placeholderTextColor={t.placeholder}
+        returnKeyType={props.multiline ? undefined : 'done'}
+        blurOnSubmit={!props.multiline}
+        onSubmitEditing={props.multiline ? undefined : Keyboard.dismiss}
+        {...keyboardDoneAccessoryProps()}
         {...props}
         style={{
           color: t.text,

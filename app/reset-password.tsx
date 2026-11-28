@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Keyboard } from 'react-native';
 import { useConvexAuth } from 'convex/react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuthActions } from '@convex-dev/auth/react';
@@ -41,7 +42,7 @@ export default function ResetPassword() {
       <H1>Nieuw wachtwoord instellen</H1>
       <P muted>Vul de code van 6 cijfers uit de e-mail in en kies een nieuw wachtwoord. De code is 15 minuten geldig.</P>
       <Field label="E-mailadres" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-      <Field label="Code (6 cijfers)" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
+      <Field label="Code (6 cijfers)" value={code} onChangeText={(v) => { setCode(v); if (normalizeCode(v)) Keyboard.dismiss(); }} keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
       <Field label="Nieuw wachtwoord (min. 10 tekens)" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
       <Field label="Herhaal nieuw wachtwoord" value={pw2} onChangeText={setPw2} secureTextEntry autoComplete="new-password" />
       {err && <Notice kind="danger">{err}</Notice>}

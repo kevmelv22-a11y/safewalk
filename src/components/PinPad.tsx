@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
+import { keyboardDoneAccessoryProps } from './KeyboardDoneBar';
 import { SAFETY_CODE_HINT_NL, SAFETY_CODE_MAX, safetyCodeIssue } from '../../convex/safetyCode';
 import { useTheme } from '../lib/theme';
 import { Notice } from './ui';
@@ -69,6 +70,8 @@ export function PinPad({ title, hint = SAFETY_CODE_HINT_NL, error, busy, onSubmi
         textContentType="none"
         importantForAutofill="no"
         keyboardType="default"
+        returnKeyType="done"
+        {...keyboardDoneAccessoryProps()}
         maxLength={SAFETY_CODE_MAX + 1}
         placeholder="Cijfers en letters"
         placeholderTextColor={t.placeholder}

@@ -24,6 +24,7 @@ import { registerPush } from '../src/lib/notifications';
 import { paramsFromNotificationData } from '../src/lib/fakeCall';
 import { openRingOnce } from '../src/lib/fakeCallRunner';
 import { HomeCheckInBoundary, HomeCheckInKeeper } from '../src/lib/homeCheckInKeeper';
+import { KeyboardDoneBar } from '../src/components/KeyboardDoneBar';
 
 function PurchasesBootstrap() {
   const status = useQuery(api.billing.status);
@@ -138,6 +139,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings/kinderen" options={{ title: 'Kinderen' }} />
           <Stack.Screen name="ouder/[linkId]" options={{ title: 'Kind volgen' }} />
         </Stack>
+        <KeyboardDoneBar />
       </ConvexAuthProvider>
     </SafeAreaProvider>
   );

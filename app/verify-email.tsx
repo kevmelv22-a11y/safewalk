@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Keyboard } from 'react-native';
 import { useConvexAuth } from 'convex/react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuthActions } from '@convex-dev/auth/react';
@@ -38,7 +39,7 @@ export default function VerifyEmail() {
       <Logo size="small" />
       <H1>Bevestig je e-mailadres</H1>
       <P muted>{email ? `We hebben een code van 6 cijfers gestuurd naar ${email}.` : 'We hebben je een code van 6 cijfers gestuurd.'} Vul die hieronder in. De code is 15 minuten geldig.</P>
-      <Field label="Code (6 cijfers)" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
+      <Field label="Code (6 cijfers)" value={code} onChangeText={(v) => { setCode(v); if (normalizeCode(v)) Keyboard.dismiss(); }} keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
       {err && <Notice kind="danger">{err}</Notice>}
       {info && <Notice kind="info">{info}</Notice>}
       <Button title="Bevestigen" onPress={submit} loading={busy} disabled={!code || !email} />
