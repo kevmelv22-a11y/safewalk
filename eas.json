@@ -43,7 +43,8 @@
         "EXPO_PUBLIC_CONVEX_SITE_URL": "https://agile-capybara-401.convex.site"
       },
       "ios": {
-        "resourceClass": "m-medium"
+        "resourceClass": "m-medium",
+        "credentialsSource": "local"
       },
       "android": {
         "buildType": "app-bundle"
