@@ -44,6 +44,7 @@ import type * as rideShare from "../rideShare.js";
 import type * as safetyCode from "../safetyCode.js";
 import type * as security from "../security.js";
 import type * as sessions from "../sessions.js";
+import type * as socialAuth from "../socialAuth.js";
 import type * as sos from "../sos.js";
 import type * as trackPage from "../trackPage.js";
 import type * as tracking from "../tracking.js";
@@ -92,6 +93,7 @@ declare const fullApi: ApiFromModules<{
   safetyCode: typeof safetyCode;
   security: typeof security;
   sessions: typeof sessions;
+  socialAuth: typeof socialAuth;
   sos: typeof sos;
   trackPage: typeof trackPage;
   tracking: typeof tracking;
