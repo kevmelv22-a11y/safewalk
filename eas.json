@@ -69,7 +69,8 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "<APP_STORE_CONNECT_APP_ID>"
+        "ascAppId": "6840345427",
+        "appleTeamId": "8R5FHPKJUN"
       },
       "android": {
         "track": "internal",
