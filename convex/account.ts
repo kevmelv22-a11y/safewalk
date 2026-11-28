@@ -2,6 +2,7 @@ import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import type { TableNames } from './_generated/dataModel';
 import { audit, fail, isAdmin, rateLimit, requireUser } from './lib';
+import { scheduleAppleRevocation } from './appleSiwa';
 
 /** Verwijdert account + alle gekoppelde data, incl. locatiegeschiedenis en auth-gegevens. */
 export const deleteAccount = mutation({ args: { confirm: v.string() }, handler: async (ctx, { confirm }) => {
@@ -81,6 +82,8 @@ export const deleteAccount = mutation({ args: { confirm: v.string() }, handler: 
   await del(await q('blocks').withIndex('by_blocked', (x) => x.eq('blockedId', uid)).collect());
   for (const row of await q('abuseReports').collect()) if (row.reportedId === uid) await ctx.db.delete(row._id);
 
+  // Sign in with Apple: token bij Apple intrekken (ingepland; een fout blokkeert verwijderen niet)
+  await scheduleAppleRevocation(ctx, uid);
   // Convex Auth-tabellen
   for (const s of await q('authSessions').withIndex('userId', (x) => x.eq('userId', uid)).collect()) {
     await del(await q('authRefreshTokens').withIndex('sessionId', (x) => x.eq('sessionId', s._id)).collect());

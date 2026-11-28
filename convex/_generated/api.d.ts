@@ -12,6 +12,7 @@ import type * as account from "../account.js";
 import type * as admin from "../admin.js";
 import type * as age from "../age.js";
 import type * as ageGate from "../ageGate.js";
+import type * as appleSiwa from "../appleSiwa.js";
 import type * as assistant from "../assistant.js";
 import type * as auth from "../auth.js";
 import type * as authEmail from "../authEmail.js";
@@ -61,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   age: typeof age;
   ageGate: typeof ageGate;
+  appleSiwa: typeof appleSiwa;
   assistant: typeof assistant;
   auth: typeof auth;
   authEmail: typeof authEmail;

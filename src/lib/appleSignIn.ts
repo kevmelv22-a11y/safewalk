@@ -1,6 +1,7 @@
 /** Pure helpers voor native Inloggen met Apple (testbaar zonder native module). */
 export type AppleCredentialLike = {
   identityToken: string | null;
+  authorizationCode?: string | null;
   fullName?: { givenName?: string | null; familyName?: string | null } | null;
 };
 
@@ -11,6 +12,8 @@ export type AppleCredentialLike = {
 export function appleSignInParams(cred: AppleCredentialLike, rawNonce: string): Record<string, string> {
   if (!cred.identityToken) throw new Error('APPLE_NO_TOKEN');
   const params: Record<string, string> = { idToken: cred.identityToken, nonce: rawNonce };
+  // Eenmalige code: de server wisselt hem in zodat Apple-toegang bij accountverwijdering kan worden ingetrokken.
+  if (cred.authorizationCode) params.authorizationCode = cred.authorizationCode;
   const given = cred.fullName?.givenName?.trim(); const family = cred.fullName?.familyName?.trim();
   if (given) params.givenName = given.slice(0, 80);
   if (family) params.familyName = family.slice(0, 80);

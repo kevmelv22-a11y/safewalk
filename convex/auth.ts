@@ -7,6 +7,10 @@ import { query, type MutationCtx } from './_generated/server';
 import type { Id } from './_generated/dataModel';
 import { ResendOTPReset, ResendOTPVerify } from './authEmail';
 import { appleProfile, cleanDisplayName, verifyAppleIdentityToken } from './socialAuth';
+import { exchangeAppleCode, siwaConfig } from './appleSiwa';
+import { makeFunctionReference } from 'convex/server';
+
+const storeAppleRefreshToken = makeFunctionReference<'mutation', { userId: Id<'users'>; refreshToken: string }>('appleSiwa:storeRefreshToken');
 
 export const googleConfigured = () => Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
@@ -58,6 +62,17 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           // Koppelen via e-mail alleen bij een door Apple geverifieerd, niet-afgeschermd adres.
           shouldLinkViaEmail: identity.emailVerified && !identity.isPrivateEmail,
         });
+        // Refresh token ophalen zodat we het bij accountverwijdering bij Apple kunnen intrekken. Mislukt dit, dan gaat inloggen door.
+        const code = credentials.authorizationCode;
+        const cfg = siwaConfig();
+        if (cfg && typeof code === 'string' && code) {
+          try {
+            const refreshToken = await exchangeAppleCode(code, identity.sub, cfg);
+            if (refreshToken) await ctx.runMutation(storeAppleRefreshToken, { userId: user._id, refreshToken });
+          } catch (e) {
+            console.warn('Apple code-inwisseling fout:', e instanceof Error ? e.name : 'onbekend');
+          }
+        }
         return { userId: user._id };
       },
     }),

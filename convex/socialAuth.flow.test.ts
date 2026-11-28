@@ -91,6 +91,67 @@ describe('Inloggen met Apple (Convex Auth)', () => {
     expect(await t.run((ctx) => ctx.db.query('users').collect())).toHaveLength(0);
   });
 
+  describe('Apple-tokens intrekken bij accountverwijdering', () => {
+    let calls: { url: string; body: URLSearchParams }[] = [];
+    let revokeStatus = 200;
+    beforeEach(async () => {
+      calls = []; revokeStatus = 200;
+      const kp = await generateKeyPair('ES256', { extractable: true });
+      process.env.APPLE_TEAM_ID = 'TEAM123456'; process.env.APPLE_SIWA_KEY_ID = 'KEY1234567';
+      process.env.APPLE_SIWA_PRIVATE_KEY = await exportPKCS8(kp.privateKey);
+      vi.stubGlobal('fetch', vi.fn(async (u: string | URL, init?: { body?: string }) => {
+        const url = String(u);
+        if (url === 'https://appleid.apple.com/auth/keys') return new Response(JSON.stringify({ keys: [appleJwk] }), { status: 200 });
+        calls.push({ url, body: new URLSearchParams(init?.body ?? '') });
+        if (url === 'https://appleid.apple.com/auth/token') {
+          const id = await new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject('apple-r').sign(new Uint8Array(32));
+          return new Response(JSON.stringify({ refresh_token: 'rt-apple-r', id_token: id }), { status: 200 });
+        }
+        if (url === 'https://appleid.apple.com/auth/revoke') return new Response('', { status: revokeStatus });
+        return new Response('niet verwacht', { status: 500 });
+      }));
+    });
+    afterEach(() => { delete process.env.APPLE_TEAM_ID; delete process.env.APPLE_SIWA_KEY_ID; delete process.env.APPLE_SIWA_PRIVATE_KEY; vi.useRealTimers(); });
+
+    const signInAndDelete = async () => {
+      vi.useFakeTimers();
+      const t = convexTest(schema, modules);
+      const r = await t.action(api.auth.signIn, { provider: 'apple', params: { idToken: await appleToken('apple-r'), nonce: RAW, authorizationCode: 'auth-code-0123456789' } });
+      expect(r.tokens?.token).toBeTruthy();
+      const rows = await t.run((ctx) => ctx.db.query('appleSiwaTokens').collect());
+      expect(rows).toHaveLength(1); expect(rows[0].refreshToken).toBe('rt-apple-r');
+      await t.withIdentity({ subject: `${rows[0].userId}|x` }).mutation(api.account.deleteAccount, { confirm: 'VERWIJDER' });
+      expect(await t.run((ctx) => ctx.db.query('appleSiwaTokens').collect())).toHaveLength(0);
+      expect(await t.run((ctx) => ctx.db.query('users').collect())).toHaveLength(0);
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      return t;
+    };
+
+    test('code wordt ingewisseld en het token bij verwijderen ingetrokken', async () => {
+      await signInAndDelete();
+      expect(calls.map((c) => c.url)).toEqual(['https://appleid.apple.com/auth/token', 'https://appleid.apple.com/auth/revoke']);
+      expect(calls[1].body.get('token')).toBe('rt-apple-r');
+    });
+
+    test('intrekken mislukt: account is toch weg, herkansingen en dan stoppen', async () => {
+      revokeStatus = 500;
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await signInAndDelete();
+      expect(calls.filter((c) => c.url.endsWith('/revoke'))).toHaveLength(4);
+    });
+
+    test('inwisselen mislukt: inloggen gaat gewoon door, zonder token', async () => {
+      vi.stubGlobal('fetch', vi.fn(async (u: string | URL) => String(u).endsWith('/auth/keys')
+        ? new Response(JSON.stringify({ keys: [appleJwk] }), { status: 200 })
+        : new Response('{"error":"invalid_grant"}', { status: 400 })));
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const t = convexTest(schema, modules);
+      const r = await t.action(api.auth.signIn, { provider: 'apple', params: { idToken: await appleToken('apple-r'), nonce: RAW, authorizationCode: 'auth-code-0123456789' } });
+      expect(r.tokens?.token).toBeTruthy();
+      expect(await t.run((ctx) => ctx.db.query('appleSiwaTokens').collect())).toHaveLength(0);
+    });
+  });
+
   test('providers-query meldt Apple beschikbaar', async () => {
     const t = convexTest(schema, modules);
     expect((await t.query(api.auth.providers, {})).apple).toBe(true);

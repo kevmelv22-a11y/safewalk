@@ -10,6 +10,7 @@ describe('Inloggen met Apple: parameters', () => {
       .toEqual({ idToken: 'tok', nonce: 'raw', givenName: 'Kevin', familyName: 'Van Engelen' });
     expect(appleSignInParams({ identityToken: 'tok', fullName: { givenName: null, familyName: null } }, 'raw')).toEqual({ idToken: 'tok', nonce: 'raw' });
     expect(appleSignInParams({ identityToken: 'tok' }, 'raw')).toEqual({ idToken: 'tok', nonce: 'raw' });
+    expect(appleSignInParams({ identityToken: 'tok', authorizationCode: 'code123' }, 'raw')).toEqual({ idToken: 'tok', nonce: 'raw', authorizationCode: 'code123' });
   });
   it('zonder token: fout', () => {
     expect(() => appleSignInParams({ identityToken: null }, 'raw')).toThrow('APPLE_NO_TOKEN');
