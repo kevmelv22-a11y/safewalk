@@ -11,6 +11,7 @@ import type { PremiumOfferingResult } from '../src/lib/purchases';
 import { buy, loadPremiumOffering, purchaseBlockReason, purchasesEnabled, restore, testStoreActive } from '../src/lib/purchases';
 import { annualSavingsPct, ctaLabel, defaultPlan, freeTrialDays, renewalNote, trialLabel, type Plan } from '../src/lib/paywall';
 import { REFERRAL_COPY } from '../src/lib/referralCopy';
+import { offeringCopy } from '../src/lib/offeringCopy';
 
 const FREE = ['SOS-knop en "Ik voel me niet veilig"', '2 vertrouwde contacten', 'Reis delen met check-in (+10/+20 min)', 'Meekijklink voor iemand zonder app', 'Nep-oproep: meteen laten bellen'];
 const PREMIUM: [string, string][] = [
@@ -21,31 +22,6 @@ const PREMIUM: [string, string][] = [
   ['🗂️', 'Reisgeschiedenis 90 dagen (gratis: 7)'],
   ['💬', 'Optionele AI-veiligheidsassistent'],
 ];
-
-function blockReasonCopy(reason: 'web' | 'no_key' | 'test_opt_in_without_key' | 'test_key_rejected'): string {
-  if (reason === 'web') return 'Aankopen werken niet in de webversie. Er is geen prijs beschikbaar.';
-  if (reason === 'test_opt_in_without_key') return 'Testabonnement is aangezet, maar er is geen testsleutel. Er wordt niets geladen en er is geen betaling.';
-  if (reason === 'test_key_rejected') return 'Een testsleutel is hier geweigerd. Productie gebruikt alleen de winkelsleutel. Er is geen abonnement geladen.';
-  return 'Aankopen zijn in deze build niet geconfigureerd (geen winkelsleutel). Er is geen prijs beschikbaar.';
-}
-
-function offeringCopy(result: PremiumOfferingResult | { state: 'loading' } | { state: 'signed_out' } | null): { k: 'info' | 'warn' | 'danger'; t: string } | null {
-  if (!result || result.state === 'ready') return null;
-  if (result.state === 'loading') return { k: 'info', t: 'Abonnementen laden…' };
-  if (result.state === 'signed_out') return { k: 'info', t: 'Log in om abonnementen te laden. Er is nog geen prijs.' };
-  if (result.state === 'disabled') {
-    return { k: result.reason === 'test_key_rejected' ? 'danger' : 'warn', t: blockReasonCopy(result.reason) };
-  }
-  if (result.state === 'empty' && result.reason === 'no_packages') {
-    return { k: 'warn', t: 'Het huidige aanbod bevat geen pakket. Er is geen prijs om te tonen. Dit bevestigt niet of een winkelproduct bestaat.' };
-  }
-  if (result.state === 'empty') {
-    return { k: 'warn', t: 'Er is geen huidig aanbod binnengekomen. Er is geen prijs om te tonen. Opnieuw proberen kan; dit zegt niet dat een winkelproduct ontbreekt.' };
-  }
-  if (result.reason === 'timeout') return { k: 'warn', t: 'Abonnementen laden stopte na 12 seconden. Probeer opnieuw.' };
-  if (result.reason === 'not_configured') return { k: 'warn', t: 'De winkelmodule was nog niet gestart. Probeer opnieuw.' };
-  return { k: 'danger', t: result.detail ? `Abonnementen konden niet worden geladen. ${result.detail}` : 'Abonnementen konden niet worden geladen.' };
-}
 
 export default function Premium() {
   const t = useTheme();
