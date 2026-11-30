@@ -131,6 +131,17 @@ describe('emergency number lookup', () => {
     const mystery = emergencyDirectory('ZZ');
     expect(mystery.fallback).toBe(true);
     expect(mystery.primary.digits).toBe('112');
+    // Not confirmed against a page that states the number: 112 plus the warning, never a guessed local number.
+    for (const code of ['CN', 'KR', 'BR', 'ZA', 'SG', 'KE', 'NG', 'UA']) {
+      const d = emergencyDirectory(code);
+      expect(d.known).toBe(false);
+      expect(d.fallback).toBe(true);
+      expect(d.primary.digits).toBe('112');
+      expect(d.noteKey).toBe('emergency.notes.unknown');
+    }
+    for (const code of ['NL', 'DE', 'FR', 'US', 'GB', 'AU', 'NZ', 'JP', 'TR', 'IN']) {
+      for (const line of emergencyDirectory(code).lines) expect(line.sourceUrl).toMatch(/^https:\/\//);
+    }
     for (const lang of APP_LANGS) {
       const note = String(i18n.t('emergency.notes.unknown', { lng: lang }));
       expect(note.length).toBeGreaterThan(40);

@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import type { Doc, Id } from './_generated/dataModel';
 import { queuePush } from './notify';
+import { lowBatteryPush } from './pushText';
 import { haversineMeters, ALMOST_ARRIVED_M } from './geo';
 import { normalizeBatteryPct } from './deviceStatus';
 import { acceptedContact, audit, canViewSession, displayName, fail, isPremium, rateLimit, requireAdult, requireAdultOrLinkedChild, requireUser, sessionOpen } from './lib';
@@ -236,7 +237,8 @@ export const addLocation = mutation({
     if (lowBattery) {
       const name = await displayName(ctx, uid);
       await queuePush(ctx, { kind: 'low_battery', sessionId: s!._id, recipients: await activeViewerIds(ctx, s!._id), title: `🔋 Batterij van ${name} bijna leeg`,
-        body: `${name} heeft nog ${pct}% batterij. Valt de telefoon uit, dan stopt de live locatie.` });
+        body: `${name} heeft nog ${pct}% batterij. Valt de telefoon uit, dan stopt de live locatie.`,
+        localize: (lang) => lowBatteryPush(lang, name, pct) });
       await notifyLinkViewers(ctx, s!._id, 'low_battery', { what: sessionWhat(s!), at: Date.now(), batteryPct: pct });
     }
     if (s!.destinationLat !== undefined && s!.destinationLng !== undefined && s!.startDistanceM === undefined)
@@ -299,7 +301,8 @@ export const addLocations = mutation({
       if (lowBattery) {
         const name = await displayName(ctx, uid);
         await queuePush(ctx, { kind: 'low_battery', sessionId: s._id, recipients: await activeViewerIds(ctx, s._id), title: `🔋 Batterij van ${name} bijna leeg`,
-          body: `${name} heeft nog ${pct}% batterij. Valt de telefoon uit, dan stopt de live locatie.` });
+          body: `${name} heeft nog ${pct}% batterij. Valt de telefoon uit, dan stopt de live locatie.`,
+          localize: (lang) => lowBatteryPush(lang, name, pct) });
         await notifyLinkViewers(ctx, s._id, 'low_battery', { what: sessionWhat(s), at: Date.now(), batteryPct: pct });
         sessionCache.set(p.sessionId, { ...s, lowBatteryAt: Date.now(), lastSeenAt: Date.now(), ...(pct !== undefined ? { batteryPct: pct } : {}) });
       } else {

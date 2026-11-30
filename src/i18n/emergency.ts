@@ -22,8 +22,12 @@
  * - France 112, 15, 17, 18: https://www.service-public.fr/particuliers/vosdroits/F33954
  * - Norway 112 police, 113 ambulance, 110 fire: https://www.norge.no/en/service/contact-emergency-services
  * - Switzerland 112, 117, 144, 118: https://www.ch.ch/en/safety-and-justice/emergencies-and-dangers/
- * - Brazil 190 / 192 / 193: https://www.gov.br/pt-br
  * - Mexico 911: https://www.gob.mx/911
+ *
+ * Countries without a page that states the number (China, Korea, Brazil, South Africa,
+ * Singapore, Hong Kong, Malaysia, Thailand, Philippines, Argentina, Colombia, Chile,
+ * Peru, Egypt, Israel, UAE, Saudi Arabia, Kenya, and others) are not given a guessed
+ * local number. They use the 112 fallback and emergency.notes.unknown.
  *
  * Unknown regions do not pretend 112 is the local number. 112 is shown as a fallback
  * with an explicit warning. It is the EU number and works on many mobile networks,
@@ -81,12 +85,15 @@ const EU = [
   'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
 ] as const;
 
-/** EEA plus microstates and countries where 112 is an official emergency number. */
+/**
+ * Only regions where 112 is the official emergency number on a primary source
+ * we checked (European Commission for EU/EEA). Other countries are either in
+ * SPECIAL with their own cited numbers, or they fall back to 112 with the
+ * unknown-region warning. Do not add a country here from memory.
+ */
 const CONFIRMED_112 = new Set<string>([
   ...EU,
   'IS', 'LI', 'NO',
-  'CH', 'TR', 'UA', 'RS', 'BA', 'ME', 'MK', 'AL', 'MD', 'GE', 'AZ', 'KZ', 'AM',
-  'MC', 'AD', 'SM', 'VA', 'XK', 'IN', 'ID', 'GH', 'NG',
 ]);
 
 const NL_EXTRA: EmergencyLine[] = [
@@ -226,41 +233,6 @@ const SPECIAL: Record<string, Special> = {
       line({ id: '119', role: 'ambulance', number: '119', digits: '119', sourceLabel: 'Fire and Disaster Management Agency (119)', sourceUrl: 'https://www.fdma.go.jp/' }),
     ],
   },
-  CN: {
-    primary: '110',
-    noteKey: 'emergency.notes.cn',
-    lines: [
-      line({ id: '110', role: 'police', number: '110', digits: '110', sourceLabel: 'Ministry of Public Security (110)', sourceUrl: 'https://www.mps.gov.cn/' }),
-      line({ id: '120', role: 'ambulance', number: '120', digits: '120', sourceLabel: 'China emergency medical (120)', sourceUrl: 'https://www.nhc.gov.cn/' }),
-      line({ id: '119', role: 'fire', number: '119', digits: '119', sourceLabel: 'China fire (119)', sourceUrl: 'https://www.119.gov.cn/' }),
-    ],
-  },
-  KR: {
-    primary: '112',
-    noteKey: 'emergency.notes.kr',
-    lines: [
-      line({ id: '112', role: 'police', number: '112', digits: '112', sourceLabel: 'Korean National Police Agency: 112', sourceUrl: 'https://www.police.go.kr/' }),
-      line({ id: '119', role: 'ambulance', number: '119', digits: '119', sourceLabel: 'Korea 119', sourceUrl: 'https://www.119.go.kr/' }),
-    ],
-  },
-  BR: {
-    primary: '190',
-    noteKey: 'emergency.notes.br',
-    lines: [
-      line({ id: '190', role: 'police', number: '190', digits: '190', sourceLabel: 'Governo do Brasil: 190', sourceUrl: 'https://www.gov.br/pt-br' }),
-      line({ id: '192', role: 'ambulance', number: '192', digits: '192', sourceLabel: 'SAMU 192', sourceUrl: 'https://www.gov.br/saude/pt-br' }),
-      line({ id: '193', role: 'fire', number: '193', digits: '193', sourceLabel: 'Corpo de Bombeiros 193', sourceUrl: 'https://www.gov.br/pt-br' }),
-    ],
-  },
-  ZA: {
-    primary: '10111',
-    noteKey: 'emergency.notes.za',
-    lines: [
-      line({ id: '10111', role: 'police', number: '10111', digits: '10111', sourceLabel: 'SAPS: 10111', sourceUrl: 'https://www.saps.gov.za/' }),
-      line({ id: '10177', role: 'ambulance', number: '10177', digits: '10177', sourceLabel: 'South Africa ambulance 10177', sourceUrl: 'https://www.health.gov.za/' }),
-      line({ id: '112', role: 'unified', number: '112', digits: '112', sourceLabel: '112 from mobiles (South Africa)', sourceUrl: 'https://digital-strategy.ec.europa.eu/en/policies/112' }),
-    ],
-  },
   IN: {
     primary: '112',
     lines: [line({ id: '112', role: 'unified', number: '112', digits: '112', sourceLabel: 'ERSS India: 112', sourceUrl: 'https://112.gov.in/' })],
@@ -268,102 +240,6 @@ const SPECIAL: Record<string, Special> = {
   TR: {
     primary: '112',
     lines: [line({ id: '112', role: 'unified', number: '112', digits: '112', sourceLabel: 'Türkiye 112', sourceUrl: 'https://www.112.gov.tr/' })],
-  },
-  SG: {
-    primary: '999',
-    noteKey: 'emergency.notes.sg',
-    lines: [
-      line({ id: '999', role: 'police', number: '999', digits: '999', sourceLabel: 'Singapore Police Force: 999', sourceUrl: 'https://www.police.gov.sg/' }),
-      line({ id: '995', role: 'ambulance', number: '995', digits: '995', sourceLabel: 'SCDF: 995', sourceUrl: 'https://www.scdf.gov.sg/' }),
-    ],
-  },
-  HK: {
-    primary: '999',
-    lines: [line({ id: '999', role: 'unified', number: '999', digits: '999', sourceLabel: 'Hong Kong Police: 999', sourceUrl: 'https://www.police.gov.hk/' })],
-  },
-  MY: {
-    primary: '999',
-    lines: [line({ id: '999', role: 'unified', number: '999', digits: '999', sourceLabel: 'Malaysia: 999', sourceUrl: 'https://www.malaysia.gov.my/' })],
-  },
-  TH: {
-    primary: '191',
-    noteKey: 'emergency.notes.th',
-    lines: [
-      line({ id: '191', role: 'police', number: '191', digits: '191', sourceLabel: 'Royal Thai Police: 191', sourceUrl: 'https://www.royalthaipolice.go.th/' }),
-      line({ id: '1669', role: 'ambulance', number: '1669', digits: '1669', sourceLabel: 'Thailand medical 1669', sourceUrl: 'https://www.moph.go.th/' }),
-      line({ id: '199', role: 'fire', number: '199', digits: '199', sourceLabel: 'Thailand fire 199', sourceUrl: 'https://www.disaster.go.th/' }),
-    ],
-  },
-  PH: {
-    primary: '911',
-    lines: [line({ id: '911', role: 'unified', number: '911', digits: '911', sourceLabel: 'Philippines: 911', sourceUrl: 'https://www.gov.ph/' })],
-  },
-  AR: {
-    primary: '911',
-    lines: [line({ id: '911', role: 'unified', number: '911', digits: '911', sourceLabel: 'Argentina: 911', sourceUrl: 'https://www.argentina.gob.ar/' })],
-  },
-  CO: {
-    primary: '123',
-    lines: [line({ id: '123', role: 'unified', number: '123', digits: '123', sourceLabel: 'Colombia: 123', sourceUrl: 'https://www.gov.co/' })],
-  },
-  CL: {
-    primary: '133',
-    noteKey: 'emergency.notes.cl',
-    lines: [
-      line({ id: '133', role: 'police', number: '133', digits: '133', sourceLabel: 'Carabineros de Chile: 133', sourceUrl: 'https://www.carabineros.cl/' }),
-      line({ id: '131', role: 'ambulance', number: '131', digits: '131', sourceLabel: 'SAMU Chile: 131', sourceUrl: 'https://www.minsal.cl/' }),
-      line({ id: '132', role: 'fire', number: '132', digits: '132', sourceLabel: 'Bomberos de Chile: 132', sourceUrl: 'https://www.bomberos.cl/' }),
-    ],
-  },
-  PE: {
-    primary: '105',
-    noteKey: 'emergency.notes.pe',
-    lines: [
-      line({ id: '105', role: 'police', number: '105', digits: '105', sourceLabel: 'Policía Nacional del Perú: 105', sourceUrl: 'https://www.gob.pe/' }),
-      line({ id: '116', role: 'ambulance', number: '116', digits: '116', sourceLabel: 'SAMU Perú: 116', sourceUrl: 'https://www.gob.pe/' }),
-    ],
-  },
-  EG: {
-    primary: '122',
-    noteKey: 'emergency.notes.eg',
-    lines: [
-      line({ id: '122', role: 'police', number: '122', digits: '122', sourceLabel: 'Egypt police 122', sourceUrl: 'https://www.moi.gov.eg/' }),
-      line({ id: '123', role: 'ambulance', number: '123', digits: '123', sourceLabel: 'Egypt ambulance 123', sourceUrl: 'https://www.mohp.gov.eg/' }),
-    ],
-  },
-  IL: {
-    primary: '100',
-    noteKey: 'emergency.notes.il',
-    lines: [
-      line({ id: '100', role: 'police', number: '100', digits: '100', sourceLabel: 'Israel Police: 100', sourceUrl: 'https://www.gov.il/en/departments/israel_police' }),
-      line({ id: '101', role: 'ambulance', number: '101', digits: '101', sourceLabel: 'Magen David Adom: 101', sourceUrl: 'https://www.mdais.org/' }),
-      line({ id: '102', role: 'fire', number: '102', digits: '102', sourceLabel: 'Israel Fire and Rescue: 102', sourceUrl: 'https://www.gov.il/' }),
-    ],
-  },
-  AE: {
-    primary: '999',
-    noteKey: 'emergency.notes.ae',
-    lines: [
-      line({ id: '999', role: 'police', number: '999', digits: '999', sourceLabel: 'UAE police 999', sourceUrl: 'https://u.ae/en/information-and-services/justice-safety-and-the-law/emergencies' }),
-      line({ id: '998', role: 'ambulance', number: '998', digits: '998', sourceLabel: 'UAE ambulance 998', sourceUrl: 'https://u.ae/en/information-and-services/justice-safety-and-the-law/emergencies' }),
-      line({ id: '997', role: 'fire', number: '997', digits: '997', sourceLabel: 'UAE civil defence 997', sourceUrl: 'https://u.ae/en/information-and-services/justice-safety-and-the-law/emergencies' }),
-    ],
-  },
-  SA: {
-    primary: '911',
-    noteKey: 'emergency.notes.sa',
-    lines: [
-      line({ id: '911', role: 'unified', number: '911', digits: '911', sourceLabel: 'Saudi unified 911', sourceUrl: 'https://www.moi.gov.sa/' }),
-      line({ id: '999', role: 'police', number: '999', digits: '999', sourceLabel: 'Saudi police 999', sourceUrl: 'https://www.moi.gov.sa/' }),
-    ],
-  },
-  KE: {
-    primary: '999',
-    noteKey: 'emergency.notes.ke',
-    lines: [
-      line({ id: '999', role: 'unified', number: '999', digits: '999', sourceLabel: 'Kenya: 999', sourceUrl: 'https://www.nationalpolice.go.ke/' }),
-      line({ id: '112', role: 'unified', number: '112', digits: '112', sourceLabel: 'Kenya: 112', sourceUrl: 'https://www.nationalpolice.go.ke/' }),
-    ],
   },
 };
 

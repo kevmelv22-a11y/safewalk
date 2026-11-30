@@ -1,7 +1,7 @@
 # Privacybeleid SafeWalk
 
 **Verwerkingsverantwoordelijke:** Vonk Byte · KvK-nummer volgt (inschrijving januari 2027) · support@vonkbyte.nl
-**Laatst bijgewerkt:** 21 november 2026
+**Laatst bijgewerkt:** 28 november 2026
 
 ## 1. Wat SafeWalk is
 SafeWalk is een persoonlijke veiligheidsapp waarmee je je reis tijdelijk deelt met vertrouwde contacten. SafeWalk is **geen hulpdienst**, belt nooit automatisch 112 en kan niet garanderen dat meldingen aankomen.
@@ -9,7 +9,8 @@ SafeWalk is een persoonlijke veiligheidsapp waarmee je je reis tijdelijk deelt m
 ## 2. Welke gegevens we verwerken
 | Gegeven | Doel | Grondslag | Bewaartermijn |
 |---|---|---|---|
-| Naam, e-mailadres, wachtwoord-hash | Account en inloggen | Overeenkomst | Tot accountverwijdering |
+| Naam, e-mailadres, wachtwoord-hash (wachtwoord alleen bij inloggen met e-mail) | Account en inloggen | Overeenkomst | Tot accountverwijdering |
+| Bij inloggen met Apple of Google: een account-ID van Apple of Google, het e-mailadres dat Apple of Google doorgeeft (bij Apple een doorstuuradres als je je e-mail verbergt) en je naam als die wordt meegegeven (Apple doet dat alleen de eerste keer). Geen wachtwoord en geen profielfoto. Is het e-mailadres door Apple of Google bevestigd en hoort het al bij een SafeWalk-account, dan wordt de login aan dat account gekoppeld | Account en inloggen | Overeenkomst | Tot accountverwijdering |
 | Geboortejaar en geboortemaand | Leeftijdsgrens. Eigen opgave, geen identiteitsbewijs | Overeenkomst | Tot accountverwijdering |
 | Locatie tijdens een reis, timer, locatie delen voor een gekozen duur, of SOS. Tijdens een reis, timer of locatie delen ook met je scherm uit of de app op de achtergrond: op Android met een vaste melding “SafeWalk deelt je locatie”, op iPhone met de blauwe locatie-indicator. Het delen stopt als je de reis of het delen beëindigt, je aankomst bevestigt, de gekozen tijd of de limiet van 24 uur verloopt (bij “tot ik stop” kun je zelf met 24 uur verlengen) of je de app wegveegt. Lukt delen op de achtergrond op een toestel niet, dan deelt de app alleen terwijl hij open is; dat zie je in de app. Geen toestemming voor “Altijd”-locatie | Delen met door jou gekozen contacten en met wie jouw meekijklink heeft | Uitdrukkelijke toestemming | Reispunten: uiterlijk 24 uur na einde reis, nooit langer dan 3 dagen. Incidentlocaties: uiterlijk 3 dagen |
 | Laatst bekende locatie in een SOS- of check-in-melding | Waarschuwen van je contacten | Toestemming | Coördinaten gewist na 30 dagen |
@@ -68,6 +69,7 @@ Kijkers kunnen **browsermeldingen** aanzetten. Die blijven in hun eigen browser 
 ## 4. Verwerkers
 - Convex, Inc. (database en serverfuncties; servers in de Verenigde Staten)
 - Expo (pushmeldingen) en Apple of Google (aflevering van pushberichten)
+- Apple (Inloggen met Apple) en Google (Inloggen met Google): alleen als jij zo inlogt. Zij bevestigen wie je bent; hun eigen privacybeleid geldt daarvoor
 - Resend (de e-mail met een inlog- of herstelcode, en e-mails aan kijkers die zich via een meekijklink voor meldingen aanmelden)
 - RevenueCat en Google Play (abonnementen)
 - OpenAI (alleen als jij de optionele AI-assistent gebruikt en die aan staat)

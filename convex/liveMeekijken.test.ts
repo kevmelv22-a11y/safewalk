@@ -244,6 +244,12 @@ describe('meekijkpagina 2.0: route, bestemming, navigatie', () => {
     expect(html).not.toMatch(/gegarandeerd/i);
     // anders wint #gate{display:flex} van het hidden-attribuut en ziet iedereen de codevraag
     expect(html).toContain('[hidden]{display:none!important}');
+    const en = liveTrackHtml({ api: 'https://x.test/a', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL, leafletJsSri: 's', leafletCssSri: 'c', lang: 'en' });
+    expect(en).toContain('Navigate to me');
+    expect(en).toContain('dir="ltr"');
+    const ar = liveTrackHtml({ api: 'https://x.test/a', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL, leafletJsSri: 's', leafletCssSri: 'c', lang: 'ar' });
+    expect(ar).toContain('dir="rtl"');
+    expect(ar).toContain('lang="ar"');
   });
 });
 
@@ -362,6 +368,11 @@ describe('e-mailmeldingen voor kijkers zonder app (dubbele opt-in)', () => {
     expect(isEmail('a@b.nl')).toBe(true); expect(isEmail('a@b')).toBe(false); expect(isEmail('a b@c.nl')).toBe(false);
     const m = viewerEmail('missed', { what: 'Reis naar Thuis', at: Date.now() }, 'https://site.test/track/email-stop?t=x');
     expect(m.text).toContain('Er is geen recente locatie bekend.');
+    const en = viewerEmail('missed', { what: 'Reis naar Thuis', at: Date.now() }, 'https://site.test/track/email-stop?t=x', 'en');
+    expect(en.subject).toContain('Missed check-in');
+    expect(en.text).toContain('call 112');
+    expect(en.text).not.toContain('Check-in gemist');
+    expect(viewerEmail('arrived', { what: 'Reis naar Thuis', at: Date.now() }, 'https://site.test/u', 'de').subject).toContain('Sicher angekommen');
     expect(m.text).not.toMatch(/gegarandeerd/i);
   });
 });

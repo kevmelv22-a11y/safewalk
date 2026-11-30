@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Keyboard } from 'react-native';
 import { useConvexAuth } from 'convex/react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuthActions } from '@convex-dev/auth/react';
@@ -42,7 +43,7 @@ export default function ResetPassword() {
       <H1>{t('flow.auth.resetTitle')}</H1>
       <P muted>{t('flow.auth.resetBody')}</P>
       <Field label={t('flow.auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-      <Field label={t('flow.auth.codeLabel')} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
+      <Field label={t('flow.auth.codeLabel')} value={code} onChangeText={(v) => { setCode(v); if (normalizeCode(v)) Keyboard.dismiss(); }} keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
       <Field label={t('flow.auth.newPw')} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
       <Field label={t('flow.auth.repeatPw')} value={pw2} onChangeText={setPw2} secureTextEntry autoComplete="new-password" />
       {err && <Notice kind="danger">{err}</Notice>}

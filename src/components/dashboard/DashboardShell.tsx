@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../lib/theme';
 import { ThemeBackdrop } from '../ThemeBackdrop';
@@ -15,13 +15,18 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: t.bg }]}>
       <ThemeBackdrop />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.scroll, { paddingHorizontal: pad, paddingBottom: 36 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.column}><ConnectionBanner />{children}</View>
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          contentContainerStyle={[styles.scroll, { paddingHorizontal: pad, paddingBottom: 36 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.column}>
+            <ConnectionBanner />{children}
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

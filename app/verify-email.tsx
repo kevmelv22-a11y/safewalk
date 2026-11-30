@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Keyboard } from 'react-native';
 import { useConvexAuth } from 'convex/react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuthActions } from '@convex-dev/auth/react';
@@ -39,7 +40,7 @@ export default function VerifyEmail() {
       <Logo size="small" />
       <H1>{t('flow.auth.verifyTitle')}</H1>
       <P muted>{email ? t('flow.auth.verifyTo', { email }) : t('flow.auth.verifyPlain')}</P>
-      <Field label={t('flow.auth.codeLabel')} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
+      <Field label={t('flow.auth.codeLabel')} value={code} onChangeText={(v) => { setCode(v); if (normalizeCode(v)) Keyboard.dismiss(); }} keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
       {err && <Notice kind="danger">{err}</Notice>}
       {info && <Notice kind="info">{info}</Notice>}
       <Button title={t('flow.auth.confirm')} onPress={submit} loading={busy} disabled={!code || !email} />

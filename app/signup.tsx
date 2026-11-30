@@ -5,7 +5,7 @@ import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../convex/_generated/api';
 import { Logo } from '../src/components/Logo';
-import { GoogleButton } from '../src/components/GoogleButton';
+import { SocialLoginButtons } from '../src/components/SocialLoginButtons';
 import { AuthPanel } from '../src/components/AuthPanel';
 import { AuthCapabilityNotice, mapAuthEmailError } from '../src/components/AuthCapabilityNotice';
 import { Screen, H1, P, Button, Field, Notice } from '../src/components/ui';
@@ -40,8 +40,7 @@ export default function SignUp() {
       <AuthPanel>
         <H1>{t('flow.auth.signupTitle')}</H1>
         <AuthCapabilityNotice providers={providers} />
-        <GoogleButton />
-        {providers?.google ? <P muted style={{ textAlign: 'center' }}>{t('flow.auth.orEmail')}</P> : null}
+        <SocialLoginButtons google={providers?.google} mode="signUp" />
         <P muted>{t('flow.auth.nameHint')}</P>
         <Field label={t('flow.auth.name')} value={name} onChangeText={setName} autoComplete="name" placeholder={t('flow.auth.firstName')} />
         <Field label={t('flow.auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder={t('flow.auth.emailPh')} />

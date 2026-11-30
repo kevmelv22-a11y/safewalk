@@ -7,6 +7,7 @@
 |---|---|---|---|---|
 | Locatie | Precieze locatie | Ja (alleen tijdens een reis, timer, SOS of incident die de gebruiker zelf start; tijdens een reis/timer ook met scherm uit via een zichtbare voorgrondmelding) | Optioneel (vereist voor delen) | App-functionaliteit |
 | Persoonlijke info | Naam, e-mailadres | Ja | Verplicht | Accountbeheer |
+| Persoonlijke info | Gebruikers-ID's: account-ID van Apple of Google (alleen bij inloggen met Apple of Google) | Ja | Optioneel (alternatief: e-mail) | Accountbeheer |
 | Persoonlijke info | Ritgegevens die de gebruiker zelf invult (kenteken, naam chauffeur, voertuig) | Ja, alleen tijdens een zelf gestarte reis; gewist bij einde reis | Optioneel | App-functionaliteit (delen met gekozen kijkers) |
 | Persoonlijke info | E-mailadres van kijkers (ook niet-gebruikers) die via een meekijklink zelf meldingen aanvragen | Ja (dubbele opt-in; gewist na afmelden, einde reis, verlopen/intrekken van de link, of na 24 u als niet bevestigd) | Optioneel | App-functionaliteit (meldingen) |
 | Financiële info | Aankoopgeschiedenis | Ja (via store/RevenueCat) | Optioneel | App-functionaliteit |
@@ -33,6 +34,7 @@
 |---|---|---|---|
 | Precise Location | App Functionality | Ja | Nee |
 | Name, Email Address | App Functionality | Ja | Nee |
+| User ID (account-ID van Apple of Google, alleen bij inloggen met Apple of Google) | App Functionality | Ja | Nee |
 | Purchase History | App Functionality | Ja | Nee |
 | Other User Content (AI-vragen, meldingen) | App Functionality | Ja | Nee |
 | Crash/Other Diagnostic Data | App Functionality | Nee | Nee |

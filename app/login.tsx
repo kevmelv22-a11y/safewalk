@@ -5,7 +5,7 @@ import { useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../convex/_generated/api';
 import { Logo } from '../src/components/Logo';
-import { GoogleButton } from '../src/components/GoogleButton';
+import { SocialLoginButtons } from '../src/components/SocialLoginButtons';
 import { AuthPanel } from '../src/components/AuthPanel';
 import { AuthCapabilityNotice, mapAuthEmailError } from '../src/components/AuthCapabilityNotice';
 import { Screen, H1, P, Button, Field, Notice } from '../src/components/ui';
@@ -41,8 +41,7 @@ export default function Login() {
         <H1>{t('flow.auth.loginTitle')}</H1>
         <P muted>{t('flow.auth.loginBody', { number: emergencyDigits })}</P>
         <AuthCapabilityNotice providers={providers} />
-        <GoogleButton />
-        {providers?.google ? <P muted style={{ textAlign: 'center' }}>{t('flow.auth.orEmail')}</P> : null}
+        <SocialLoginButtons google={providers?.google} mode="signIn" />
         <Field label={t('flow.auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder={t('flow.auth.emailPh')} />
         <Field label={t('flow.auth.password')} value={pw} onChangeText={setPw} secureTextEntry autoComplete="current-password" placeholder="••••••••••" />
         {err && <Notice kind="danger">{err}</Notice>}

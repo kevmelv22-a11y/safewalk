@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { LocaleProvider as NavigationLocale, Stack, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { LocaleProvider, useLocale } from '../src/i18n/provider';
@@ -9,7 +9,7 @@ import { ConvexAuthProvider } from '@convex-dev/auth/react';
 import { convex, tokenStorage } from '../src/lib/convex';
 import { startOfflineRetry } from '../src/lib/offlineRetry';
 import { useIsDark, useTheme } from '../src/lib/theme';
-import { useQuery } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { configurePurchases } from '../src/lib/purchases';
 import { AlarmGuard } from '../src/lib/alarmGuard';
@@ -26,6 +26,7 @@ import { registerPush } from '../src/lib/notifications';
 import { paramsFromNotificationData } from '../src/lib/fakeCall';
 import { openRingOnce } from '../src/lib/fakeCallRunner';
 import { HomeCheckInBoundary, HomeCheckInKeeper } from '../src/lib/homeCheckInKeeper';
+import { KeyboardDoneBar } from '../src/components/KeyboardDoneBar';
 
 function PurchasesBootstrap() {
   const status = useQuery(api.billing.status);
@@ -38,6 +39,22 @@ function PurchasesBootstrap() {
   useEffect(() => {
     if (status?.userId && profile?.ageStatus === 'adult' && profile.onboardingDone) void registerPush({ prompt: false }).catch(() => {});
   }, [status?.userId, profile?.ageStatus, profile?.onboardingDone]);
+  return null;
+}
+
+/** Saves the chosen language on the account so push, email, and the follow-along page can use it. Old servers ignore unknown fields. */
+function ProfileLocaleSync() {
+  const { ready, language, region } = useLocale();
+  const status = useQuery(api.billing.status);
+  const update = useMutation(api.profiles.update);
+  const last = useRef('');
+  useEffect(() => {
+    if (!ready || !status?.userId) return;
+    const key = `${language}:${region ?? ''}`;
+    if (last.current === key) return;
+    last.current = key;
+    update({ uiLanguage: language, ...(region ? { regionCode: region } : {}) }).catch(() => {});
+  }, [ready, language, region, status?.userId, update]);
   return null;
 }
 
@@ -84,6 +101,7 @@ function RootNavigation() {
     <SafeAreaProvider>
       <ConvexAuthProvider client={convex} storage={tokenStorage}>
         <PurchasesBootstrap />
+        <ProfileLocaleSync />
         <AlarmGuard />
         <SharingKeeper />
         <AutoSmsKeeper />
@@ -148,6 +166,7 @@ function RootNavigation() {
           <Stack.Screen name="scherm" options={{ headerShown: false }} />
         </Stack>
         </NavigationLocale>
+        <KeyboardDoneBar />
       </ConvexAuthProvider>
     </SafeAreaProvider>
   );
