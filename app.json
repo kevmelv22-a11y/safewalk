@@ -20,10 +20,17 @@
           "remote-notification",
           "audio"
         ],
+        "CFBundleAllowMixedLocalizations": true,
         "CFBundleDevelopmentRegion": "nl",
         "CFBundleLocalizations": [
           "nl",
-          "en"
+          "en",
+          "de",
+          "fr",
+          "es",
+          "tr",
+          "ar",
+          "pl"
         ]
       },
       "buildNumber": "1",
@@ -60,6 +67,14 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "forcesRTL": false,
+          "supportedLocales": ["nl", "en", "de", "fr", "es", "tr", "ar", "pl"]
+        }
+      ],
       "expo-secure-store",
       [
         "expo-location",
@@ -170,6 +185,12 @@
         "expo-sensors",
         {
           "motionPermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "SafeWalk gebruikt Face ID alleen om een vergeten veiligheidscode te herstellen. De toegangscode van je telefoon wordt niet gelezen of opgeslagen."
         }
       ],
       [

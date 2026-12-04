@@ -235,11 +235,13 @@ export const resolvePublic = internalQuery({
     const now = Date.now();
     const row = await linkByToken(ctx, token, now);
     if (!row) return null;
+    const ownerProfile = await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', row.userId)).first();
+    const uiLanguage = (['en', 'de', 'fr', 'es', 'tr', 'ar', 'pl'] as const).find((l) => l === ownerProfile?.uiLanguage) ?? 'nl';
     const scopes = row.scopes ?? ['location'];
     // Link met toegangscode: zonder geldige kijkerssleutel alleen "op slot" (geen status, locatie of bestemming).
     if (!(await grantOk(ctx, row, grant, now))) {
       return {
-        locked: true, codeLocked: row.codeLockedAt !== undefined, expiresAt: row.expiresAt, serverNow: now,
+        locked: true, codeLocked: row.codeLockedAt !== undefined, expiresAt: row.expiresAt, serverNow: now, uiLanguage,
         label: null, scopes, location: null, trail: [] as [number, number][], live: false, updaterActive: false, updater: null,
         freshnessMs: null, recordings: [] as { id: string; createdAt: number; byteSize: number }[], trip: null, canSubscribe: false, hasCode: true,
       };
@@ -361,6 +363,7 @@ export const resolvePublic = internalQuery({
     return {
       locked: false,
       codeLocked: false,
+      uiLanguage,
       expiresAt: row.expiresAt,
       label: row.label ?? null,
       scopes,
@@ -522,6 +525,7 @@ export const publicPage = httpAction(async (ctx, req) => {
     });
   }
   const html = liveTrackHtml({
+    lang: data.uiLanguage,
     api: `${site}/track/location?token=${encodeURIComponent(token)}`,
     player: `${site}/track/recording-play`,
     token,

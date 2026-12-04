@@ -1,3 +1,5 @@
+import { i18n } from '../i18n';
+
 /** Pure helpers voor native Inloggen met Apple (testbaar zonder native module). */
 export type AppleCredentialLike = {
   identityToken: string | null;
@@ -27,5 +29,7 @@ export function isAppleCancel(e: unknown): boolean {
 
 export function appleErrorMessage(e: unknown): string | null {
   if (isAppleCancel(e)) return null;
-  return 'Inloggen met Apple is mislukt. Probeer het opnieuw of log in met e-mail.';
+  const lang = i18n.resolvedLanguage || i18n.language;
+  if (!lang || lang === 'nl') return 'Inloggen met Apple is mislukt. Probeer het opnieuw of log in met e-mail.';
+  return String(i18n.t('flow.auth.appleFail'));
 }

@@ -1,4 +1,5 @@
 // Publieke meekijkpagina (/track/live) voor contacten zonder app. Pure functies: geen database, makkelijk te testen.
+import { trackCopy } from './trackCopy';
 
 export type TripStateKind = 'underway' | 'grace' | 'missed' | 'arrived' | 'ended';
 export type PublicTrip = {
@@ -75,15 +76,17 @@ export function trackPageCsp(site: string): string {
   ].join('; ');
 }
 
-export function liveTrackHtml(o: { api: string; player: string; token: string; downloadUrl: string; unlock?: string; subscribe?: string }) {
+export function liveTrackHtml(o: { api: string; player: string; token: string; downloadUrl: string; leafletJsSri?: string; leafletCssSri?: string; unlock?: string; subscribe?: string; lang?: string }) {
   const j = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
+  const c = trackCopy(o.lang);
+  const dir = o.lang === 'ar' ? 'rtl' : 'ltr';
   return `<!doctype html>
-<html lang="nl"><head>
+<html lang="${c.htmlLang}" dir="${dir}"><head>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="robots" content="noindex,nofollow"/>
 <meta name="referrer" content="no-referrer"/>
 <meta name="theme-color" content="#0f172a"/>
-<title>SafeWalk – meekijken</title>
+<title>${c.pageTitle}</title>
 <link rel="stylesheet" href="${TRACK_MAP_CSS}" integrity="${TRACK_MAP_CSS_SRI}" crossorigin="anonymous"/>
 <style>
 *{box-sizing:border-box}
@@ -127,15 +130,15 @@ label.chk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:1
 #gate .card{background:#fff;color:#0f172a;border-radius:16px;padding:18px;max-width:380px;width:100%}
 #gate input{font-size:24px;letter-spacing:6px;text-align:center}
 </style></head><body>
-<div class="bar" id="bar"><b>SafeWalk – meekijken</b><small id="meta">Laden…</small></div>
+<div class="bar" id="bar"><b>${c.pageTitle}</b><small id="meta">${c.loading}</small></div>
 <div id="map"></div>
 <div class="attr" id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-bijdragers</a></div>
 <div id="empty"><h2 id="emptyTitle">Locatie ophalen…</h2><p id="emptyBody" class="muted">Even geduld.</p></div>
 <div id="gate" hidden><div class="card">
-  <h2>Toegangscode nodig</h2>
-  <p class="muted">Deze meekijklink is extra beveiligd. Vraag de code aan de persoon die de link stuurde (bij voorkeur apart, bijvoorbeeld telefonisch).</p>
-  <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Toegangscode van 6 cijfers"/>
-  <div class="row"><button id="codeBtn" class="btn btn-p" type="button">Openen</button></div>
+  <h2>${c.codeTitle}</h2>
+  <p class="muted">${c.codeBody}</p>
+  <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="${c.codeAria}"/>
+  <div class="row"><button id="codeBtn" class="btn btn-p" type="button">${c.open}</button></div>
   <p id="codeMsg" class="muted" role="status"></p>
 </div></div>
 <div id="sheet"><div class="grip"></div>
@@ -143,19 +146,20 @@ label.chk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:1
   <div id="nav" class="row" hidden></div>
   <div id="recs" hidden></div>
   <div id="alerts" hidden>
-    <h3>Meldingen bij SOS, gemiste check-in of aankomst</h3>
-    <div class="row"><button id="notifBtn" class="btn btn-s" type="button">Meldingen in deze browser aanzetten</button></div>
-    <p id="notifMsg" class="muted">Werkt alleen zolang deze pagina open is; een telefoon kan een tabblad op de achtergrond pauzeren. Op iPhone alleen als je de pagina aan je beginscherm toevoegt. Voor meldingen als de pagina dicht is: gebruik e-mail hieronder.</p>
-    <input id="email" type="email" autocomplete="email" placeholder="jouw@e-mailadres.nl" aria-label="E-mailadres voor meldingen"/>
-    <label class="chk"><input id="consent" type="checkbox"/> <span>Stuur mij een e-mail bij SOS, een gemiste check-in, aankomst, een bijna lege batterij of als de locatie niet meer live is, alleen voor deze link. Je krijgt eerst een bevestigingsmail. Afmelden kan in elke e-mail; na afloop van de link wissen we je adres.</span></label>
-    <div class="row"><button id="subBtn" class="btn btn-p" type="button">E-mailmeldingen aanvragen</button></div>
+    <h3>${c.alertsTitle}</h3>
+    <div class="row"><button id="notifBtn" class="btn btn-s" type="button">${c.notifBtn}</button></div>
+    <p id="notifMsg" class="muted">${c.notifHelp}</p>
+    <input id="email" type="email" autocomplete="email" placeholder="${c.emailPh}" aria-label="${c.emailBtn}"/>
+    <label class="chk"><input id="consent" type="checkbox"/> <span>${c.consent}</span></label>
+    <div class="row"><button id="subBtn" class="btn btn-p" type="button">${c.emailBtn}</button></div>
     <p id="subMsg" class="muted" role="status"></p>
   </div>
-  <p class="muted" style="margin-top:12px">🔑 Deze link werkt als een sleutel: stuur hem niet door. SafeWalk is geen hulpdienst en belt zelf geen 112.</p>
-  <div id="invite"><strong>Ook veilig thuiskomen?</strong>Laat vrienden meekijken tot je er bent, met check-in en alarm.<br/><a id="dl" href="#" target="_blank" rel="noopener noreferrer">Download SafeWalk</a></div>
+  <p class="muted" style="margin-top:12px">${c.keyNote}</p>
+  <div id="invite"><strong>${c.inviteTitle}</strong> ${c.inviteBody}<br/><a id="dl" href="#" target="_blank" rel="noopener noreferrer">${c.download}</a></div>
 </div>
 <script src="${TRACK_MAP_JS}" integrity="${TRACK_MAP_JS_SRI}" crossorigin="anonymous"></script>
 <script>
+const C=${j(c)};
 const API=${j(o.api)};
 const PLAY=${j(o.player)};
 const TOKEN=${j(o.token)};
@@ -202,8 +206,8 @@ try{
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function hm(t){return new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
-const LABEL={underway:'Onderweg',grace:'Aankomsttijd verstreken',missed:'Check-in gemist',arrived:'Veilig aangekomen',ended:'Gestopt'};
-function title(t){return t.kind==='share'?esc(t.destination||'Locatie delen'):t.kind==='timer'?'Timer: '+esc(t.destination):'Reis naar '+esc(t.destination);}
+const LABEL={underway:C.underway,grace:C.grace,missed:C.missed,arrived:C.arrived,ended:C.ended};
+function title(t){return t.kind==='share'?esc(t.destination||C.shareName):t.kind==='timer'?'Timer: '+esc(t.destination):esc(t.destination);}
 function renderTrip(){
   const el=$('trip');
   if(!trip){el.innerHTML='';return;}
@@ -213,21 +217,21 @@ function renderTrip(){
   if(open&&sig.sosAt) h+='<span class="badge b-sos">SOS</span> ';
   h+='<span class="badge b-'+trip.state+'">'+LABEL[trip.state]+'</span><h2>'+title(trip)+'</h2>';
   if(open&&sig.sosAt) h+='<div class="warn">🆘 SOS geactiveerd om '+hm(sig.sosAt)+'. Probeer direct contact op te nemen. Bij direct gevaar: bel 112.</div>';
-  if(trip.state==='underway') h+='<div class="big">'+cd(trip.expectedArrival-now)+'</div><div class="muted">tot '+(trip.kind==='share'?'het delen stopt':trip.kind==='timer'?'de timer afloopt':'verwachte aankomst')+' ('+hm(trip.expectedArrival)+')</div>';
-  if(trip.state==='grace') h+='<div class="big">'+cd((trip.graceEndsAt||now)-now)+'</div><div class="muted">om te bevestigen dat alles goed is. Daarna volgt een waarschuwing.</div>';
-  if(trip.state==='missed') h+='<div class="warn">Er is niet op tijd bevestigd dat alles goed is. Probeer contact op te nemen. Bij direct gevaar: bel 112.</div>';
-  if(trip.state==='arrived') h+='<div class="muted">Bevestigd'+(trip.endedAt?' om '+hm(trip.endedAt):'')+'. De locatie wordt niet meer gedeeld.</div>';
-  if(trip.state==='ended') h+='<div class="muted">Delen is gestopt. De locatie wordt niet meer gedeeld.</div>';
-  if(open&&trip.privacyMode&&!trip.revealed) h+='<div class="info">🔒 Privacymodus: de locatie blijft verborgen tot een gemiste check-in of SOS.</div>';
-  if(open&&trip.privacyMode&&trip.revealed) h+='<div class="amber">De privacymodus is opgeheven door een gemiste check-in of SOS: je ziet nu locatie en batterij.</div>';
-  if(open&&sig.lowBattery) h+='<div class="amber">🔋 Batterij bijna leeg'+(typeof trip.batteryPct==='number'?' ('+trip.batteryPct+'%)':'')+'. Valt de telefoon uit, dan stopt de live locatie.</div>';
+  if(trip.state==='underway') h+='<div class="big">'+cd(trip.expectedArrival-now)+'</div><div class="muted">'+esc(trip.kind==='share'?C.untilShare:trip.kind==='timer'?C.untilTimer:C.untilArrival)+' ('+hm(trip.expectedArrival)+')</div>';
+  if(trip.state==='grace') h+='<div class="big">'+cd((trip.graceEndsAt||now)-now)+'</div><div class="muted">'+esc(C.graceHint)+'</div>';
+  if(trip.state==='missed') h+='<div class="warn">'+esc(C.missedWarn)+'</div>';
+  if(trip.state==='arrived') h+='<div class="muted">'+esc(C.arrived)+(trip.endedAt?' '+hm(trip.endedAt):'')+'. '+esc(C.arrivedNote)+'</div>';
+  if(trip.state==='ended') h+='<div class="muted">'+esc(trip.kind==='share'?C.endedShare:C.endedTrip)+' '+esc(C.arrivedNote)+'</div>';
+  if(open&&trip.privacyMode&&!trip.revealed) h+='<div class="info">🔒 '+esc(C.privacy)+'</div>';
+  if(open&&trip.privacyMode&&trip.revealed) h+='<div class="amber">'+esc(C.privacyLifted)+'</div>';
+  if(open&&sig.lowBattery) h+='<div class="amber">🔋 '+esc(C.battery)+(typeof trip.batteryPct==='number'?' ('+trip.batteryPct+'%)':'')+'</div>';
   if(open&&sig.notLiveSince){
     const lastLoc = last && last.location;
     const when = lastLoc ? new Date(lastLoc.recordedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : hm(sig.notLiveSince);
     h+='<div class="lost">📡 Verbinding kwijt. Laatst bekende locatie: '+when+'. Zodra er weer bereik is, komen bewaarde punten binnen. Geen bereik, lege batterij of telefoon uit? Neem bij twijfel contact op.</div>';
   } else if(open&&last&&last.location&&last.location.stale){
     const when=new Date(last.location.recordedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    h+='<div class="amber">Laatst bekende locatie: '+when+' (niet meer live). De getoonde plek kan verouderd zijn.</div>';
+    h+='<div class="amber">'+esc(C.notLive)+': '+when+'. '+esc(C.stale)+'</div>';
   }
   const dev=[];
   if(typeof trip.batteryPct==='number') dev.push('Batterij '+trip.batteryPct+'%');
@@ -241,7 +245,7 @@ function renderTrip(){
     if(trip.ride.vehicle) bits.push(trip.ride.vehicle);
     h+='<div class="info">🚗 Rit: '+bits.join(' · ')+'</div>';
   }
-  if(open&&(trip.state==='missed'||sig.sosAt)) h+='<div class="row"><a class="btn btn-d" href="tel:112">Bel 112</a></div>';
+  if(open&&(trip.state==='missed'||sig.sosAt)) h+='<div class="row"><a class="btn btn-d" href="tel:112">'+esc(C.call112)+'</a></div>';
   el.innerHTML=h;
 }
 function headers(){const h={};if(grant)h['x-safewalk-grant']=grant;return h;}
@@ -258,12 +262,12 @@ function events(j){
 function diff(j){
   const e=events(j);
   if(seen===null){seen=e;return;}
-  if(e.sos&&e.sos!==seen.sos) notify('SOS','Er is SOS geactiveerd. Bel bij direct gevaar 112.');
-  if(e.missed&&!seen.missed) notify('Check-in gemist','Er is niet op tijd bevestigd dat alles goed is.');
-  if(e.arrived&&!seen.arrived) notify('Veilig aangekomen','Aankomst is bevestigd.');
-  if(e.ended&&!seen.ended&&!e.arrived) notify('Delen gestopt','Het delen is gestopt zonder bevestiging van aankomst.');
-  if(e.battery&&!seen.battery) notify('Batterij bijna leeg','De telefoon heeft weinig batterij.');
-  if(e.notlive&&e.notlive!==seen.notlive) notify('Niet meer live','Er komt geen nieuwe locatie meer binnen.');
+  if(e.sos&&e.sos!==seen.sos) notify('SOS',C.sosNotify);
+  if(e.missed&&!seen.missed) notify(C.missed,C.missedNotify);
+  if(e.arrived&&!seen.arrived) notify(C.arrived,C.arrivedNote);
+  if(e.ended&&!seen.ended&&!e.arrived) notify(C.ended,C.endedTrip);
+  if(e.battery&&!seen.battery) notify(C.battery,C.battery);
+  if(e.notlive&&e.notlive!==seen.notlive) notify(C.notLive,C.notLive);
   seen=e;
 }
 function renderNav(loc){
@@ -271,8 +275,8 @@ function renderNav(loc){
   if(!loc){el.hidden=true;el.innerHTML='';return;}
   const ll=loc.lat.toFixed(6)+','+loc.lng.toFixed(6);
   el.hidden=false;
-  el.innerHTML='<a class="btn btn-p" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=walking">Navigeer naar mij (Google Maps)</a>'
-    +'<a class="btn btn-s" target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?daddr='+ll+'&dirflg=w">Apple Kaarten</a>'
+  el.innerHTML='<a class="btn btn-p" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=walking">'+esc(C.navGoogle)+'</a>'
+    +'<a class="btn btn-s" target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?daddr='+ll+'&dirflg=w">'+esc(C.navApple)+'</a>'
     +(follow?'':'<button type="button" class="btn btn-s" id="recenter">Kaart weer laten volgen</button>');
   const rc=$('recenter'); if(rc) rc.onclick=function(){follow=true; if(last) renderMap(last); renderNav(loc);};
 }
@@ -321,11 +325,11 @@ async function tick(){
     const j=await r.json();
     const m=$('meta');
     if(!j.ok){
-      m.textContent='Deze link is ongeldig, verlopen of ingetrokken.';
+      m.textContent=C.invalid;
       trip=null; renderTrip(); renderNav(null); renderMap({});
       $('alerts').hidden=true;
       $('map').style.visibility='hidden'; $('attr').style.visibility='hidden';
-      showEmpty('Link ongeldig','Deze link is ongeldig, verlopen of ingetrokken.');
+      showEmpty(C.invalid, C.invalid);
       return;
     }
     if(typeof j.serverNow==='number') skew=j.serverNow-Date.now();
@@ -368,7 +372,7 @@ async function tick(){
         return '<a href="'+PLAY+'?token='+encodeURIComponent(TOKEN)+'&id='+encodeURIComponent(x.id)+'" rel="noreferrer">Opname '+new Date(x.createdAt).toLocaleString('nl-NL')+' ('+Math.round(x.byteSize/1024)+' KB)</a>';
       }).join('<br/>');
     } else { box.hidden=true; }
-  }catch(e){ $('meta').textContent='Kon de gegevens niet laden. Opnieuw proberen…'; }
+  }catch(e){ $('meta').textContent=C.loadFail; }
 }
 $('codeBtn').onclick=async function(){
   const code=$('code').value.replace(/\\D/g,'');
@@ -384,12 +388,12 @@ $('codeBtn').onclick=async function(){
 };
 $('notifBtn').onclick=async function(){
   if(!('Notification' in window)){ $('notifMsg').textContent='Deze browser ondersteunt geen meldingen. Gebruik e-mail hieronder.'; return; }
-  try{ const p=await Notification.requestPermission(); $('notifMsg').textContent=p==='granted'?'Aan. Laat deze pagina open staan; je krijgt een melding bij SOS, gemiste check-in, aankomst, lage batterij of als het niet meer live is.':'Meldingen zijn geweigerd in deze browser. Gebruik e-mail hieronder.'; }
+  try{ const p=await Notification.requestPermission(); $('notifMsg').textContent=p==='granted'?C.notifOn:C.notifOff; }
   catch(e){ $('notifMsg').textContent='Meldingen aanzetten lukte niet. Gebruik e-mail hieronder.'; }
 };
 $('subBtn').onclick=async function(){
   const email=$('email').value.trim();
-  if(!$('consent').checked){ $('subMsg').textContent='Vink eerst aan dat je deze e-mails wilt ontvangen.'; return; }
+  if(!$('consent').checked){ $('subMsg').textContent=C.needConsent; return; }
   $('subBtn').disabled=true; $('subMsg').textContent='Aanvragen…';
   try{
     const h=headers(); h['Content-Type']='application/json';
@@ -400,6 +404,6 @@ $('subBtn').onclick=async function(){
   finally{ $('subBtn').disabled=false; }
 };
 tick(); setInterval(tick,10000); setInterval(renderTrip,1000);
-document.addEventListener('visibilitychange',function(){ if(!document.hidden){ document.title='SafeWalk – meekijken'; tick(); } });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden){ document.title=C.pageTitle; tick(); } });
 </script></body></html>`;
 }

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNow } from '../../src/lib/useLiveLocations';
 import { router } from 'expo-router';
 import { Platform, Share } from 'react-native';
-import { useMutation } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
 import { Screen, H1, P, Button, Field, Notice, Card } from '../../src/components/ui';
@@ -36,7 +36,9 @@ export default function NewSession() {
   const [kind, setKind] = useState<Kind>('trip');
   const [dest, setDest] = useState('Thuis'); const [minutes, setMinutes] = useState(20);
   const [timerLabel, setTimerLabel] = useState('Date'); const [timerMinutes, setTimerMinutes] = useState(60);
-  const [sel, setSel] = useState<Id<'users'>[]>([]); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  const [sel, setSel] = useState<Id<'users'>[]>([]); const [phoneSel, setPhoneSel] = useState<string[]>([]);
+  const phoneBook = useQuery(api.deviceContacts.list) ?? [];
+  const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const [withLink, setWithLink] = useState(false); const [linkTouched, setLinkTouched] = useState(false);
   const [duration, setDuration] = useState<LinkDuration>('arrival'); const [withCode, setWithCode] = useState(false);
   const [privacyMode, setPrivacyMode] = useState(false);
@@ -139,6 +141,16 @@ export default function NewSession() {
         {contacts.length === 0 && <P muted>Je hebt nog geen vertrouwde contacten met de app. {LINK_ONLY_HINT}</P>}
         {contacts.map((c) => <Button key={c.userId} title={`${sel.includes(c.userId) ? '✓ ' : ''}${c.name}`} variant={sel.includes(c.userId) ? 'success' : 'secondary'} onPress={() => toggle(c.userId)} />)}
         {contacts.length > 0 && <P muted>Alleen deze personen zien het in de app, en alleen tot de reis eindigt.</P>}
+      </Card>
+      <Card>
+        <P>SafeWalk-vertrouwde contacten</P>
+        <P muted>Kies wie voor deze reis een bericht mag krijgen. Je verstuurt dat zelf. Het hele adresboek wordt niet gelezen.</P>
+        {phoneBook.length === 0 && <P muted>Nog geen opgeslagen nummers. Voeg ze toe bij Contacten, of typ ze daar zelf in.</P>}
+        {phoneBook.map((c) => (
+          <Button key={c._id} title={`${phoneSel.includes(c._id) ? '✓ ' : ''}${c.displayName}`} variant={phoneSel.includes(c._id) ? 'success' : 'secondary'}
+            onPress={() => setPhoneSel((ids) => ids.includes(c._id) ? ids.filter((x) => x !== c._id) : [...ids, c._id])} />
+        ))}
+        <Button title="Contacten beheren" variant="secondary" onPress={() => router.push('/device-contacts')} />
       </Card>
 
       <Card>
