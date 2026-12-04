@@ -221,7 +221,7 @@ describe('meekijklink voor een reis (zonder app)', () => {
     expect(downloadUrl(undefined)).toBe(DEFAULT_DOWNLOAD_URL);
     expect(downloadUrl('javascript:alert(1)')).toBe(DEFAULT_DOWNLOAD_URL);
     expect(downloadUrl('https://example.test/app')).toBe('https://example.test/app');
-    const html = liveTrackHtml({ api: 'https://x.test/track/location?token=</script>', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL, leafletJsSri: 's', leafletCssSri: 'c' });
+    const html = liveTrackHtml({ api: 'https://x.test/track/location?token=</script>', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL });
     expect(html).toContain('Ook veilig thuiskomen?');
     expect(html).toContain('Download SafeWalk');
     expect(html).not.toContain('token=</script>');

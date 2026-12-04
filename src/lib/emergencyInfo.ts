@@ -1,3 +1,4 @@
+import { i18n } from '../i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
@@ -25,7 +26,7 @@ export const EMPTY_EMERGENCY_INFO: EmergencyInfo = {
 };
 
 export const EMERGENCY_INFO_HINT_NL =
-  'Optioneel. Deze gegevens blijven op dit toestel en gaan niet naar SafeWalk. Hulpdiensten zien ze alleen als jij je telefoon laat zien of de tekst zelf deelt.';
+  i18n.t('ui.iceHint');
 
 function clip(s: string, max: number) {
   return s.replace(/\u0000/g, '').slice(0, max);

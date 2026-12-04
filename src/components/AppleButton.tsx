@@ -21,7 +21,7 @@ export function useAppleSignInAvailable(): boolean {
 }
 
 /** Officiële Apple-knop (HIG). Native flow: identity token + nonce gaan naar de server ter controle. */
-export function AppleButton({ mode = 'continue' }: { mode?: 'signIn' | 'signUp' | 'continue' }) {
+export function AppleButton({ mode = 'signIn' }: { mode?: 'signIn' | 'signUp' | 'continue' }) {
   const { signIn } = useAuthActions();
   const available = useAppleSignInAvailable();
   const { isDark: dark } = useTheme();

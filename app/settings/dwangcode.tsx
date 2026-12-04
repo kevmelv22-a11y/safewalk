@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../../src/i18n';
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
@@ -12,6 +14,7 @@ import { confirmAction } from '../../src/lib/confirm';
  * ná gebruik; hier alleen uitleg bij het instellen.
  */
 export default function DuressCode() {
+  useTranslation();
   const status = useQuery(api.security.pinStatus);
   const setDuress = useMutation(api.security.setDuress);
   const clearDuress = useMutation(api.security.clearDuress);
@@ -23,7 +26,7 @@ export default function DuressCode() {
   const [busy, setBusy] = useState(false);
 
   if (status && !status.pinSet) {
-    return <Screen><H1>Eerst een veiligheidscode</H1><P muted>Stel eerst je gewone veiligheidscode in. Daarna kun je een aparte dwangcode kiezen.</P></Screen>;
+    return <Screen><H1>{i18n.t('ui.duressNeedTitle')}</H1><P muted>{i18n.t('ui.duressNeedBody')}</P></Screen>;
   }
 
   const submit = async (confirm: string) => {
@@ -38,14 +41,14 @@ export default function DuressCode() {
   };
 
   const onClear = () => confirmAction(
-    'Dwangcode verwijderen',
-    'Daarna werkt alleen nog je gewone veiligheidscode. Een dwangcode die al is gebruikt, maakt eerder verstuurde SOS-meldingen niet ongedaan.',
-    'Verwijderen',
+    i18n.t('ui.duressRemove'),
+    i18n.t('ui.duressRemoveBody'),
+    i18n.t('ui.remove'),
     async () => {
       setBusy(true); setErr(null);
       try {
         // We vragen de huidige code opnieuw via de pad als die nog niet is ingevuld.
-        if (!current) { setStep('current'); setErr('Voer eerst je veiligheidscode in om de dwangcode te verwijderen.'); setBusy(false); return; }
+        if (!current) { setStep('current'); setErr(i18n.t('ui.duressNeedPin')); setBusy(false); return; }
         await clearDuress({ currentPin: current });
         setOk('cleared');
       } catch (e) { setErr(errorNl(e)); }
@@ -53,34 +56,34 @@ export default function DuressCode() {
     },
   );
 
-  if (ok === 'set') return <Screen><H1>Dwangcode actief</H1><Notice kind="ok">Je dwangcode is ingesteld. Voer hem alleen in als je gedwongen wordt het alarm of de reis te stoppen. In de app lijkt het dan gestopt; je contacten krijgen een SOS. SafeWalk kan niet garanderen dat die melding aankomt.</Notice></Screen>;
-  if (ok === 'cleared') return <Screen><H1>Dwangcode verwijderd</H1><Notice kind="ok">Er is geen dwangcode meer. Je gewone veiligheidscode werkt zoals eerder.</Notice></Screen>;
+  if (ok === 'set') return <Screen><H1>{i18n.t('ui.duressOnTitle')}</H1><Notice kind="ok">{i18n.t('ui.duressOnBody')}</Notice></Screen>;
+  if (ok === 'cleared') return <Screen><H1>{i18n.t('ui.duressOffTitle')}</H1><Notice kind="ok">{i18n.t('ui.duressOffBody')}</Notice></Screen>;
 
   return (
     <Screen>
-      <H1>Dwangcode</H1>
+      <H1>{i18n.t('ui.duressTitle')}</H1>
       <Notice kind="warn">
         Een dwangcode is een tweede code, anders dan je veiligheidscode. Als je die invoert waar je anders het alarm stopt of “veilig aangekomen” bevestigt, lijkt de app gestopt. Tegelijk gaat er stil een SOS naar je vertrouwde contacten en naar kijkers van een meekijklink, met je laatst bekende locatie als die bekend is.
       </Notice>
       <P muted>
         Het alarmgeluid stopt, en bij “veilig aangekomen” verdwijnt de reis van jouw dashboard (inclusief de melding “SafeWalk deelt je locatie”). Live updates kunnen daardoor stoppen, zodat je telefoon er gewoon uitziet. Kijkers houden de SOS en de laatst bekende locatie. SafeWalk is geen hulpdienst en garandeert niet dat meldingen aankomen.
       </P>
-      {status?.duressSet && <Notice kind="info">Er staat al een dwangcode. Hieronder kun je een nieuwe instellen of de huidige verwijderen.</Notice>}
+      {status?.duressSet && <Notice kind="info">{i18n.t('ui.duressExists')}</Notice>}
       {step === 'current' && (
-        <PinPad title="Je veiligheidscode (niet de dwangcode)" error={err} busy={busy}
+        <PinPad title={i18n.t('ui.duressCurrent')} error={err} busy={busy}
           onSubmit={(p) => { setCurrent(p); setErr(null); setStep('new'); }} />
       )}
       {step === 'new' && (
-        <PinPad title="Kies een dwangcode" hint="4–8 tekens, anders dan je veiligheidscode. Hoofdletters tellen mee." error={err} busy={busy}
+        <PinPad title={i18n.t('ui.duressPick')} hint={i18n.t('ui.duressPickHint')} error={err} busy={busy}
           onSubmit={(p) => { setNext(p); setStep('confirm'); }} onCancel={() => setStep('current')} />
       )}
       {step === 'confirm' && (
-        <PinPad title="Bevestig de dwangcode" hint="Zelfde tekens, zelfde hoofdletters." error={err} busy={busy}
+        <PinPad title={i18n.t('ui.duressConfirm')} hint={i18n.t('ui.duressSame')} error={err} busy={busy}
           onSubmit={submit} onCancel={() => setStep('new')} />
       )}
       {status?.duressSet && current.length > 0 && (
         <Card>
-          <Button title="Dwangcode verwijderen" variant="danger" loading={busy} onPress={onClear} />
+          <Button title={i18n.t('ui.duressRemove')} variant="danger" loading={busy} onPress={onClear} />
         </Card>
       )}
     </Screen>

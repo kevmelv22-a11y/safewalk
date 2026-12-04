@@ -1,14 +1,20 @@
+import { i18n } from '../src/i18n';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useMutation } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import type { Id } from '../convex/_generated/dataModel';
+import { useTranslation } from 'react-i18next';
 import { Screen, H1, P, Button, Field, Notice } from '../src/components/ui';
 import { errorNl } from '../src/lib/convex';
+import { useLocale } from '../src/i18n/provider';
+import { showsDutchHelplines } from '../src/i18n/emergency';
 
-const REASONS = [['stalking', 'Stalking / ongewenst volgen'], ['harassment', 'Intimidatie of bedreiging'], ['spam', 'Spam'], ['other', 'Iets anders']] as const;
+const REASONS = [['stalking', 'ui.reasonStalk'], ['harassment', 'ui.reasonHarass'], ['spam', 'ui.reasonSpam'], ['other', 'ui.reasonOther']] as const;
 export default function Report() {
+  const { t } = useTranslation();
+  const { emergencyDigits, region } = useLocale();
   const { userId, name } = useLocalSearchParams<{ userId: string; name?: string }>();
   const report = useMutation(api.contacts.report); const block = useMutation(api.contacts.block);
   const [reason, setReason] = useState<(typeof REASONS)[number][0]>('stalking');
@@ -19,19 +25,21 @@ export default function Report() {
     try {
       await report({ userId: userId as Id<'users'>, reason, details: details.trim() || undefined });
       if (alsoBlock) await block({ userId: userId as Id<'users'> });
-      setMsg({ k: 'ok', t: `Melding ontvangen${alsoBlock ? ' en persoon geblokkeerd' : ''}. Ons team bekijkt dit; je locatie wordt nooit met beheerders gedeeld.` });
+      setMsg({ k: 'ok', t: i18n.t('ui.reportReceived', { extra: alsoBlock ? i18n.t('ui.reportBlocked') : '' }) });
     } catch (e) { setMsg({ k: 'danger', t: errorNl(e) }); } finally { setBusy(false); }
   };
   return (
     <Screen>
-      <H1>Misbruik melden{name ? `: ${name}` : ''}</H1>
-      <Notice kind="warn">Voel je je bedreigd of in gevaar? Bel 112. Voor aangifte: politie 0900-8844.</Notice>
-      <P>Reden</P>
-      <View style={{ gap: 8 }}>{REASONS.map(([k, l]) => <Button key={k} title={l} variant={reason === k ? 'primary' : 'secondary'} onPress={() => setReason(k)} />)}</View>
-      <Field label="Toelichting (optioneel, max. 2000 tekens)" value={details} onChangeText={(t) => setDetails(t.slice(0, 2000))} multiline />
-      <Button title={alsoBlock ? '✓ Ook blokkeren' : 'Niet blokkeren'} variant={alsoBlock ? 'success' : 'secondary'} onPress={() => setAlsoBlock(!alsoBlock)} />
-      {msg ? <><Notice kind={msg.k}>{msg.t}</Notice><Button title="Terug" variant="secondary" onPress={() => router.back()} /></>
-        : <Button title="Melding versturen" variant="danger" onPress={submit} loading={busy} />}
+      <H1>{name ? t('ui.reportTitleName', { name }) : t('ui.reportTitle')}</H1>
+      <Notice kind="warn">{showsDutchHelplines(region)
+        ? t('ui.reportDanger', { number: emergencyDigits })
+        : t('common.disclaimer', { number: emergencyDigits })}</Notice>
+      <P>{i18n.t('ui.reportReason')}</P>
+      <View style={{ gap: 8 }}>{REASONS.map(([k, key]) => <Button key={k} title={t(key)} variant={reason === k ? 'primary' : 'secondary'} onPress={() => setReason(k)} />)}</View>
+      <Field label={i18n.t('ui.reportNote')} value={details} onChangeText={(t) => setDetails(t.slice(0, 2000))} multiline />
+      <Button title={alsoBlock ? '✓ Ook blokkeren' : i18n.t('ui.reportNoBlock')} variant={alsoBlock ? 'success' : 'secondary'} onPress={() => setAlsoBlock(!alsoBlock)} />
+      {msg ? <><Notice kind={msg.k}>{msg.t}</Notice><Button title={i18n.t('common.back')} variant="secondary" onPress={() => router.back()} /></>
+        : <Button title={i18n.t('ui.reportSend')} variant="danger" onPress={submit} loading={busy} />}
     </Screen>
   );
 }

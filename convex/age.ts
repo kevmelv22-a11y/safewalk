@@ -11,18 +11,28 @@ export function ageInYears(year: number, month: number, now = Date.now()): numbe
   return age;
 }
 
+/**
+ * Zonder maand telt de verjaardag dit kalenderjaar nog niet mee (leeftijd = verschil in jaren min 1).
+ * Daardoor wordt niemand onder 16 te vroeg als 16+ gezien. Een ingevulde maand blijft leidend.
+ */
 export function ageStatus(year?: number, month?: number, now = Date.now()): AgeStatus {
-  if (year === undefined || month === undefined) return 'unknown';
-  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return 'unknown';
-  const age = ageInYears(year, month, now);
+  if (year === undefined || !Number.isInteger(year)) return 'unknown';
+  if (month !== undefined && (!Number.isInteger(month) || month < 1 || month > 12)) return 'unknown';
+  const age = month === undefined ? new Date(now).getUTCFullYear() - year - 1 : ageInYears(year, month, now);
   if (age < MIN_USE_AGE) return 'under13';
   if (age < ADULT_AGE) return 'minor';
   return 'adult';
 }
 
-/** True when the new year/month claims an earlier birth (more access) than the stored one. */
-export function isEarlierBirth(prevYear: number, prevMonth: number, nextYear: number, nextMonth: number): boolean {
+/**
+ * True als de nieuwe opgave een eerdere geboorte claimt (meer toegang) dan de opgeslagen.
+ * Een ontbrekende maand telt als de laatst mogelijke verjaardag in dat jaar, zodat later een maand
+ * toevoegen (en zo jonger→ouder worden) niet kan.
+ */
+export function isEarlierBirth(prevYear: number, prevMonth: number | undefined, nextYear: number, nextMonth: number | undefined): boolean {
+  const prev = prevMonth ?? 13;
+  const next = nextMonth ?? 13;
   if (nextYear < prevYear) return true;
-  if (nextYear === prevYear && nextMonth < prevMonth) return true;
+  if (nextYear === prevYear && next < prev) return true;
   return false;
 }

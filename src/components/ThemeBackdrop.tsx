@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../lib/theme';
 import type { DecorationKind } from '../lib/themeCatalog';
@@ -22,7 +22,7 @@ export function ThemeBackdrop() {
   return (
     <View
       pointerEvents="none"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, Platform.OS === 'web' ? styles.webLayer : null]}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
     >
@@ -34,6 +34,11 @@ export function ThemeBackdrop() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Keep the starfield on its own layer so scrolling cards do not leave white streaks over the SVG.
+  webLayer: { overflow: 'hidden', transform: [{ perspective: 1 }] },
+});
 
 function Pumpkin({ cx, cy, s, body, stem }: { cx: number; cy: number; s: number; body: string; stem: string }) {
   return (

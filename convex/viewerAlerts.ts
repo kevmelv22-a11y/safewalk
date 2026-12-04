@@ -10,6 +10,7 @@ import {
   CONFIRM_TTL_MS, DAILY_VIEWER_EMAIL_CAP, MAX_EMAILS_PER_SUBSCRIPTION, MAX_SUBSCRIBERS_PER_LINK,
   confirmEmail, isEmail, viewerEmail, type EventDetails, type ViewerEvent,
 } from './liveShare';
+import { asUiLang } from './uiLang';
 
 const eventVal = v.union(v.literal('sos'), v.literal('sos_cancelled'), v.literal('missed'), v.literal('arrived'),
   v.literal('ended'), v.literal('low_battery'), v.literal('not_live'));
@@ -118,7 +119,8 @@ export const getForSend = internalQuery({
     const s = await ctx.db.get(subscriptionId);
     if (!s) return null;
     const link = await ctx.db.get(s.linkId);
-    return { email: s.email, unsubToken: s.unsubToken, status: s.status, linkOk: linkUsable(link) };
+    const owner = link ? await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', link.userId)).first() : null;
+    return { email: s.email, unsubToken: s.unsubToken, status: s.status, linkOk: linkUsable(link), lang: asUiLang(owner?.uiLanguage) };
   },
 });
 
@@ -176,7 +178,7 @@ export const deliver = internalAction({
       return { skipped: true };
     }
     const unsubUrl = `${site()}/track/email-stop?t=${s.unsubToken}`;
-    const msg = viewerEmail(a.ev as ViewerEvent, a.details, unsubUrl);
+    const msg = viewerEmail(a.ev as ViewerEvent, a.details, unsubUrl, s.lang);
     const r = await sendEmail({ to: s.email, ...msg, unsubUrl });
     await ctx.runMutation(internal.viewerAlerts.recordResult, { subscriptionId: a.subscriptionId, error: r.error });
     return r;

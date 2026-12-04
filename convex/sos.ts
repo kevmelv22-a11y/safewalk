@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import type { Id } from './_generated/dataModel';
 import { queuePush, mapsLink } from './notify';
+import { falseAlarmPush, sosPush } from './pushText';
 import { activeChildLink, audit, displayName, fail, rateLimit, requireAdultOrLinkedChild, requireUser, sessionOpen } from './lib';
 import { notifyLinkViewers } from './viewerAlerts';
 import { sessionWhat } from './liveShare';
@@ -30,7 +31,7 @@ export async function emitSos(
   const ride = rideShareLine(open ? { plate: open.ridePlate, driverName: open.rideDriverName, vehicle: open.rideVehicle } : undefined);
   const base = link ? `${name} heeft SOS geactiveerd. Laatst bekende locatie: ${link}` : `${name} heeft SOS geactiveerd. Geen recente locatie beschikbaar.`;
   if (contacts.length) await queuePush(ctx, { kind: 'sos', alertId, sessionId: sessionId ?? open?._id, recipients: contacts.map((c) => c.contactId), title: `🆘 SOS van ${name}`,
-    body: ride ? `${base} ${ride}` : base });
+    body: ride ? `${base} ${ride}` : base, localize: (lang) => sosPush(lang, name, link, ride) });
   // Loopt er een reis/timer? Dan zien kijkers met de meekijklink de SOS (en heft dit de privacymodus op).
   if (open) {
     await ctx.db.patch(open._id, { sosAt: Date.now() });
@@ -59,7 +60,7 @@ export const cancel = mutation({ args: { alertId: v.id('alerts') }, handler: asy
   await ctx.db.patch(alertId, { status: 'cancelled' });
   const informed = (await ctx.db.query('pushMessages').withIndex('by_alert', (q) => q.eq('alertId', alertId)).collect()).filter((m) => m.status !== 'queued').map((m) => m.recipientId);
   const name = await displayName(ctx, uid);
-  if (informed.length) await queuePush(ctx, { kind: 'sos', recipients: informed, title: `✅ ${name}: vals alarm`, body: `${name} heeft aangegeven dat alles goed is.` });
+  if (informed.length) await queuePush(ctx, { kind: 'sos', recipients: informed, title: `✅ ${name}: vals alarm`, body: `${name} heeft aangegeven dat alles goed is.`, localize: (lang) => falseAlarmPush(lang, name) });
   // Kijkers via de link die de SOS-mail kregen, krijgen ook de intrekking. Privacymodus weer dicht als er geen andere open SOS is.
   if (a!.kind === 'sos') {
     const open = (await ctx.db.query('sessions').withIndex('by_user', (q) => q.eq('userId', uid)).order('desc').take(5)).find((s) => sessionOpen(s));

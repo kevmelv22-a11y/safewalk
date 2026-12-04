@@ -1,3 +1,4 @@
+import { i18n } from '../i18n';
 import { navigationLinks } from '../../convex/liveShare';
 import { validCoords } from './coords';
 
@@ -19,16 +20,16 @@ export type NearbyPlace = {
 };
 
 export const PLACE_KIND_NL: Record<PlaceKind, string> = {
-  police: 'Politie',
-  hospital: 'Ziekenhuis',
-  clinic: 'Huisartsenpost of kliniek',
-  pharmacy: 'Apotheek',
-  supermarket: 'Supermarkt',
-  fuel: 'Tankstation',
+  police: i18n.t('ui.placePolice'),
+  hospital: i18n.t('ui.placeHospital'),
+  clinic: i18n.t('ui.placeClinic'),
+  pharmacy: i18n.t('ui.placePharmacy'),
+  supermarket: i18n.t('ui.placeShop'),
+  fuel: i18n.t('ui.placeFuel'),
 };
 
 export const SAFE_PLACES_DISCLAIMER_NL =
-  'Plekken komen van OpenStreetMap, alleen als jij zoekt. Openingstijden kunnen ontbreken of verouderd zijn. SafeWalk beoordeelt niet of een plek veilig of nu open is, en is geen hulpdienst.';
+  i18n.t('ui.placesDisclaimer');
 
 export function overpassQuery(lat: number, lng: number, radiusM = OVERPASS_RADIUS_M): string {
   if (!validCoords(lat, lng)) throw new Error('BAD_COORDS');

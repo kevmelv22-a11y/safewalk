@@ -97,8 +97,8 @@ export type EventDetails = {
 
 const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-/** Onderwerp + tekst per gebeurtenis. Geen naam (de meekijkpagina toont ook geen naam), geen 112-belofte. */
-export function viewerEmail(ev: ViewerEvent, d: EventDetails, unsubUrl: string): { subject: string; text: string; html: string } {
+/** Onderwerp + tekst per gebeurtenis. Geen naam (de meekijkpagina toont ook geen naam), geen 112-belofte. Dutch when lang is omitted. */
+export function viewerEmail(ev: ViewerEvent, d: EventDetails, unsubUrl: string, lang?: string): { subject: string; text: string; html: string } {
   const loc = d.lat !== undefined && d.lng !== undefined
     ? `Laatst bekende locatie${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''}: https://maps.google.com/?q=${d.lat.toFixed(6)},${d.lng.toFixed(6)}` : 'Er is geen recente locatie bekend.';
   const batt = typeof d.batteryPct === 'number' ? ` Batterij: ${d.batteryPct}%.` : '';
@@ -113,12 +113,67 @@ export function viewerEmail(ev: ViewerEvent, d: EventDetails, unsubUrl: string):
     low_battery: ['🔋 Batterij bijna leeg', `De telefoon meldde om ${hhmm(d.at)} een batterij van ${d.batteryPct ?? '?'}% (${d.what}). Valt de telefoon straks uit, dan stopt de live locatie.`],
     not_live: ['📡 Niet meer live', `Sinds ${hhmm(d.at)} komt er geen nieuwe locatie meer binnen (${d.what}). Dat kan door geen bereik, een lege batterij of een uitgezette telefoon. Twijfel je? Neem contact op.`],
   };
-  const [subject, body] = m[ev];
-  const footer = `Je krijgt deze e-mail omdat je je hiervoor hebt aangemeld op een SafeWalk-meekijkpagina. Afmelden: ${unsubUrl}`;
+  const [subject, body] = (!lang || lang === 'nl') ? m[ev] : localizedViewer(lang, ev, d, loc, batt, ride, urgent);
+  const footer = (!lang || lang === 'nl')
+    ? `Je krijgt deze e-mail omdat je je hiervoor hebt aangemeld op een SafeWalk-meekijkpagina. Afmelden: ${unsubUrl}`
+    : `You get this email because you signed up on a SafeWalk follow-along page. Unsubscribe: ${unsubUrl}`;
   const text = `${body}\n\n${footer}\n\n– SafeWalk (Vonk Byte)`;
-  const html = `<p>${escHtml(body).replace(/https:\/\/maps\.google\.com\/\?q=[0-9.,-]+/g, (u) => `<a href="${u}">${u}</a>`)}</p>`
-    + `<p style="color:#64748b;font-size:13px">Je krijgt deze e-mail omdat je je hiervoor hebt aangemeld op een SafeWalk-meekijkpagina. <a href="${escHtml(unsubUrl)}">Afmelden</a></p><p>– SafeWalk (Vonk Byte)</p>`;
+  const linked = escHtml(body).replace(/https:\/\/maps\.google\.com\/\?q=[0-9.,-]+/g, (u) => `<a href="${u}">${u}</a>`);
+  const html = (!lang || lang === 'nl')
+    ? `<p>${linked}</p><p style="color:#64748b;font-size:13px">Je krijgt deze e-mail omdat je je hiervoor hebt aangemeld op een SafeWalk-meekijkpagina. <a href="${escHtml(unsubUrl)}">Afmelden</a></p><p>– SafeWalk (Vonk Byte)</p>`
+    : `<p>${linked}</p><p style="color:#64748b;font-size:13px">You get this email because you signed up on a SafeWalk follow-along page. <a href="${escHtml(unsubUrl)}">Unsubscribe</a></p><p>– SafeWalk (Vonk Byte)</p>`;
   return { subject, text, html };
+}
+
+function localizedViewer(lang: string, ev: ViewerEvent, d: EventDetails, loc: string, batt: string, ride: string, urgentNl: string): [string, string] {
+  const when = hhmm(d.at);
+  const urgent = lang === 'en' ? 'Try to make contact now. In immediate danger: call 112. SafeWalk does not call 112 itself.'
+    : lang === 'de' ? 'Nimm jetzt Kontakt auf. Bei unmittelbarer Gefahr: 112 anrufen. SafeWalk ruft selbst keine 112 an.'
+    : lang === 'fr' ? 'Contacte tout de suite. En danger immédiat : appelle le 112. SafeWalk n’appelle pas le 112.'
+    : lang === 'es' ? 'Contacta ahora. Si hay peligro inmediato: llama al 112. SafeWalk no llama al 112.'
+    : lang === 'tr' ? 'Hemen iletişime geç. Yakın tehlike varsa 112’yi ara. SafeWalk 112’yi kendisi aramaz.'
+    : lang === 'ar' ? 'تواصل الآن. عند الخطر المباشر: اتصل بـ 112. SafeWalk لا تتصل بـ 112 بنفسها.'
+    : lang === 'pl' ? 'Skontaktuj się od razu. Przy bezpośrednim zagrożeniu zadzwoń pod 112. SafeWalk sam nie dzwoni pod 112.'
+    : urgentNl;
+  const maps = d.lat !== undefined && d.lng !== undefined ? `https://maps.google.com/?q=${d.lat.toFixed(6)},${d.lng.toFixed(6)}` : null;
+  const where = maps ? (
+    lang === 'en' ? `Last known location${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''}: ${maps}`
+      : lang === 'de' ? `Letzter Standort${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''}: ${maps}`
+      : lang === 'fr' ? `Dernier lieu${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''} : ${maps}`
+      : lang === 'es' ? `Última ubicación${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''}: ${maps}`
+      : lang === 'tr' ? `Son konum${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''}: ${maps}`
+      : lang === 'ar' ? `آخر موقع${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''}: ${maps}`
+      : lang === 'pl' ? `Ostatnia lokalizacja${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''}: ${maps}`
+      : loc
+  ) : (
+    lang === 'en' ? 'There is no recent location.' : lang === 'de' ? 'Es ist kein aktueller Standort bekannt.'
+      : lang === 'fr' ? 'Aucun lieu récent n’est connu.' : lang === 'es' ? 'No hay una ubicación reciente.'
+        : lang === 'tr' ? 'Güncel bir konum yok.' : lang === 'ar' ? 'لا يوجد موقع حديث.' : lang === 'pl' ? 'Brak aktualnej lokalizacji.' : loc);
+  const table: Record<string, Record<ViewerEvent, [string, string]>> = {
+    en: {
+      sos: ['🆘 SOS via SafeWalk', `The person who shared this SafeWalk link started SOS at ${when} (${d.what}). ${where}${batt}${ride} ${urgent}`],
+      sos_cancelled: ['✅ SOS cancelled', `The SOS at ${when} was cancelled: they say everything is fine (${d.what}).`],
+      missed: ['⚠️ Missed check-in via SafeWalk', `Safety was not confirmed in time (${d.what}, ${when}). ${where}${batt}${ride} ${urgent}`],
+      arrived: ['✅ Arrived safely', `At ${when} they confirmed a safe arrival (${d.what}). Location is no longer shared. No more emails for this link.`],
+      ended: ['Sharing stopped', `Sharing stopped or expired at ${when} (${d.what}), without an arrival confirmation. If unsure, make contact yourself. No more emails for this link.`],
+      low_battery: ['🔋 Battery almost empty', `At ${when} the phone reported ${d.batteryPct ?? '?'}% battery (${d.what}). If it switches off, live location stops.`],
+      not_live: ['📡 No longer live', `No new location since ${when} (${d.what}). That can be no signal, an empty battery, or a switched-off phone.`],
+    },
+  };
+  const pack = table[lang] ?? table.en;
+  if (lang !== 'en' && lang !== 'nl') {
+    const subjects: Record<string, Record<ViewerEvent, string>> = {
+      de: { sos: '🆘 SOS über SafeWalk', sos_cancelled: '✅ SOS zurückgezogen', missed: '⚠️ Check-in verpasst über SafeWalk', arrived: '✅ Sicher angekommen', ended: 'Teilen gestoppt', low_battery: '🔋 Akku fast leer', not_live: '📡 Nicht mehr live' },
+      fr: { sos: '🆘 SOS via SafeWalk', sos_cancelled: '✅ SOS annulé', missed: '⚠️ Check-in manqué via SafeWalk', arrived: '✅ Arrivé en sécurité', ended: 'Partage arrêté', low_battery: '🔋 Batterie presque vide', not_live: '📡 Plus en direct' },
+      es: { sos: '🆘 SOS vía SafeWalk', sos_cancelled: '✅ SOS cancelado', missed: '⚠️ Check-in perdido vía SafeWalk', arrived: '✅ Llegada segura', ended: 'Compartir detenido', low_battery: '🔋 Batería casi vacía', not_live: '📡 Ya no en vivo' },
+      tr: { sos: '🆘 SafeWalk SOS', sos_cancelled: '✅ SOS iptal', missed: '⚠️ SafeWalk check-in kaçtı', arrived: '✅ Güvenle vardı', ended: 'Paylaşım durdu', low_battery: '🔋 Pil neredeyse bitti', not_live: '📡 Artık canlı değil' },
+      ar: { sos: '🆘 استغاثة عبر SafeWalk', sos_cancelled: '✅ أُلغيت الاستغاثة', missed: '⚠️ فات التأكيد عبر SafeWalk', arrived: '✅ وصل بأمان', ended: 'توقفت المشاركة', low_battery: '🔋 البطارية أوشكت على النفاد', not_live: '📡 لم يعد مباشراً' },
+      pl: { sos: '🆘 SOS przez SafeWalk', sos_cancelled: '✅ SOS cofnięte', missed: '⚠️ Brak potwierdzenia przez SafeWalk', arrived: '✅ Bezpieczny przyjazd', ended: 'Udostępnianie zatrzymane', low_battery: '🔋 Bateria prawie pusta', not_live: '📡 Już nie na żywo' },
+    };
+    const sub = subjects[lang]?.[ev] ?? pack[ev][0];
+    return [sub, pack[ev][1]];
+  }
+  return pack[ev];
 }
 
 /** Bewust zonder reisdetails: het adres is nog niet bevestigd en kan van iemand anders zijn. */
@@ -127,6 +182,17 @@ export function confirmEmail(confirmUrl: string): { subject: string; text: strin
   const text = `${body}\n\nBevestig hier (24 uur geldig): ${confirmUrl}\n\nNiet aangevraagd? Negeer deze e-mail; je krijgt dan niets.\n\n– SafeWalk (Vonk Byte)`;
   const html = `<p>${escHtml(body)}</p><p><a href="${escHtml(confirmUrl)}" style="display:inline-block;background:#7856ff;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:700">Meldingen bevestigen</a></p><p style="color:#64748b;font-size:13px">24 uur geldig. Niet aangevraagd? Negeer deze e-mail; je krijgt dan niets.</p><p>– SafeWalk (Vonk Byte)</p>`;
   return { subject: 'Bevestig SafeWalk-meldingen', text, html };
+}
+
+/**
+ * Tijdstip van een locatiepunt naar milliseconden.
+ * Sommige toestellen sturen seconden of microseconden; zonder deze omzetting valt het punt
+ * buiten het uurvenster en toont de meekijkpagina geen plek.
+ */
+export function recordedAtMs(raw: number, now = Date.now()): number {
+  if (!Number.isFinite(raw) || raw <= 0) return now;
+  const ms = raw < 1e11 ? raw * 1000 : raw > 1e14 ? Math.round(raw / 1000) : raw;
+  return Math.min(ms, now);
 }
 
 /** Wat de reis heet in teksten: "Reis naar Thuis" of "Timer: Date". */

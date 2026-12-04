@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { i18n } from '../i18n';
 import * as SecureStore from 'expo-secure-store';
 import * as ExpoCrypto from 'expo-crypto';
 import {
@@ -42,13 +43,13 @@ async function delItem(key: string) {
   await SecureStore.deleteItemAsync(key);
 }
 
-export const KEY_LOSS_WARNING =
-  'Let op: de sleutels van versleutelde opnames staan alleen op dit apparaat. Verwijder je de app, wis je browsergegevens of wissel je van telefoon, dan kun jij én je contacten deze opnames niet meer openen. Er is (nog) geen herstel.';
+export function keyLossWarning(): string {
+  return i18n.t('ui.keyLoss');
+}
+export const KEY_LOSS_WARNING = keyLossWarning;
 
 export function webKeyStorageWarning(): string | null {
-  return Platform.OS === 'web'
-    ? 'Web: sleutels staan in localStorage van deze browser (niet hardware-beveiligd). Gebruik voor echte bescherming de iOS/Android-app.'
-    : null;
+  return Platform.OS === 'web' ? i18n.t('ui.webKeys') : null;
 }
 
 /** Read the identity key; never creates one implicitly. */

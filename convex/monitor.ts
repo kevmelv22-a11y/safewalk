@@ -1,5 +1,6 @@
 import { internalMutation } from './_generated/server';
 import { queuePush, mapsLink } from './notify';
+import { checkInAsk, missedOwner, missedViewers, notLivePush } from './pushText';
 import { closeSession } from './sessions';
 import { detectSignals, signalText, COOLDOWN_MS } from './motion';
 import { deviceStatusLine } from './deviceStatus';
@@ -19,7 +20,8 @@ export const checkDeadlines = internalMutation({ args: {}, handler: async (ctx) 
     if (c.reminderSentAt !== undefined) continue;
     await ctx.db.patch(c._id, { reminderSentAt: now });
     await queuePush(ctx, { kind: 'check_in_required', sessionId: c.sessionId, recipients: [c.userId], title: 'Alles goed?',
-      body: `Je verwachte aankomsttijd is verstreken. Bevestig binnen ${c.graceMinutes} min dat je veilig bent, of verleng.` });
+      body: `Je verwachte aankomsttijd is verstreken. Bevestig binnen ${c.graceMinutes} min dat je veilig bent, of verleng.`,
+      localize: (lang) => checkInAsk(lang, c.graceMinutes) });
   }
 
   // Optionele bewegingsdetectie (premium, opt-in): alleen een extra check-in aan de gebruiker zelf
@@ -54,10 +56,12 @@ export const checkDeadlines = internalMutation({ args: {}, handler: async (ctx) 
     const name = await displayName(ctx, s.userId); const link = mapsLink(last?.lat, last?.lng);
     await queuePush(ctx, { kind: 'missed_check_in', alertId, sessionId: s._id, recipients: viewers, title: `⚠️ ${name} heeft niet ingecheckt`,
       body: `${name} heeft niet op tijd bevestigd veilig te zijn. ${link ? `Laatst bekende locatie: ${link}` : 'Geen recente locatie.'}${deviceLine ? ` ${deviceLine}.` : ''} Probeer contact op te nemen.`,
+      localize: (lang) => missedViewers(lang, name, link, deviceLine),
       data: { batteryPct: device.batteryPct ?? null, lastSeenAt: device.lastSeenAt ?? null } });
     await notifyLinkViewers(ctx, s._id, 'missed', { what: sessionWhat(s), at: now, lat: last?.lat, lng: last?.lng, locationAt: last?.recordedAt, batteryPct: s.batteryPct });
     await queuePush(ctx, { kind: 'check_in_required', sessionId: s._id, recipients: [s.userId], title: 'Check-in gemist',
-      body: 'Je contacten zijn gewaarschuwd. Open SafeWalk om te bevestigen dat alles goed is.' });
+      body: 'Je contacten zijn gewaarschuwd. Open SafeWalk om te bevestigen dat alles goed is.',
+      localize: (lang) => missedOwner(lang) });
     await audit(ctx, undefined, 'check_in.escalated', s._id);
     escalated++;
   }
@@ -71,7 +75,8 @@ export const checkDeadlines = internalMutation({ args: {}, handler: async (ctx) 
     const name = await displayName(ctx, s.userId);
     const since = new Date(s.lastSeenAt!).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
     await queuePush(ctx, { kind: 'not_live', sessionId: s._id, recipients: viewers, title: `📡 ${name} is niet meer live`,
-      body: `Sinds ${since} komt er geen nieuwe locatie binnen. Dat kan door geen bereik, een lege batterij of een uitgezette telefoon.` });
+      body: `Sinds ${since} komt er geen nieuwe locatie binnen. Dat kan door geen bereik, een lege batterij of een uitgezette telefoon.`,
+      localize: (lang) => notLivePush(lang, name, since) });
     await notifyLinkViewers(ctx, s._id, 'not_live', { what: sessionWhat(s), at: s.lastSeenAt! }, `not_live:${count}`);
   }
   // Thuis-check-in: de geplande functies zijn leidend; deze minuut-cron vangt een gemiste job op.

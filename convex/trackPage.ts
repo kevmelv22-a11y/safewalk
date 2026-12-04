@@ -1,4 +1,6 @@
 // Publieke meekijkpagina (/track/live) voor contacten zonder app. Pure functies: geen database, makkelijk te testen.
+import { trackCopy } from './trackCopy';
+import { trackExtra } from './trackExtra';
 
 export type TripStateKind = 'underway' | 'grace' | 'missed' | 'arrived' | 'ended';
 export type PublicTrip = {
@@ -48,27 +50,59 @@ export function tripState(
   return { state: 'underway', graceEndsAt: null };
 }
 
-export function liveTrackHtml(o: { api: string; player: string; token: string; downloadUrl: string; leafletJsSri: string; leafletCssSri: string; unlock?: string; subscribe?: string }) {
+/** Zelfde vastgezette MapLibre-CSP-build als de kaart in de app. Tegels: OpenFreeMap, niet tile.openstreetmap.org. */
+export const TRACK_MAP_VERSION = '4.7.1';
+export const TRACK_MAP_JS = `https://unpkg.com/maplibre-gl@${TRACK_MAP_VERSION}/dist/maplibre-gl-csp.js`;
+export const TRACK_MAP_WORKER = `https://unpkg.com/maplibre-gl@${TRACK_MAP_VERSION}/dist/maplibre-gl-csp-worker.js`;
+export const TRACK_MAP_CSS = `https://unpkg.com/maplibre-gl@${TRACK_MAP_VERSION}/dist/maplibre-gl.css`;
+export const TRACK_MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+export const TRACK_MAP_JS_SRI = 'sha384-wkz3bHd2XHn0zfBLsJfGiElUhnowWv/hdfV/QfPpaQXPrS1euKdOIZFHNVrbocON';
+export const TRACK_MAP_CSS_SRI = 'sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V';
+
+/** CSP voor /track/live. Referrer blijft no-referrer (de token in de URL lekt niet naar de tegelserver). */
+export function trackPageCsp(site: string): string {
+  const origin = site.replace(/\/$/, '');
+  return [
+    "default-src 'none'",
+    'img-src https://tiles.openfreemap.org data: blob:',
+    "style-src 'unsafe-inline' https://unpkg.com",
+    "script-src 'unsafe-inline' https://unpkg.com",
+    'worker-src https://unpkg.com blob:',
+    `connect-src 'self' ${origin} https://tiles.openfreemap.org`,
+    'font-src data:',
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+export function liveTrackHtml(o: { api: string; player: string; token: string; downloadUrl: string; leafletJsSri?: string; leafletCssSri?: string; unlock?: string; subscribe?: string; lang?: string }) {
   const j = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
+  const c = { ...trackCopy(o.lang), ...trackExtra(o.lang) };
+  const dir = o.lang === 'ar' ? 'rtl' : 'ltr';
   return `<!doctype html>
-<html lang="nl"><head>
+<html lang="${c.htmlLang}" dir="${dir}"><head>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="robots" content="noindex,nofollow"/>
 <meta name="referrer" content="no-referrer"/>
 <meta name="theme-color" content="#0f172a"/>
-<title>SafeWalk – meekijken</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="${o.leafletCssSri}" crossorigin="anonymous"/>
+<title>${c.pageTitle}</title>
+<link rel="stylesheet" href="${TRACK_MAP_CSS}" integrity="${TRACK_MAP_CSS_SRI}" crossorigin="anonymous"/>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#0f172a}
-#map{position:fixed;inset:0;z-index:1}
-.bar{position:fixed;z-index:1000;left:0;right:0;top:0;background:#0f172a;color:#fff;padding:10px 14px calc(10px) 14px}
+#map{position:fixed;inset:0;z-index:1;background:#0f172a}
+.maplibregl-ctrl-attrib{font-size:10px}
+.bar{position:fixed;z-index:1000;left:0;right:0;top:0;background:#0f172a;color:#fff;padding:10px 14px}
 .bar b{font-size:16px}
 .bar small{opacity:.9;display:block;margin-top:2px}
 .stale{color:#fbbf24;font-weight:700}
 .live{color:#4ade80;font-weight:700}
+#empty{position:fixed;z-index:1100;left:16px;right:16px;top:38%;background:#fff;color:#0f172a;border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#empty h2{margin:0 0 6px;font-size:18px}
 #sheet{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:58vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.3);padding:8px 14px calc(14px + env(safe-area-inset-bottom))}
 #sheet .grip{width:42px;height:5px;border-radius:9px;background:#cbd5e1;margin:2px auto 8px}
 h2{margin:0 0 4px;font-size:18px}
@@ -90,21 +124,22 @@ label.chk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:1
 #invite{background:#7856ff;color:#fff;border-radius:14px;padding:12px 14px;margin-top:14px}
 #invite strong{display:block;font-size:16px}
 #invite a{display:inline-block;margin-top:8px;background:#fff;color:#4c1d95;font-weight:800;text-decoration:none;border-radius:10px;padding:8px 14px}
-.attr{position:fixed;top:64px;right:8px;z-index:900;background:rgba(255,255,255,.92);padding:3px 7px;font:11px system-ui;border-radius:6px}
+.attr{position:fixed;top:72px;right:8px;z-index:900;background:rgba(255,255,255,.92);padding:3px 7px;font:11px system-ui;border-radius:6px}
 #recs{margin-top:10px;background:#0f172a;color:#fff;padding:8px;font:13px system-ui;border-radius:8px}
 #recs a{color:#93c5fd}
 #gate{position:fixed;inset:0;z-index:2000;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px}
 #gate .card{background:#fff;color:#0f172a;border-radius:16px;padding:18px;max-width:380px;width:100%}
 #gate input{font-size:24px;letter-spacing:6px;text-align:center}
 </style></head><body>
-<div class="bar" id="bar"><b>SafeWalk – meekijken</b><small id="meta">Laden…</small></div>
+<div class="bar" id="bar"><b>${c.pageTitle}</b><small id="meta">${c.loading}</small></div>
 <div id="map"></div>
-<div class="attr" id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></div>
+<div class="attr" id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">${c.osm}</a></div>
+<div id="empty"><h2 id="emptyTitle">${c.fetchTitle}</h2><p id="emptyBody" class="muted">${c.fetchBody}</p></div>
 <div id="gate" hidden><div class="card">
-  <h2>Toegangscode nodig</h2>
-  <p class="muted">Deze meekijklink is extra beveiligd. Vraag de code aan de persoon die de link stuurde (bij voorkeur apart, bijvoorbeeld telefonisch).</p>
-  <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Toegangscode van 6 cijfers"/>
-  <div class="row"><button id="codeBtn" class="btn btn-p" type="button">Openen</button></div>
+  <h2>${c.codeTitle}</h2>
+  <p class="muted">${c.codeBody}</p>
+  <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="${c.codeAria}"/>
+  <div class="row"><button id="codeBtn" class="btn btn-p" type="button">${c.open}</button></div>
   <p id="codeMsg" class="muted" role="status"></p>
 </div></div>
 <div id="sheet"><div class="grip"></div>
@@ -112,38 +147,68 @@ label.chk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:1
   <div id="nav" class="row" hidden></div>
   <div id="recs" hidden></div>
   <div id="alerts" hidden>
-    <h3>Meldingen bij SOS, gemiste check-in of aankomst</h3>
-    <div class="row"><button id="notifBtn" class="btn btn-s" type="button">Meldingen in deze browser aanzetten</button></div>
-    <p id="notifMsg" class="muted">Werkt alleen zolang deze pagina open is; een telefoon kan een tabblad op de achtergrond pauzeren. Op iPhone alleen als je de pagina aan je beginscherm toevoegt. Voor meldingen als de pagina dicht is: gebruik e-mail hieronder.</p>
-    <input id="email" type="email" autocomplete="email" placeholder="jouw@e-mailadres.nl" aria-label="E-mailadres voor meldingen"/>
-    <label class="chk"><input id="consent" type="checkbox"/> <span>Stuur mij een e-mail bij SOS, een gemiste check-in, aankomst, een bijna lege batterij of als de locatie niet meer live is, alleen voor deze link. Je krijgt eerst een bevestigingsmail. Afmelden kan in elke e-mail; na afloop van de link wissen we je adres.</span></label>
-    <div class="row"><button id="subBtn" class="btn btn-p" type="button">E-mailmeldingen aanvragen</button></div>
+    <h3>${c.alertsTitle}</h3>
+    <div class="row"><button id="notifBtn" class="btn btn-s" type="button">${c.notifBtn}</button></div>
+    <p id="notifMsg" class="muted">${c.notifHelp}</p>
+    <input id="email" type="email" autocomplete="email" placeholder="${c.emailPh}" aria-label="${c.emailBtn}"/>
+    <label class="chk"><input id="consent" type="checkbox"/> <span>${c.consent}</span></label>
+    <div class="row"><button id="subBtn" class="btn btn-p" type="button">${c.emailBtn}</button></div>
     <p id="subMsg" class="muted" role="status"></p>
   </div>
-  <p class="muted" style="margin-top:12px">🔑 Deze link werkt als een sleutel: stuur hem niet door. SafeWalk is geen hulpdienst en belt zelf geen 112.</p>
-  <div id="invite"><strong>Ook veilig thuiskomen?</strong>Laat vrienden meekijken tot je er bent, met check-in en alarm.<br/><a id="dl" href="#" target="_blank" rel="noopener noreferrer">Download SafeWalk</a></div>
+  <p class="muted" style="margin-top:12px">${c.keyNote}</p>
+  <div id="invite"><strong>${c.inviteTitle}</strong> ${c.inviteBody}<br/><a id="dl" href="#" target="_blank" rel="noopener noreferrer">${c.download}</a></div>
 </div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="${o.leafletJsSri}" crossorigin="anonymous"></script>
+<script src="${TRACK_MAP_JS}" integrity="${TRACK_MAP_JS_SRI}" crossorigin="anonymous"></script>
 <script>
+const C=${j(c)};
 const API=${j(o.api)};
 const PLAY=${j(o.player)};
 const TOKEN=${j(o.token)};
 const UNLOCK=${j(o.unlock ?? '')};
 const SUBSCRIBE=${j(o.subscribe ?? '')};
+const STYLE=${j(TRACK_MAP_STYLE)};
+const WORKER=${j(TRACK_MAP_WORKER)};
 document.getElementById('dl').href=${j(o.downloadUrl)};
 const $=function(id){return document.getElementById(id);};
 const GK='sw-grant-'+TOKEN.slice(0,12);
 let grant=null; try{grant=sessionStorage.getItem(GK);}catch(e){}
-// Geen zoomknoppen (overlappen de balk; knijpen werkt) en eigen OSM-vermelding.
-const map=L.map('map',{zoomControl:false,attributionControl:false}).setView([52.37,4.9],13);
-map.on('dragstart',function(){follow=false; if(last&&last.location) renderNav(last.location);});
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
-let me=null, acc=null, line=null, destM=null, follow=true, trip=null, skew=0, last=null, seen=null;
+let map=null, mapReady=false, me=null, destM=null, follow=true, trip=null, skew=0, last=null, seen=null, pending=null, mapFailed=false, codeBlocked=false;
+function circlePoly(lat,lng,radiusM){
+  var coords=[], steps=48, rx=radiusM/(111320*Math.cos(lat*Math.PI/180)), ry=radiusM/110540;
+  for(var i=0;i<=steps;i++){ var t=2*Math.PI*i/steps; coords.push([lng+rx*Math.cos(t), lat+ry*Math.sin(t)]); }
+  return {type:'Feature', properties:{}, geometry:{type:'Polygon', coordinates:[coords]}};
+}
+function emptyFc(){return {type:'FeatureCollection', features:[]};}
+function ensureLayers(){
+  if(!map.getSource('sw-trail')){
+    map.addSource('sw-trail',{type:'geojson', data:emptyFc()});
+    map.addLayer({id:'sw-trail', type:'line', source:'sw-trail', paint:{'line-color':'#7856ff','line-width':5,'line-opacity':0.8}});
+  }
+  if(!map.getSource('sw-acc')){
+    map.addSource('sw-acc',{type:'geojson', data:emptyFc()});
+    map.addLayer({id:'sw-acc-fill', type:'fill', source:'sw-acc', paint:{'fill-color':'#2563eb','fill-opacity':0.15}});
+    map.addLayer({id:'sw-acc-line', type:'line', source:'sw-acc', paint:{'line-color':'#2563eb','line-width':1}});
+  }
+}
+function dot(color){
+  var el=document.createElement('div');
+  el.style.cssText='width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);background:'+color;
+  return el;
+}
+try{
+  if(typeof maplibregl!=='undefined'){
+    maplibregl.workerUrl=WORKER;
+    map=new maplibregl.Map({container:'map', style:STYLE, center:[4.9,52.37], zoom:12, attributionControl:false, fadeDuration:0});
+    map.on('dragstart',function(){follow=false; if(last&&last.location) renderNav(last.location);});
+    map.on('load',function(){ mapReady=true; ensureLayers(); if(pending) renderMap(pending); });
+    map.on('error',function(){ mapFailed=true; });
+  } else mapFailed=true;
+}catch(e){ mapFailed=true; }
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function hm(t){return new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});}
+function hm(t){return new Date(t).toLocaleTimeString(C.timeLocale,{hour:'2-digit',minute:'2-digit'});}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
-const LABEL={underway:'Onderweg',grace:'Aankomsttijd verstreken',missed:'Check-in gemist',arrived:'Veilig aangekomen',ended:'Gestopt'};
-function title(t){return t.kind==='share'?esc(t.destination||'Locatie delen'):t.kind==='timer'?'Timer: '+esc(t.destination):'Reis naar '+esc(t.destination);}
+const LABEL={underway:C.underway,grace:C.grace,missed:C.missed,arrived:C.arrived,ended:C.ended};
+function title(t){return t.kind==='share'?esc(t.destination||C.shareName):t.kind==='timer'?esc(C.timerPrefix)+esc(t.destination):esc(t.destination);}
 function renderTrip(){
   const el=$('trip');
   if(!trip){el.innerHTML='';return;}
@@ -152,36 +217,36 @@ function renderTrip(){
   let h='';
   if(open&&sig.sosAt) h+='<span class="badge b-sos">SOS</span> ';
   h+='<span class="badge b-'+trip.state+'">'+LABEL[trip.state]+'</span><h2>'+title(trip)+'</h2>';
-  if(open&&sig.sosAt) h+='<div class="warn">🆘 SOS geactiveerd om '+hm(sig.sosAt)+'. Probeer direct contact op te nemen. Bij direct gevaar: bel 112.</div>';
-  if(trip.state==='underway') h+='<div class="big">'+cd(trip.expectedArrival-now)+'</div><div class="muted">tot '+(trip.kind==='share'?'het delen stopt':trip.kind==='timer'?'de timer afloopt':'verwachte aankomst')+' ('+hm(trip.expectedArrival)+')</div>';
-  if(trip.state==='grace') h+='<div class="big">'+cd((trip.graceEndsAt||now)-now)+'</div><div class="muted">om te bevestigen dat alles goed is. Daarna volgt een waarschuwing.</div>';
-  if(trip.state==='missed') h+='<div class="warn">Er is niet op tijd bevestigd dat alles goed is. Probeer contact op te nemen. Bij direct gevaar: bel 112.</div>';
-  if(trip.state==='arrived') h+='<div class="muted">Bevestigd'+(trip.endedAt?' om '+hm(trip.endedAt):'')+'. De locatie wordt niet meer gedeeld.</div>';
-  if(trip.state==='ended') h+='<div class="muted">'+(trip.kind==='share'?'Delen gestopt of verlopen.':'Gestopt of verlopen, zonder bevestiging van aankomst.')+' De locatie wordt niet meer gedeeld.</div>';
-  if(open&&trip.privacyMode&&!trip.revealed) h+='<div class="info">🔒 Privacymodus: je ziet alleen de status. Locatie, batterij en route worden pas zichtbaar bij een gemiste check-in of SOS.</div>';
-  if(open&&trip.privacyMode&&trip.revealed) h+='<div class="amber">De privacymodus is opgeheven door een gemiste check-in of SOS: je ziet nu locatie en batterij.</div>';
-  if(open&&sig.lowBattery) h+='<div class="amber">🔋 Batterij bijna leeg'+(typeof trip.batteryPct==='number'?' ('+trip.batteryPct+'%)':'')+'. Valt de telefoon uit, dan stopt de live locatie.</div>';
+  if(open&&sig.sosAt) h+='<div class="warn">'+esc(C.sosBefore)+hm(sig.sosAt)+esc(C.sosAfter)+'</div>';
+  if(trip.state==='underway') h+='<div class="big">'+cd(trip.expectedArrival-now)+'</div><div class="muted">'+esc(trip.kind==='share'?C.untilShare:trip.kind==='timer'?C.untilTimer:C.untilArrival)+' ('+hm(trip.expectedArrival)+')</div>';
+  if(trip.state==='grace') h+='<div class="big">'+cd((trip.graceEndsAt||now)-now)+'</div><div class="muted">'+esc(C.graceHint)+'</div>';
+  if(trip.state==='missed') h+='<div class="warn">'+esc(C.missedWarn)+'</div>';
+  if(trip.state==='arrived') h+='<div class="muted">'+esc(C.arrived)+(trip.endedAt?' '+hm(trip.endedAt):'')+'. '+esc(C.arrivedNote)+'</div>';
+  if(trip.state==='ended') h+='<div class="muted">'+esc(trip.kind==='share'?C.endedShare:C.endedTrip)+' '+esc(C.arrivedNote)+'</div>';
+  if(open&&trip.privacyMode&&!trip.revealed) h+='<div class="info">🔒 '+esc(C.privacy)+'</div>';
+  if(open&&trip.privacyMode&&trip.revealed) h+='<div class="amber">'+esc(C.privacyLifted)+'</div>';
+  if(open&&sig.lowBattery) h+='<div class="amber">🔋 '+esc(C.battery)+(typeof trip.batteryPct==='number'?' ('+trip.batteryPct+'%)':'')+'</div>';
   if(open&&sig.notLiveSince){
     const lastLoc = last && last.location;
-    const when = lastLoc ? new Date(lastLoc.recordedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : hm(sig.notLiveSince);
-    h+='<div class="lost">📡 Verbinding kwijt. Laatst bekende locatie: '+when+'. Zodra er weer bereik is, komen bewaarde punten binnen. Geen bereik, lege batterij of telefoon uit? Neem bij twijfel contact op.</div>';
+    const when = lastLoc ? new Date(lastLoc.recordedAt).toLocaleTimeString(C.timeLocale,{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : hm(sig.notLiveSince);
+    h+='<div class="lost">'+esc(C.lostBefore)+when+esc(C.lostAfter)+'</div>';
   } else if(open&&last&&last.location&&last.location.stale){
-    const when=new Date(last.location.recordedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    h+='<div class="amber">Laatst bekende locatie: '+when+' (niet meer live). De getoonde plek kan verouderd zijn.</div>';
+    const when=new Date(last.location.recordedAt).toLocaleTimeString(C.timeLocale,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    h+='<div class="amber">'+esc(C.notLive)+': '+when+'. '+esc(C.stale)+'</div>';
   }
   const dev=[];
-  if(typeof trip.batteryPct==='number') dev.push('Batterij '+trip.batteryPct+'%');
-  if(typeof trip.lastSeenAt==='number') dev.push('laatst online '+hm(trip.lastSeenAt));
-  if(open&&trip.privacyMode&&!trip.revealed) dev.push(trip.deviceLive?'telefoon geeft status door':'telefoon geeft niets meer door');
+  if(typeof trip.batteryPct==='number') dev.push(C.batteryWord+trip.batteryPct+'%');
+  if(typeof trip.lastSeenAt==='number') dev.push(C.lastOnline+hm(trip.lastSeenAt));
+  if(open&&trip.privacyMode&&!trip.revealed) dev.push(trip.deviceLive?C.phoneStatus:C.phoneSilent);
   if(dev.length&&open) h+='<div class="muted" style="margin-top:6px">📱 '+esc(dev.join(' · '))+'</div>';
   if(trip.ride&&(trip.ride.plate||trip.ride.driverName||trip.ride.vehicle)){
     const bits=[];
-    if(trip.ride.plate) bits.push('Kenteken '+trip.ride.plate);
-    if(trip.ride.driverName) bits.push('Chauffeur '+trip.ride.driverName);
+    if(trip.ride.plate) bits.push(C.plateWord+trip.ride.plate);
+    if(trip.ride.driverName) bits.push(C.driverWord+trip.ride.driverName);
     if(trip.ride.vehicle) bits.push(trip.ride.vehicle);
-    h+='<div class="info">🚗 Rit: '+bits.join(' · ')+'</div>';
+    h+='<div class="info">'+esc(C.ridePrefix)+esc(bits.join(' · '))+'</div>';
   }
-    if(open&&(trip.state==='missed'||sig.sosAt)) h+='<div class="row"><a class="btn btn-d" href="tel:112">Bel 112</a></div>';
+  if(open&&(trip.state==='missed'||sig.sosAt)) h+='<div class="row"><a class="btn btn-d" href="tel:112">'+esc(C.call112)+'</a></div>';
   el.innerHTML=h;
 }
 function headers(){const h={};if(grant)h['x-safewalk-grant']=grant;return h;}
@@ -198,12 +263,12 @@ function events(j){
 function diff(j){
   const e=events(j);
   if(seen===null){seen=e;return;}
-  if(e.sos&&e.sos!==seen.sos) notify('SOS','Er is SOS geactiveerd. Bel bij direct gevaar 112.');
-  if(e.missed&&!seen.missed) notify('Check-in gemist','Er is niet op tijd bevestigd dat alles goed is.');
-  if(e.arrived&&!seen.arrived) notify('Veilig aangekomen','Aankomst is bevestigd.');
-  if(e.ended&&!seen.ended&&!e.arrived) notify('Delen gestopt','Het delen is gestopt zonder bevestiging van aankomst.');
-  if(e.battery&&!seen.battery) notify('Batterij bijna leeg','De telefoon heeft weinig batterij.');
-  if(e.notlive&&e.notlive!==seen.notlive) notify('Niet meer live','Er komt geen nieuwe locatie meer binnen.');
+  if(e.sos&&e.sos!==seen.sos) notify('SOS',C.sosNotify);
+  if(e.missed&&!seen.missed) notify(C.missed,C.missedNotify);
+  if(e.arrived&&!seen.arrived) notify(C.arrived,C.arrivedNote);
+  if(e.ended&&!seen.ended&&!e.arrived) notify(C.ended,C.endedTrip);
+  if(e.battery&&!seen.battery) notify(C.battery,C.battery);
+  if(e.notlive&&e.notlive!==seen.notlive) notify(C.notLive,C.notLive);
   seen=e;
 }
 function renderNav(loc){
@@ -211,35 +276,48 @@ function renderNav(loc){
   if(!loc){el.hidden=true;el.innerHTML='';return;}
   const ll=loc.lat.toFixed(6)+','+loc.lng.toFixed(6);
   el.hidden=false;
-  el.innerHTML='<a class="btn btn-p" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=walking">Navigeer naar mij (Google Maps)</a>'
-    +'<a class="btn btn-s" target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?daddr='+ll+'&dirflg=w">Apple Kaarten</a>'
-    +(follow?'':'<button type="button" class="btn btn-s" id="recenter">Kaart weer laten volgen</button>');
+  el.innerHTML='<a class="btn btn-p" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=walking">'+esc(C.navGoogle)+'</a>'
+    +'<a class="btn btn-s" target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?daddr='+ll+'&dirflg=w">'+esc(C.navApple)+'</a>'
+    +(follow?'':'<button type="button" class="btn btn-s" id="recenter">'+esc(C.recenter)+'</button>');
   const rc=$('recenter'); if(rc) rc.onclick=function(){follow=true; if(last) renderMap(last); renderNav(loc);};
 }
+function showEmpty(title,body){
+  $('empty').hidden=false;
+  $('emptyTitle').textContent=title;
+  $('emptyBody').textContent=body;
+}
 function renderMap(j){
+  pending=j;
   const loc=j.location;
-  const pts=(j.trail||[]).map(function(p){return [p[0],p[1]];});
-  if(pts.length>1){ if(!line) line=L.polyline(pts,{color:'#7856ff',weight:5,opacity:.75}).addTo(map); else line.setLatLngs(pts); }
-  else if(line){ map.removeLayer(line); line=null; }
+  if(!map||!mapReady) return;
+  ensureLayers();
+  const pts=(j.trail||[]).filter(function(p){return p&&isFinite(p[0])&&isFinite(p[1]);}).map(function(p){return [p[1],p[0]];});
+  const line=pts.length>1?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:pts}}:{type:'FeatureCollection',features:[]};
+  map.getSource('sw-trail').setData(line.type==='Feature'?{type:'FeatureCollection',features:[line]}:line);
   const d=j.trip&&j.trip.destinationPoint;
-  if(d){ if(!destM) destM=L.circleMarker([d.lat,d.lng],{radius:9,color:'#166534',weight:3,fillColor:'#22c55e',fillOpacity:.9}).addTo(map).bindTooltip('Bestemming'); }
-  else if(destM){ map.removeLayer(destM); destM=null; }
-  if(!loc){ if(me){map.removeLayer(me);me=null;} if(acc){map.removeLayer(acc);acc=null;} if(d&&follow) map.setView([d.lat,d.lng],15,{animate:false}); return; }
-  const p=[loc.lat,loc.lng];
+  if(d&&isFinite(d.lat)&&isFinite(d.lng)){
+    if(!destM) destM=new maplibregl.Marker({element:dot('#22c55e')}).setLngLat([d.lng,d.lat]).addTo(map);
+    else destM.setLngLat([d.lng,d.lat]);
+  } else if(destM){ destM.remove(); destM=null; }
+  if(!loc||!isFinite(loc.lat)||!isFinite(loc.lng)){
+    if(me){ me.remove(); me=null; }
+    map.getSource('sw-acc').setData(emptyFc());
+    if(d&&follow) map.jumpTo({center:[d.lng,d.lat], zoom:14});
+    return;
+  }
   const col=loc.stale?'#f59e0b':'#2563eb';
-  if(!me){ me=L.circleMarker(p,{radius:10,color:'#fff',weight:3,fillColor:col,fillOpacity:1}).addTo(map); }
-  else { me.setLatLng(p); me.setStyle({fillColor:col}); }
-  if(loc.accuracyM!=null&&loc.accuracyM<500){ if(!acc) acc=L.circle(p,{radius:loc.accuracyM,color:col,weight:1,fillOpacity:.12}).addTo(map); else { acc.setLatLng(p); acc.setRadius(loc.accuracyM); } }
-  // Volgt de persoon tot de kijker zelf de kaart versleept; houdt rekening met de balk boven en het paneel onder.
+  if(!me) me=new maplibregl.Marker({element:dot(col)}).setLngLat([loc.lng,loc.lat]).addTo(map);
+  else { me.setLngLat([loc.lng,loc.lat]); me.getElement().style.background=col; }
+  if(loc.accuracyM!=null&&loc.accuracyM>0&&loc.accuracyM<500) map.getSource('sw-acc').setData({type:'FeatureCollection',features:[circlePoly(loc.lat,loc.lng,loc.accuracyM)]});
+  else map.getSource('sw-acc').setData(emptyFc());
   if(follow){
-    const pts2=[p].concat(d?[[d.lat,d.lng]]:[]).concat(pts.slice(-20));
-    // Na de opmaak meten: het paneel kan net groter zijn geworden (meldingen, knoppen).
-    requestAnimationFrame(function(){
-      const top=$('bar').getBoundingClientRect().bottom+16;
-      const bottom=Math.max(0, window.innerHeight-$('sheet').getBoundingClientRect().top)+16;
-      map.invalidateSize();
-      map.fitBounds(L.latLngBounds(pts2),{paddingTopLeft:[24,top],paddingBottomRight:[24,bottom],maxZoom:16,animate:false});
-    });
+    map.resize();
+    const bounds=new maplibregl.LngLatBounds([loc.lng,loc.lat],[loc.lng,loc.lat]);
+    if(d) bounds.extend([d.lng,d.lat]);
+    pts.slice(-20).forEach(function(p){ bounds.extend(p); });
+    const top=$('bar').getBoundingClientRect().bottom+16;
+    const bottom=Math.max(0, window.innerHeight-$('sheet').getBoundingClientRect().top)+16;
+    map.fitBounds(bounds,{padding:{top:top,bottom:bottom,left:24,right:24}, maxZoom:16, animate:false});
   }
 }
 async function tick(){
@@ -247,73 +325,89 @@ async function tick(){
     const r=await fetch(API,{cache:'no-store',referrerPolicy:'no-referrer',headers:headers()});
     const j=await r.json();
     const m=$('meta');
-    if(!j.ok){ m.textContent='Deze link is ongeldig, verlopen of ingetrokken.'; trip=null; renderTrip(); renderNav(null); renderMap({}); $('alerts').hidden=true; return; }
+    if(!j.ok){
+      m.textContent=C.invalid;
+      trip=null; renderTrip(); renderNav(null); renderMap({});
+      $('alerts').hidden=true;
+      $('map').style.visibility='hidden'; $('attr').style.visibility='hidden';
+      showEmpty(C.invalid, C.invalid);
+      return;
+    }
     if(typeof j.serverNow==='number') skew=j.serverNow-Date.now();
     if(j.locked){
       $('gate').hidden=false;
-      if(j.codeLocked){ $('codeMsg').textContent='Deze link is geblokkeerd na te veel foute codes. Vraag om een nieuwe link.'; $('codeBtn').disabled=true; }
+      if(j.codeLocked){ codeBlocked=true; $('codeMsg').textContent=C.codeLockedMsg; $('codeBtn').disabled=true; }
       if(grant){ grant=null; try{sessionStorage.removeItem(GK);}catch(e){} }
-      m.textContent='Code nodig'; return;
+      m.textContent=C.codeNeeded; return;
     }
     $('gate').hidden=true;
     last=j; trip=j.trip||null; renderTrip(); diff(j);
     const hidden=trip&&trip.privacyMode&&!trip.revealed;
     const lost=!!(trip&&trip.signals&&trip.signals.notLiveSince)||!!(j.location&&j.location.stale);
-    const liveLabel=j.live?'<span class="live">LIVE</span>':(hidden&&trip.deviceLive?'<span class="live">Telefoon actief</span>':(lost?'<span class="stale">Verbinding kwijt</span>':'<span class="stale">Niet live</span>'));
-    // Geen locatie en geen bestemming: geen kaart tonen (een standaardkaart zou een plek suggereren).
+    const liveLabel=j.live?'<span class="live">LIVE</span>':(hidden&&trip.deviceLive?'<span class="live">'+esc(C.phoneActive)+'</span>':(lost?'<span class="stale">'+esc(C.lostShort)+'</span>':'<span class="stale">'+esc(C.notLiveShort)+'</span>'));
     const over=trip&&(trip.state==='arrived'||trip.state==='ended');
-    const showMap=!!(j.location||(trip&&trip.destinationPoint&&!over));
+    const showMap=!!(j.location||(trip&&trip.destinationPoint&&!over))&&!mapFailed;
     $('map').style.visibility=showMap?'visible':'hidden'; $('attr').style.visibility=showMap?'visible':'hidden';
-    const until=' · link tot '+new Date(j.expiresAt).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+    const until=C.linkUntil+new Date(j.expiresAt).toLocaleString(C.timeLocale,{weekday:'short',hour:'2-digit',minute:'2-digit'});
     if(!j.location){
-      const why=trip&&(trip.state==='arrived'||trip.state==='ended')?' (delen niet meer actief)':(trip&&trip.privacyMode&&!trip.revealed?' (privacymodus)':'');
-      m.innerHTML=liveLabel+' · Geen locatie'+why+until;
+      const why=over?C.stoppedWhy:(hidden?C.privacyWhy:C.noneWhy);
+      m.innerHTML=liveLabel+' ·'+why+until;
+      if(over) showEmpty(C.stoppedTitle,C.stoppedBody);
+      else if(hidden) showEmpty(C.privacyTitle,C.privacyBody);
+      else showEmpty(C.noneTitle,C.noneBody);
     } else {
+      $('empty').hidden=true;
       const l=j.location;
-      const when=new Date(l.recordedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-      m.innerHTML=liveLabel+(l.stale?' · <span class="stale">laatst bekend</span>':'')+' · '+when+(l.accuracyM!=null?' · ±'+Math.round(l.accuracyM)+' m':'')+until;
+      const when=new Date(l.recordedAt).toLocaleTimeString(C.timeLocale,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      const coords=l.lat.toFixed(5)+', '+l.lng.toFixed(5);
+      m.innerHTML=liveLabel+(l.stale?' · <span class="stale">'+esc(C.lastKnown)+'</span>':'')+' · '+when+' · '+coords+(l.accuracyM!=null?' · ±'+Math.round(l.accuracyM)+' m':'')+until;
+      if(mapFailed) showEmpty(C.mapFailTitle,C.mapFailBefore+coords+C.mapFailAfter);
     }
     renderMap(j); renderNav(j.location);
+    if(showMap&&map) map.resize();
     $('alerts').hidden=!(j.canSubscribe&&SUBSCRIBE);
     const box=$('recs');
     if(j.recordings && j.recordings.length){
       box.hidden=false;
-      box.innerHTML='<strong>Opnames</strong> (E2E: fragment-sleutel nodig op aparte player; geen 3rd-party scripts)<br/>'+j.recordings.map(function(x){
-        return '<a href="'+PLAY+'?token='+encodeURIComponent(TOKEN)+'&id='+encodeURIComponent(x.id)+'" rel="noreferrer">Opname '+new Date(x.createdAt).toLocaleString('nl-NL')+' ('+Math.round(x.byteSize/1024)+' KB)</a>';
+      box.innerHTML='<strong>'+esc(C.recsTitle)+'</strong><br/>'+j.recordings.map(function(x){
+        return '<a href="'+PLAY+'?token='+encodeURIComponent(TOKEN)+'&id='+encodeURIComponent(x.id)+'" rel="noreferrer">'+esc(C.recWord)+new Date(x.createdAt).toLocaleString(C.timeLocale)+' ('+Math.round(x.byteSize/1024)+' KB)</a>';
       }).join('<br/>');
     } else { box.hidden=true; }
-  }catch(e){ $('meta').textContent='Kon de gegevens niet laden. Opnieuw proberen…'; }
+  }catch(e){ $('meta').textContent=C.loadFail; }
 }
 $('codeBtn').onclick=async function(){
   const code=$('code').value.replace(/\\D/g,'');
-  if(code.length!==6){ $('codeMsg').textContent='Vul de 6 cijfers in.'; return; }
-  $('codeBtn').disabled=true; $('codeMsg').textContent='Controleren…';
+  if(code.length!==6){ $('codeMsg').textContent=C.codeDigits; return; }
+  $('codeBtn').disabled=true; $('codeMsg').textContent=C.checking;
   try{
     const r=await fetch(UNLOCK,{method:'POST',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,code:code})});
     const j=await r.json();
     if(j.ok){ grant=j.grant; try{sessionStorage.setItem(GK,grant);}catch(e){} $('codeMsg').textContent=''; await tick(); }
-    else $('codeMsg').textContent={wrong:'Onjuiste code.',rate_limited:'Te veel pogingen. Wacht een kwartier.',locked:'Deze link is geblokkeerd na te veel foute codes. Vraag om een nieuwe link.',invalid:'Deze link is ongeldig, verlopen of ingetrokken.'}[j.reason]||'Openen lukte niet.';
-  }catch(e){ $('codeMsg').textContent='Geen verbinding. Probeer opnieuw.'; }
-  finally{ if(!$('codeMsg').textContent.includes('geblokkeerd')) $('codeBtn').disabled=false; }
+    else {
+      if(j.reason==='locked') codeBlocked=true;
+      $('codeMsg').textContent={wrong:C.codeWrong,rate_limited:C.codeRate,locked:C.codeLockedMsg,invalid:C.codeInvalid}[j.reason]||C.codeFail;
+    }
+  }catch(e){ $('codeMsg').textContent=C.noNet; }
+  finally{ if(!codeBlocked) $('codeBtn').disabled=false; }
 };
 $('notifBtn').onclick=async function(){
-  if(!('Notification' in window)){ $('notifMsg').textContent='Deze browser ondersteunt geen meldingen. Gebruik e-mail hieronder.'; return; }
-  try{ const p=await Notification.requestPermission(); $('notifMsg').textContent=p==='granted'?'Aan. Laat deze pagina open staan; je krijgt een melding bij SOS, gemiste check-in, aankomst, lage batterij of als het niet meer live is.':'Meldingen zijn geweigerd in deze browser. Gebruik e-mail hieronder.'; }
-  catch(e){ $('notifMsg').textContent='Meldingen aanzetten lukte niet. Gebruik e-mail hieronder.'; }
+  if(!('Notification' in window)){ $('notifMsg').textContent=C.notifNo; return; }
+  try{ const p=await Notification.requestPermission(); $('notifMsg').textContent=p==='granted'?C.notifOn:C.notifOff; }
+  catch(e){ $('notifMsg').textContent=C.notifFail; }
 };
 $('subBtn').onclick=async function(){
   const email=$('email').value.trim();
-  if(!$('consent').checked){ $('subMsg').textContent='Vink eerst aan dat je deze e-mails wilt ontvangen.'; return; }
-  $('subBtn').disabled=true; $('subMsg').textContent='Aanvragen…';
+  if(!$('consent').checked){ $('subMsg').textContent=C.needConsent; return; }
+  $('subBtn').disabled=true; $('subMsg').textContent=C.requesting;
   try{
     const h=headers(); h['Content-Type']='application/json';
     const r=await fetch(SUBSCRIBE,{method:'POST',cache:'no-store',referrerPolicy:'no-referrer',headers:h,body:JSON.stringify({token:TOKEN,email:email,consent:true})});
     const j=await r.json();
-    $('subMsg').textContent={pending:'Check je inbox (en spam) en bevestig via de knop in de e-mail. Pas daarna krijg je meldingen.',already:'Dit adres krijgt al meldingen voor deze link.',bad_email:'Dit e-mailadres klopt niet.',full:'Voor deze link zijn al genoeg e-mailadressen aangemeld.',rate_limited:'Te veel aanvragen. Probeer het later opnieuw.',no_trip:'Deze link hoort niet (meer) bij een lopende reis.',locked:'Vul eerst de toegangscode in.',invalid:'Deze link is ongeldig, verlopen of ingetrokken.'}[j.status]||'Aanvragen lukte niet.';
-  }catch(e){ $('subMsg').textContent='Geen verbinding. Probeer opnieuw.'; }
+    $('subMsg').textContent={pending:C.subPending,already:C.subAlready,bad_email:C.subBad,full:C.subFull,rate_limited:C.subRate,no_trip:C.subNoTrip,locked:C.subLocked,invalid:C.codeInvalid}[j.status]||C.subFail;
+  }catch(e){ $('subMsg').textContent=C.noNet; }
   finally{ $('subBtn').disabled=false; }
 };
 tick(); setInterval(tick,10000); setInterval(renderTrip,1000);
-document.addEventListener('visibilitychange',function(){ if(!document.hidden){ document.title='SafeWalk – meekijken'; tick(); } });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden){ document.title=C.pageTitle; tick(); } });
 </script></body></html>`;
 }

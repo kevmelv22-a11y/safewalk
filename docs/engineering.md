@@ -181,6 +181,16 @@ Onmogelijk zonder user-gevraagde native/EAS build op echte telefoons. Web/Metro 
 3. Orphan files: **only** files tracked by a `recordingUploads` intent (the upload proxy creates the intent *before* storing, links the storageId, and removes the intent after success/failure). Intents > 24 h old with an unclaimed file → file deleted. Untracked or pre-existing storage (including any orphans from the old `generateUploadUrl` flow) is **never** deleted, because ownership can't be proven. Limitation: a crash between store and linking the intent leaves an untracked file behind.
 4. **Live recordings are never deleted by age.** No age-based retention without a confirmed policy.
 
+## 11b. Google and Apple sign-in host (not Postwacht)
+
+SafeWalk does not use Supabase. There is no `udantesxduijzhhunadv` project in this repo. Sign-in is Convex Auth on production `agile-capybara-401`.
+
+- The in-app Google button is the official multicolor G plus the label “Inloggen met Google” (and the same meaning in the other languages). It is not “Doorgaan naar …”.
+- The Apple control is `AppleAuthenticationButton` (Sign in / Sign up). The system draws it.
+- `makeRedirectUri()` returns to the app (`safewalk://` or the Expo web origin). `convex/auth.ts` `isAllowedRedirect` allows only that app scheme, Expo dev URLs, or `SITE_URL`.
+- Google’s account chooser shows the OAuth redirect host. For this app that is the Convex HTTP site, `https://agile-capybara-401.convex.site`, unless a custom domain is attached. The consent screen name comes from the Google Cloud OAuth client (`81452075875-66al2u1ejv2ocu8bkat8bue3qek7o7ji`, project safewalk-revenuecat), not from this repository.
+- A host such as `auth.vonkbyte.nl` would need a Convex custom domain on the deployment, that hostname added as an authorized redirect URI on the same Google client, and the same return URLs kept in `isAllowedRedirect`. This change does not alter production OAuth or Convex config.
+
 ## 12. Integration fixes before build (2026-11-06)
 
 | Item | Status | Limitation |

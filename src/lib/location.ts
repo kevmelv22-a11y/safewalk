@@ -7,6 +7,7 @@ import { convex, errorCode } from './convex';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
 import { PersistentQueue } from './queue';
+import { recordedAtMs } from '../../convex/liveShare';
 
 const ACTIVE_KEY = 'safewalk.activeSession';
 /** Harde bovengrens (ms sinds epoch): ook als de app/server niets meer zegt, stopt de achtergrondtaak daarna zelf. */
@@ -135,7 +136,7 @@ async function upload(locs: Location.LocationObject[]) {
   for (const l of locs) {
     const clientId = `${sessionId}:${l.timestamp}`;
     await locationQueue.push(clientId, {
-      sessionId, clientId, lat: l.coords.latitude, lng: l.coords.longitude, accuracyM: l.coords.accuracy ?? undefined, recordedAt: l.timestamp,
+      sessionId, clientId, lat: l.coords.latitude, lng: l.coords.longitude, accuracyM: l.coords.accuracy ?? undefined, recordedAt: recordedAtMs(l.timestamp),
       ...(batteryPct !== undefined ? { batteryPct } : {}) });
   }
   await flushLocationQueue();
@@ -262,8 +263,9 @@ async function beginWatchNow(sessionId: Id<'sessions'>, until?: number) {
   await AsyncStorage.setItem(ACTIVE_KEY, sessionId);
   await AsyncStorage.setItem(UNTIL_KEY, String(Math.min(until ?? Date.now() + HARD_CAP_MS, Date.now() + HARD_CAP_MS)));
   // Eerste punt meteen; zonder GPS-fix binnen 15 s gaat het delen gewoon door.
-  const now = await withTimeout(Location.getCurrentPositionAsync({ accuracy: accuracyFor(cadence) }).catch(() => null), 15_000);
-  if (now) { lastUploadAt = now.timestamp; await upload([now]).catch(() => {}); } // offline: blijft in de wachtrij
+  const fresh = await withTimeout(Location.getCurrentPositionAsync({ accuracy: accuracyFor(cadence) }).catch(() => null), 15_000);
+  const known = fresh ?? await Location.getLastKnownPositionAsync().catch(() => null);
+  if (known) { lastUploadAt = known.timestamp; await upload([known]).catch(() => {}); } // offline: blijft in de wachtrij
   if (await startBackgroundUpdates()) {
     mode = 'background';
   } else {

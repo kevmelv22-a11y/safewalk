@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { classifyOfferings, classifyStoreError, sanitizeStoreError, selectCurrentPackage, withTimeout } from '../src/lib/offeringLoad';
 import { resolvePurchaseKey } from '../src/lib/purchaseKey';
+import { uiByLang } from '../src/i18n/messages/ui';
 
 const monthly = { id: 'monthly', product: { priceString: '€4,99' } };
 const other = { id: 'other', product: { priceString: '€9,99' } };
@@ -27,8 +28,10 @@ describe('aanbod laden', () => {
     const src = readFileSync('app/premium.tsx', 'utf8');
     expect(src).not.toContain('€2,99');
     expect(src).toContain('priceString');
-    expect(src).toContain('opnieuw laden');
-    expect(src).toContain('Testabonnement — geen echte betaling.');
+    expect(src).toContain("i18n.t('ui.premReload')");
+    expect(src).toContain("i18n.t('ui.premTest')");
+    expect(uiByLang.nl.premReload.toLowerCase()).toContain('opnieuw laden');
+    expect(uiByLang.nl.premTest).toBe('Testabonnement — geen echte betaling.');
   });
 });
 

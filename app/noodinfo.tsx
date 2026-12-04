@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../src/i18n';
 import { useEffect, useState } from 'react';
 import { Screen, H1, P, Button, Field, Notice, Card } from '../src/components/ui';
 import {
@@ -7,6 +9,7 @@ import {
 import { confirmAction } from '../src/lib/confirm';
 
 export default function Noodinfo() {
+  useTranslation();
   const [info, setInfo] = useState<EmergencyInfo>(EMPTY_EMERGENCY_INFO);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -16,30 +19,30 @@ export default function Noodinfo() {
     setBusy(true); setMsg(null);
     try {
       setInfo(await saveEmergencyInfo(info));
-      setMsg('Opgeslagen op dit toestel. Niets is naar SafeWalk gestuurd.');
-    } catch { setMsg('Opslaan lukte niet.'); }
+      setMsg(i18n.t('ui.iceSaved'));
+    } catch { setMsg(i18n.t('ui.iceSaveFail')); }
     finally { setBusy(false); }
   };
-  const clear = () => confirmAction('Noodinfo wissen', 'De gegevens worden alleen van dit toestel verwijderd.', 'Wissen', async () => {
+  const clear = () => confirmAction(i18n.t('ui.iceClearTitle'), i18n.t('ui.iceClearBody'), i18n.t('ui.iceClearBtn'), async () => {
     await clearEmergencyInfo();
     setInfo({ ...EMPTY_EMERGENCY_INFO });
-    setMsg('Noodinfo is van dit toestel gewist.');
+    setMsg(i18n.t('ui.iceCleared'));
   });
   return (
     <Screen>
-      <H1>Noodinfo</H1>
-      <Notice kind="info">{EMERGENCY_INFO_HINT_NL}</Notice>
-      <Field label="Medische notities (optioneel)" value={info.medicalNotes} onChangeText={set('medicalNotes')} multiline placeholder="Bijvoorbeeld medicatie of een aandoening" />
-      <Field label="Allergieën (optioneel)" value={info.allergies} onChangeText={set('allergies')} placeholder="Bijvoorbeeld penicilline" />
-      <Field label="Bloedgroep (optioneel)" value={info.bloodType} onChangeText={set('bloodType')} placeholder="Alleen als je die zeker weet" />
+      <H1>{i18n.t('ui.iceTitle')}</H1>
+      <Notice kind="info">{i18n.t('ui.iceHint')}</Notice>
+      <Field label={i18n.t('ui.iceMedical')} value={info.medicalNotes} onChangeText={set('medicalNotes')} multiline placeholder={i18n.t('ui.iceMedicalPh')} />
+      <Field label={i18n.t('ui.iceAllergy')} value={info.allergies} onChangeText={set('allergies')} placeholder={i18n.t('ui.iceAllergyPh')} />
+      <Field label={i18n.t('ui.iceBlood')} value={info.bloodType} onChangeText={set('bloodType')} placeholder={i18n.t('ui.iceBloodPh')} />
       <Card>
-        <P>ICE-contact (in case of emergency)</P>
-        <P muted>Een persoon die hulpdiensten mogen bellen. Dit nummer wordt niet automatisch gebeld.</P>
-        <Field label="Naam" value={info.iceName} onChangeText={set('iceName')} />
-        <Field label="Telefoonnummer" value={info.icePhone} onChangeText={set('icePhone')} keyboardType="phone-pad" />
+        <P>{i18n.t('ui.iceHead')}</P>
+        <P muted>{i18n.t('ui.iceBody')}</P>
+        <Field label={i18n.t('ui.name')} value={info.iceName} onChangeText={set('iceName')} />
+        <Field label={i18n.t('ui.phone')} value={info.icePhone} onChangeText={set('icePhone')} keyboardType="phone-pad" />
       </Card>
-      <Button title="Opslaan op dit toestel" variant="success" loading={busy} onPress={save} />
-      <Button title="Alles wissen" variant="secondary" onPress={clear} />
+      <Button title={i18n.t('ui.iceSave')} variant="success" loading={busy} onPress={save} />
+      <Button title={i18n.t('ui.iceWipe')} variant="secondary" onPress={clear} />
       {msg && <Notice kind="ok">{msg}</Notice>}
     </Screen>
   );

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../src/i18n';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -10,44 +12,20 @@ import { useProfile } from '../src/lib/queries';
 import type { PremiumOfferingResult } from '../src/lib/purchases';
 import { buy, loadPremiumOffering, purchaseBlockReason, purchasesEnabled, restore, testStoreActive } from '../src/lib/purchases';
 import { annualSavingsPct, ctaLabel, defaultPlan, freeTrialDays, renewalNote, trialLabel, type Plan } from '../src/lib/paywall';
-import { REFERRAL_COPY } from '../src/lib/referralCopy';
+import { offeringCopy } from '../src/lib/offeringCopy';
 
-const FREE = ['SOS-knop en "Ik voel me niet veilig"', '2 vertrouwde contacten', 'Reis delen met check-in (+10/+20 min)', 'Meekijklink voor iemand zonder app', 'Nep-oproep: meteen laten bellen'];
+const FREE_KEYS = ['ui.premFree1', 'ui.premFree2', 'ui.premFree3', 'ui.premFree4', 'ui.premFree5'] as const;
 const PREMIUM: [string, string][] = [
-  ['📞', 'Nep-oproep inplannen (10 seconden, 1 of 5 minuten), met eigen naam en een stem in het gesprek'],
-  ['👥', 'Tot 20 vertrouwde contacten (gratis: 2)'],
-  ['⏱️', 'Eigen check-in-tijden en respijtperiode'],
-  ['🚶', 'Bewegingsdetectie: extra check-in als je lang stilstaat of afwijkt'],
-  ['🗂️', 'Reisgeschiedenis 90 dagen (gratis: 7)'],
-  ['💬', 'Optionele AI-veiligheidsassistent'],
+  ['📞', 'ui.premP1'],
+  ['👥', 'ui.premP2'],
+  ['⏱️', 'ui.premP3'],
+  ['🚶', 'ui.premP4'],
+  ['🗂️', 'ui.premP5'],
+  ['💬', 'ui.premP6'],
 ];
 
-function blockReasonCopy(reason: 'web' | 'no_key' | 'test_opt_in_without_key' | 'test_key_rejected'): string {
-  if (reason === 'web') return 'Aankopen werken niet in de webversie. Er is geen prijs beschikbaar.';
-  if (reason === 'test_opt_in_without_key') return 'Testabonnement is aangezet, maar er is geen testsleutel. Er wordt niets geladen en er is geen betaling.';
-  if (reason === 'test_key_rejected') return 'Een testsleutel is hier geweigerd. Productie gebruikt alleen de winkelsleutel. Er is geen abonnement geladen.';
-  return 'Aankopen zijn in deze build niet geconfigureerd (geen winkelsleutel). Er is geen prijs beschikbaar.';
-}
-
-function offeringCopy(result: PremiumOfferingResult | { state: 'loading' } | { state: 'signed_out' } | null): { k: 'info' | 'warn' | 'danger'; t: string } | null {
-  if (!result || result.state === 'ready') return null;
-  if (result.state === 'loading') return { k: 'info', t: 'Abonnementen laden…' };
-  if (result.state === 'signed_out') return { k: 'info', t: 'Log in om abonnementen te laden. Er is nog geen prijs.' };
-  if (result.state === 'disabled') {
-    return { k: result.reason === 'test_key_rejected' ? 'danger' : 'warn', t: blockReasonCopy(result.reason) };
-  }
-  if (result.state === 'empty' && result.reason === 'no_packages') {
-    return { k: 'warn', t: 'Het huidige aanbod bevat geen pakket. Er is geen prijs om te tonen. Dit bevestigt niet of een winkelproduct bestaat.' };
-  }
-  if (result.state === 'empty') {
-    return { k: 'warn', t: 'Er is geen huidig aanbod binnengekomen. Er is geen prijs om te tonen. Opnieuw proberen kan; dit zegt niet dat een winkelproduct ontbreekt.' };
-  }
-  if (result.reason === 'timeout') return { k: 'warn', t: 'Abonnementen laden stopte na 12 seconden. Probeer opnieuw.' };
-  if (result.reason === 'not_configured') return { k: 'warn', t: 'De winkelmodule was nog niet gestart. Probeer opnieuw.' };
-  return { k: 'danger', t: result.detail ? `Abonnementen konden niet worden geladen. ${result.detail}` : 'Abonnementen konden niet worden geladen.' };
-}
-
 export default function Premium() {
+  useTranslation();
   const t = useTheme();
   const status = useQuery(api.billing.status);
   const referral = useQuery(api.referrals.mine);
@@ -90,17 +68,17 @@ export default function Premium() {
   const pkg = chosen === 'annual' ? annual : chosen === 'monthly' ? monthly : null;
   const savings = annualSavingsPct(monthly?.product, annual?.product);
   const loadCopy = offeringCopy(load);
-  const shown = pending && status?.premium ? { k: 'ok' as const, t: 'Premium is actief. Bedankt!' } : msg ?? loadCopy;
+  const shown = pending && status?.premium ? { k: 'ok' as const, t: i18n.t('ui.premThanks') } : msg ?? loadCopy;
   const canRetry = load?.state === 'empty' || load?.state === 'error';
 
   const run = async (fn: () => Promise<boolean>) => {
     setBusy(true); setMsg(null);
     try {
       const active = await fn();
-      if (active) { setPending(true); setMsg({ k: 'ok', t: 'Aankoop gelukt. Je Premium wordt op de server geactiveerd…' }); }
-      else setMsg({ k: 'warn', t: 'Geen actief Premium-abonnement gevonden.' });
+      if (active) { setPending(true); setMsg({ k: 'ok', t: i18n.t('ui.premBought') }); }
+      else setMsg({ k: 'warn', t: i18n.t('ui.premNone') });
     } catch (e) {
-      if (!(e as { userCancelled?: boolean }).userCancelled) setMsg({ k: 'danger', t: 'Aankoop mislukt. Er is niets afgeschreven als de betaling niet is voltooid.' });
+      if (!(e as { userCancelled?: boolean }).userCancelled) setMsg({ k: 'danger', t: i18n.t('ui.premBuyFail') });
     } finally { setBusy(false); }
   };
 
@@ -114,7 +92,7 @@ export default function Premium() {
           <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>{kind === 'annual' ? 'Jaar' : 'Maand'}</Text>
           {kind === 'annual' && savings ? <Text style={{ backgroundColor: t.purple, color: '#fff', fontWeight: '800', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, overflow: 'hidden' }}>Bespaar {savings}%</Text> : null}
         </View>
-        <Text style={{ color: t.text, fontSize: 16 }}>{p.product.priceString} per {kind === 'annual' ? 'jaar' : 'maand'}{kind === 'annual' && p.product.pricePerMonthString ? ` · ${p.product.pricePerMonthString} per maand` : ''}</Text>
+        <Text style={{ color: t.text, fontSize: 16 }}>{p.product.priceString} per {kind === 'annual' ? i18n.t('ui.perYear') : i18n.t('ui.perMonth')}{kind === 'annual' && p.product.pricePerMonthString ? ` · ${p.product.pricePerMonthString} ${i18n.t('ui.perMonth')}` : ''}</Text>
         {trial ? <Text style={{ color: t.green, fontWeight: '700' }}>{trial}</Text> : null}
       </Pressable>
     );
@@ -122,43 +100,43 @@ export default function Premium() {
 
   return (
     <Screen>
-      <H1>SafeWalk Premium</H1>
-      <P muted>Meer mensen die over je waken, meer controle over je check-ins, en een nep-oproep die je vooraf kunt inplannen.</P>
-      {testStoreActive && <Notice kind="warn">Testabonnement — geen echte betaling.</Notice>}
-      {status?.storePremium && <Notice kind="ok">Premium is actief{status.expiresAt ? ` tot ${new Date(status.expiresAt).toLocaleDateString('nl-NL')}` : ''}.</Notice>}
-      {!status?.storePremium && status?.grantUntil ? <Notice kind="ok">Je hebt gratis Premium via een uitnodiging, tot {new Date(status.grantUntil).toLocaleDateString('nl-NL')}. Daarna ga je vanzelf terug naar gratis; er wordt niets afgeschreven.</Notice> : null}
+      <H1>{i18n.t('ui.premTitle')}</H1>
+      <P muted>{i18n.t('ui.premLead')}</P>
+      {testStoreActive && <Notice kind="warn">{i18n.t('ui.premTest')}</Notice>}
+      {status?.storePremium && <Notice kind="ok">{i18n.t('ui.premActive', { until: status.expiresAt ? i18n.t('ui.premUntil', { date: new Date(status.expiresAt).toLocaleDateString(i18n.language) }) : '' })}</Notice>}
+      {!status?.storePremium && status?.grantUntil ? <Notice kind="ok">{i18n.t('ui.premGrant', { date: new Date(status.grantUntil).toLocaleDateString(i18n.language) })}</Notice> : null}
 
       <Card>
-        {PREMIUM.map(([icon, f]) => <P key={f}>{icon}  {f}</P>)}
+        {PREMIUM.map(([icon, key]) => <P key={key}>{icon}  {i18n.t(key)}</P>)}
       </Card>
 
       {!adult ? (
-        <Notice kind="info">Premium kopen kan pas vanaf 16 jaar. Alle gratis veiligheidsfuncties blijven gewoon werken, ook de nep-oproep.</Notice>
+        <Notice kind="info">{i18n.t('ui.premAge')}</Notice>
       ) : (
         <>
           {(annual || monthly) && <View style={{ gap: 10 }}>{annual && planCard('annual', annual)}{monthly && planCard('monthly', monthly)}</View>}
-          {!pkg && <P muted style={{ fontSize: 13 }}>De prijs komt alleen uit de winkel als een abonnement geladen is.</P>}
+          {!pkg && <P muted style={{ fontSize: 13 }}>{i18n.t('ui.premPrice')}</P>}
           {shown && <Notice kind={shown.k}>{shown.t}</Notice>}
-          {canRetry && <Button title="Abonnementen opnieuw laden" variant="secondary" onPress={() => setAttempt((n) => n + 1)} />}
+          {canRetry && <Button title={i18n.t('ui.premReload')} variant="secondary" onPress={() => setAttempt((n) => n + 1)} />}
           {!status?.storePremium && (
-            <Button title={pkg && chosen ? ctaLabel(chosen, pkg.product) : 'Word Premium'} disabled={!pkg} loading={busy || load?.state === 'loading'} onPress={() => run(() => buy(pkg!))} />
+            <Button title={pkg && chosen ? ctaLabel(chosen, pkg.product) : i18n.t('ui.premTitle')} disabled={!pkg} loading={busy || load?.state === 'loading'} onPress={() => run(() => buy(pkg!))} />
           )}
           {pkg && chosen && <P muted style={{ fontSize: 13 }}>{renewalNote(chosen, pkg.product)}</P>}
-          <Button title="Aankopen herstellen" variant="secondary" disabled={!purchasesEnabled || !status?.userId} onPress={() => run(restore)} />
+          <Button title={i18n.t('ui.premRestore')} variant="secondary" disabled={!purchasesEnabled || !status?.userId} onPress={() => run(restore)} />
 
           <Card style={{ borderColor: t.purple, borderWidth: 2 }}>
-            <P style={{ fontWeight: '800' }}>🎁 {REFERRAL_COPY.title}</P>
-            <P muted style={{ fontSize: 14 }}>{REFERRAL_COPY.explain}</P>
-            {referral && <P muted style={{ fontSize: 13 }}>{referral.remaining > 0 ? `Je kunt dit jaar nog ${referral.remaining} keer een maand verdienen.` : 'Je hebt dit jaar het maximum van 3 beloningen bereikt. Uitnodigen kan nog steeds.'}</P>}
-            <Button title="Vriend(in) uitnodigen" variant="secondary" onPress={() => router.push('/contacts')} />
+            <P style={{ fontWeight: '800' }}>🎁 {i18n.t('ui.referralTitle')}</P>
+            <P muted style={{ fontSize: 14 }}>{i18n.t('ui.referralExplain')}</P>
+            {referral && <P muted style={{ fontSize: 13 }}>{referral.remaining > 0 ? i18n.t('ui.premLeft', { count: referral.remaining }) : i18n.t('ui.premMax')}</P>}
+            <Button title={i18n.t('ui.premInvite')} variant="secondary" onPress={() => router.push('/contacts')} />
           </Card>
         </>
       )}
 
       <Card>
-        <P>Altijd gratis</P>
-        {FREE.map((f) => <P key={f} muted>✓ {f}</P>)}
-        <P muted style={{ fontSize: 13 }}>Essentiële veiligheidsfuncties blijven gratis.</P>
+        <P>{i18n.t('ui.premFreeHead')}</P>
+        {FREE_KEYS.map((key) => <P key={key} muted>✓ {i18n.t(key)}</P>)}
+        <P muted style={{ fontSize: 13 }}>{i18n.t('ui.premFreeBody')}</P>
       </Card>
     </Screen>
   );

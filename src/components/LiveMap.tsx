@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../i18n';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { mapsAvailable } from '../lib/mapsAvailability';
@@ -10,6 +12,7 @@ import { Button, Notice, P, Card } from './ui';
 
 export type Loc = { lat: number; lng: number; accuracyM: number | null; recordedAt: number };
 export function LiveMap({ trail, dest, now }: { trail: Loc[]; dest?: { lat: number; lng: number; label: string } | null; now: number }) {
+  useTranslation();
   const isDark = useIsDark();
   const [mapFailed, setMapFailed] = useState(false);
   const lastRaw = trail[trail.length - 1];
@@ -24,10 +27,10 @@ export function LiveMap({ trail, dest, now }: { trail: Loc[]; dest?: { lat: numb
       {!showMap ? (
         // Runtime failure (geen netwerk, oude build zonder WebView): geen kaart, wel een kaartlink.
         <Card>
-          <P>Kaart niet beschikbaar in deze versie</P>
+          <P>{i18n.t('ui.mapMissing')}</P>
           {last
-            ? <Button title="Laatste locatie openen in Google Maps" variant="secondary" onPress={() => { void Linking.openURL(`https://maps.google.com/?q=${last.lat.toFixed(6)},${last.lng.toFixed(6)}`); }} />
-            : <P muted>Nog geen locatie ontvangen.</P>}
+            ? <Button title={i18n.t('ui.mapOpen')} variant="secondary" onPress={() => { void Linking.openURL(`https://maps.google.com/?q=${last.lat.toFixed(6)},${last.lng.toFixed(6)}`); }} />
+            : <P muted>{i18n.t('ui.mapNone')}</P>}
         </Card>
       ) : (
       <View style={{ height: 320, borderRadius: 16, overflow: 'hidden' }}>
@@ -36,10 +39,10 @@ export function LiveMap({ trail, dest, now }: { trail: Loc[]; dest?: { lat: numb
           center={{ lat: center.lat, lng: center.lng }}
           latitudeDelta={0.02}
           dark={isDark}
-          accessibilityLabel="Kaart met live locatie"
+          accessibilityLabel={i18n.t('ui.mapA11y')}
           onError={() => setMapFailed(true)}
           markers={[
-            ...(last ? [{ id: 'me', lat: last.lat, lng: last.lng, title: 'Laatste locatie', color: f === 'fresh' ? palette.green : palette.red }] : []),
+            ...(last ? [{ id: 'me', lat: last.lat, lng: last.lng, title: i18n.t('ui.mapLast'), color: f === 'fresh' ? palette.green : palette.red }] : []),
             ...(destSafe ? [{ id: 'dest', lat: destSafe.lat, lng: destSafe.lng, title: destSafe.label, color: palette.purple }] : []),
           ]}
           lines={[
@@ -55,7 +58,7 @@ export function LiveMap({ trail, dest, now }: { trail: Loc[]; dest?: { lat: numb
         <P muted>Laatste update: {timeAgo(last?.recordedAt, now)} · {accuracyLabel(last?.accuracyM)}</P>
         {destSafe && last && <P muted>Nog {formatDistance(haversineMeters(last, destSafe))} naar {destSafe.label} · {etaLabel(roughEtaMs(last, destSafe))}</P>}
       </Card>
-      {(f === 'stale' || f === 'lost') && <Notice kind="warn">De locatie wordt niet meer ververst. Mogelijk staat GPS uit, is er geen internet of pauzeert de telefoon de app. De getoonde positie kan verouderd zijn.</Notice>}
+      {(f === 'stale' || f === 'lost') && <Notice kind="warn">{i18n.t('ui.mapStale')}</Notice>}
       <P muted style={{ fontSize: 13 }}>Paarse lijn: afgelegde route. Stippellijn: hemelsbrede richting naar de bestemming (geen routeadvies). SafeWalk geeft geen oordeel over de veiligheid van routes.{Platform.OS !== 'ios' ? ` ${OSM_ATTRIBUTION}` : ''}</P>
     </View>
   );

@@ -1,3 +1,4 @@
+import { i18n } from '../i18n';
 /**
  * Nep-oproep: een realistisch inkomend gesprek om uit een vervelende situatie te komen.
  * Pure logica (geen native imports), zodat het goed te testen is.
@@ -6,7 +7,20 @@
  * Premium (16+): later laten bellen (10 seconden, 1 minuut of 5 minuten), een eigen naam en een stem in het gesprek.
  * Een nummer is alleen tekst op het scherm. Er wordt nooit gebeld.
  */
+import { blockedEmergencyDigits } from '../i18n/emergency';
+
 export const FREE_CALLERS = ['Mama', 'Papa', 'Huisgenoot'] as const;
+/** Localized preset names that stay free (no Premium). Dutch presets stay in FREE_CALLERS for existing tests. */
+const LOCALIZED_FREE_CALLERS = new Set<string>([
+  ...FREE_CALLERS,
+  'Mom', 'Dad', 'Housemate',
+  'Mitbewohner',
+  'Maman', 'Colocataire',
+  'Mamá', 'Papá', 'Compañero de piso',
+  'Annem', 'Babam', 'Ev arkadaşım',
+  'ماما', 'بابا', 'شريك السكن',
+  'Tata', 'Współlokator',
+]);
 export const DEFAULT_CALLER = FREE_CALLERS[0];
 export const MAX_CALLER_LENGTH = 30;
 export const MAX_NUMBER_LENGTH = 20;
@@ -46,7 +60,7 @@ export function sanitizeCallerName(raw: string | null | undefined): string {
 export function effectiveCaller(requested: string | null | undefined, premium: boolean): string {
   const name = sanitizeCallerName(requested);
   if (premium) return name;
-  return (FREE_CALLERS as readonly string[]).includes(name) ? name : DEFAULT_CALLER;
+  return LOCALIZED_FREE_CALLERS.has(name) ? name : DEFAULT_CALLER;
 }
 
 export function fakeCallDelayMs(id: string): number | null {
@@ -59,16 +73,16 @@ export function delayNeedsPremium(ms: number): boolean {
   return ms > 0;
 }
 
-const BLOCKED_NUMBERS = new Set(['112', '911', '09008844', '08002000']);
+const BLOCKED_NUMBERS = blockedEmergencyDigits();
 
 /** Leeg is toegestaan. Hulpdienstnummers en te korte invoer geven een fouttekst. */
 export function callerNumberIssue(raw: string | null | undefined): string | null {
   const trimmed = String(raw ?? '').trim();
   if (!trimmed) return null;
   const digits = trimmed.replace(/\D/g, '');
-  if (BLOCKED_NUMBERS.has(digits)) return 'Dit nummer wordt niet op het scherm gezet. SafeWalk belt geen hulpdiensten.';
-  if (digits.length < 3) return 'Gebruik minstens 3 cijfers, of laat het nummer leeg.';
-  if (digits.length > 15) return 'Dit nummer is te lang.';
+  if (BLOCKED_NUMBERS.has(digits)) return i18n.t('ui.fakeBlocked');
+  if (digits.length < 3) return i18n.t('ui.fakeShort');
+  if (digits.length > 15) return i18n.t('ui.fakeLong');
   return null;
 }
 
