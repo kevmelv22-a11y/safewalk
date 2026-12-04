@@ -23,7 +23,7 @@ export function selectPlans<P>(offerings: OfferingShape<P>): { monthly: P | null
 export type OfferingLoad<P> =
   | { state: 'ready'; pkg: P }
   | { state: 'empty'; reason: 'no_current_offering' | 'no_packages' }
-  | { state: 'error'; reason: 'timeout' | 'not_configured' | 'failed'; detail: string };
+  | { state: 'error'; reason: 'timeout' | 'not_configured' | 'unavailable' | 'failed'; detail: string };
 
 export function selectCurrentPackage<P>(offerings: OfferingShape<P>): P | null {
   const current = offerings.current;
@@ -44,8 +44,24 @@ export function sanitizeStoreError(error: unknown): string {
   return raw.replace(/\b(?:test|goog|appl)_[A-Za-z0-9]+\b/g, '…').replace(/\s+/g, ' ').trim().slice(0, 160);
 }
 
+/**
+ * RevenueCat CONFIGURATION_ERROR (code 23): de winkel levert (nog) geen producten, bijv. omdat de
+ * abonnementen in App Store Connect / Play nog niet klaar of goedgekeurd zijn. Geen fout van de gebruiker.
+ */
+export function isStoreConfigurationError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: unknown; readableErrorCode?: unknown; userInfo?: { readableErrorCode?: unknown }; message?: unknown };
+  const readable = String(e.readableErrorCode ?? e.userInfo?.readableErrorCode ?? '');
+  if (/CONFIGURATION[_-]ERROR/i.test(readable)) return true;
+  if (String(e.code ?? '') === '23') return true;
+  return /issue with your configuration|None of the products registered/i.test(String(e.message ?? ''));
+}
+
 export function classifyStoreError(error: unknown): Extract<OfferingLoad<never>, { state: 'error' }> {
-  const msg = error instanceof Error ? error.message : String(error ?? '');
+  if (isStoreConfigurationError(error)) {
+    return { state: 'error', reason: 'unavailable', detail: 'De winkel levert nog geen abonnementen.' };
+  }
+  const msg = error instanceof Error ? error.message : String((error as { message?: unknown } | null)?.message ?? error ?? '');
   if (msg === 'OFFERING_TIMEOUT' || /timeout|timed out/i.test(msg)) {
     return { state: 'error', reason: 'timeout', detail: 'Het laden duurde te lang.' };
   }

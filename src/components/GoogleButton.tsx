@@ -39,7 +39,7 @@ export function GoogleButton() {
       const result = await openAuthSessionAsync(redirect!.toString(), redirectTo);
       if (result.type === 'success') {
         const code = new URL(result.url).searchParams.get('code');
-        if (!code) throw new Error('Geen code');
+        if (!code) throw new Error('NO_CODE');
         await signIn('google', { code });
         router.replace('/');
       }

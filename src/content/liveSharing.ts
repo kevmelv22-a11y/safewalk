@@ -24,10 +24,10 @@ export const LINK_ONLY_HINT = i18n.t('ui.linkOnly');
 export const VIEWER_ALERTS_HINT = i18n.t('ui.viewerAlerts');
 
 export const SHAKE = {
-  title: 'Schudden voor SOS',
-  hint: 'Schud je telefoon een paar keer krachtig. Je krijgt dan eerst 5 seconden om te annuleren voordat SOS wordt verstuurd. Werkt alleen terwijl SafeWalk open is en je scherm aan staat.',
-  detected: 'Schudden herkend',
-} as const;
+  get title() { return i18n.t('ui.shakeTitle'); },
+  get hint() { return i18n.t('ui.shakeHint'); },
+  get detected() { return i18n.t('ui.shakeDetected'); },
+};
 
 export const TIMER_LABELS = ['Date', i18n.t('ui.timerWalk'), i18n.t('ui.timerRun'), i18n.t('ui.timerTaxi'), i18n.t('ui.timerMeet'), i18n.t('ui.timerOut')];
 export const TIMER_MINUTES = [15, 30, 45, 60, 90, 120, 180];

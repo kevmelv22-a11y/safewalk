@@ -18,7 +18,7 @@ export default function Invite() {
     try {
       const r = await respondInvitation({ token, accept });
       const gift = accept ? referralResultCopy(r?.referral) : null;
-      setMsg({ k: 'ok', t: accept ? `Geaccepteerd. Je kunt nu per reis worden uitgenodigd om mee te kijken.${gift ? ` ${gift}` : ''}` : 'Uitnodiging geweigerd.' });
+      setMsg({ k: 'ok', t: accept ? i18n.t('ui.inviteAccepted', { gift: gift ? ` ${gift}` : '' }) : i18n.t('ui.inviteDeclined') });
     }
     catch (e) { setMsg({ k: 'danger', t: errorNl(e) }); }
   };

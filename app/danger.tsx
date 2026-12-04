@@ -94,7 +94,7 @@ export default function Danger() {
     (async () => {
       try {
         if (Platform.OS === 'web') {
-          setRecNote('Opname op web: geef microfoon-toestemming in de browserprompt, of sla over.');
+          setRecNote(i18n.t('ui.recWeb'));
           return;
         }
         const permR = await requestRecordingPermissionsAsync();
@@ -109,7 +109,7 @@ export default function Danger() {
         setRecActive(true);
         setRecNote(i18n.t(bg ? 'ui.dangerRecBg' : 'ui.dangerRecFg'));
       } catch {
-        setRecNote('Opname starten mislukt (toestemming/module).');
+        setRecNote(i18n.t('ui.recStartFail'));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -175,14 +175,14 @@ export default function Danger() {
           if (/network|fetch|Failed|offline|NOT_AUTHENTICATED/i.test(String(e)) || msg.includes('netwerk')) return 'offline';
           return 'error';
         },
-        onUploadError: (e) => setRecNote('Upload mislukt: ' + errorNl(e)),
+        onUploadError: (e) => setRecNote(i18n.t('ui.uploadFail', { error: errorNl(e) })),
       });
       if (outcome === 'ok') { router.replace('/dashboard'); return; }
-      if (outcome === 'rate_limited') setErr('Te veel pogingen. Wacht even.');
+      if (outcome === 'rate_limited') setErr(i18n.t('errors.pinRate'));
       else if (outcome === 'offline') {
         setOfflineHint(true);
         setErr(i18n.t('ui.dangerPinOffline'));
-      } else if (outcome === 'wrong') setErr('Onjuiste code. Probeer opnieuw.');
+      } else if (outcome === 'wrong') setErr(i18n.t('errors.pinWrong'));
       else setErr(i18n.t('ui.dangerPinFail'));
     } finally { setBusy(false); }
   };
@@ -195,7 +195,7 @@ export default function Danger() {
   const shareTrack = async () => {
     if (!sharePath) return;
     const site = process.env.EXPO_PUBLIC_CONVEX_SITE_URL?.replace(/\/$/, '') ?? '';
-    const text = `SafeWalk-locatielink (tijdelijk): ${site}${sharePath}\nSafeWalk belt niet ${emergencyDigits}.`;
+    const text = i18n.t('ui.trackLinkMsg', { url: `${site}${sharePath}`, number: emergencyDigits });
     try {
       if (Platform.OS === 'web' && navigator.clipboard) await navigator.clipboard.writeText(text);
       else await Share.share({ message: text });

@@ -28,9 +28,9 @@ export default function Watch() {
       {s.sosAt !== undefined && <Notice kind="danger">🆘 {data.ownerName} · {new Date(s.sosAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}. {t('common.disclaimer', { number: emergencyDigits })}</Notice>}
       {s.status === 'alert' && <Notice kind="danger">{data.ownerName}. {t('common.disclaimer', { number: emergencyDigits })}</Notice>}
       {data.privacy?.mode && !data.privacy.revealed && <Notice kind="info">{i18n.t('ui.watchPrivacy')}</Notice>}
-      {s.lowBatteryAt !== undefined && <Notice kind="warn">🔋 Batterij bijna leeg{typeof s.batteryPct === 'number' ? ` (${s.batteryPct}%)` : ''}. Valt de telefoon uit, dan stopt de live locatie.</Notice>}
-      {s.notLiveAt !== undefined && <Notice kind="warn">📡 Verbinding kwijt{s.lastSeenAt ? ` · laatst bekende locatie ${new Date(s.lastSeenAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}` : ''}. Zodra er weer bereik is, komen bewaarde punten binnen. Geen bereik, lege batterij of telefoon uit? Neem bij twijfel contact op.</Notice>}
-      <Card><P>{s.kind === 'share' ? i18n.t('ui.watchStops') : s.kind === 'timer' ? i18n.t('ui.timerEnds') : i18n.t('ui.arrivalAt')} {new Date(s.expectedArrival).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</P>
+      {s.lowBatteryAt !== undefined && <Notice kind="warn">{i18n.t('ui.watchLow', { pct: typeof s.batteryPct === 'number' ? i18n.t('ui.watchPct', { pct: s.batteryPct }) : '' })}</Notice>}
+      {s.notLiveAt !== undefined && <Notice kind="warn">{i18n.t('ui.watchLostFull', { when: s.lastSeenAt ? i18n.t('ui.watchLastAt', { time: new Date(s.lastSeenAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) }) : '' })}</Notice>}
+      <Card><P>{s.kind === 'share' ? i18n.t('ui.watchStops') : s.kind === 'timer' ? i18n.t('ui.timerEnds') : i18n.t('ui.arrivalAt')} {new Date(s.expectedArrival).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}</P>
         <P muted>{s.expectedArrival > now ? i18n.t('ui.watchLeft', { time: formatCountdown(s.expectedArrival - now) }) : i18n.t('ui.timePassed')}</P>
         {!!rideShareLine({ plate: s.ridePlate, driverName: s.rideDriverName, vehicle: s.rideVehicle }) && <P>🚗 {rideShareLine({ plate: s.ridePlate, driverName: s.rideDriverName, vehicle: s.rideVehicle })}</P>}
       </Card>

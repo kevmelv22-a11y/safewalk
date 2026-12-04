@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Share } from 'react-native';
 import {
   decryptDownload, encodeFragmentKey, registerMyPublicKey, deleteLocalDek, webKeyStorageWarning,
-  fetchCiphertext, getIdentityKeypair, keyFingerprint, KEY_LOSS_WARNING,
+  fetchCiphertext, getIdentityKeypair, keyFingerprint,
 } from '../src/lib/recordingUpload';
 import { loadLocalDek, getPinnedKey, pinContactKey, unpinContactKey } from '../src/lib/recordingKeys';
 import { fromHex } from '../src/lib/recordingCrypto';
@@ -67,8 +67,8 @@ export default function RecordingsScreen() {
       const kp = await registerMyPublicKey(registerKey, { rotate });
       setMyFp(kp.fingerprint);
       setMsg(kp.created
-        ? `Nieuwe sleutel aangemaakt (${kp.fingerprint}). Opnames die voor je oude sleutel waren gedeeld, kun je op dit apparaat niet meer openen.`
-        : `Bestaande sleutel opnieuw geregistreerd (${kp.fingerprint}).`);
+        ? i18n.t('ui.recNewKey', { fp: kp.fingerprint })
+        : i18n.t('ui.recRegistered', { fp: kp.fingerprint }));
       setErr(null);
     } catch (e) { setErr(errorNl(e)); }
   };
@@ -81,11 +81,11 @@ export default function RecordingsScreen() {
     <Screen>
       <H1>{i18n.t('ui.recTitle')}</H1>
       <P muted>{i18n.t('ui.recIntro')}</P>
-      <Notice kind="warn">{KEY_LOSS_WARNING}</Notice>
-      {webKeyStorageWarning() && <Notice kind="warn">{webKeyStorageWarning()}</Notice>}
+      <Notice kind="warn">{i18n.t('ui.keyLoss')}</Notice>
+      {webKeyStorageWarning() && <Notice kind="warn">{i18n.t('ui.webKeys')}</Notice>}
 
       <H1>{i18n.t('ui.recYourKey')}</H1>
-      <P muted>{myFp ? `Vingerafdruk: ${myFp}` : i18n.t('ui.recNoKeyYet')}</P>
+      <P muted>{myFp ? i18n.t('ui.recFp', { fp: myFp }) : i18n.t('ui.recNoKeyYet')}</P>
       {!myFp && <Button title={i18n.t('ui.recCreate')} variant="secondary" onPress={() => register(false)} />}
       {myFp && <Button title={i18n.t('ui.recReregister')} variant="secondary" onPress={() => register(false)} />}
       {myFp && <Button title={i18n.t('ui.recReplace')} variant="danger" onPress={() => register(true)} />}
@@ -109,7 +109,7 @@ export default function RecordingsScreen() {
 
       {Platform.OS !== 'web' && (
         <Button variant="secondary"
-          title={bgRec ? 'Opname op achtergrond: AAN (tik om uit te zetten)' : 'Opname op achtergrond: UIT (tik om aan te zetten)'}
+          title={i18n.t(bgRec ? 'ui.recBgOn' : 'ui.recBgOff')}
           hint={i18n.t('ui.recBgHint')}
           onPress={async () => { const v = !bgRec; await setBackgroundRecordingOptIn(v); setBgRec(v); }} />
       )}
@@ -133,10 +133,10 @@ export default function RecordingsScreen() {
                 if (!dek) { setErr(i18n.t('ui.recNoDek')); return; }
                 const frag = encodeFragmentKey(dek);
                 dek.fill(0);
-                const text = `Plak dit achter de SafeWalk-opnamelink (na het #-teken blijft het op het toestel van de ontvanger):\n${frag}`;
+                const text = `${i18n.t('ui.recFrag')}\n${frag}`;
                 if (Platform.OS === 'web' && navigator.clipboard) await navigator.clipboard.writeText(frag);
                 else await Share.share({ message: text });
-                setMsg('Sleutel gekopieerd. Wie link + sleutel heeft, kan de opname downloaden; wat gedownload is, kan niet worden ingetrokken.');
+                setMsg(i18n.t('ui.recCopied'));
                 setErr(null);
               } catch (e) { setErr(errorNl(e)); }
             }} />

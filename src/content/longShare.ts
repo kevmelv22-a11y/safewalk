@@ -21,25 +21,25 @@ export const SHARE_COPY = {
 } as const;
 
 export const OFFLINE_SMS_COPY = {
-  title: 'Geen internet tijdens delen',
-  body: 'Live meekijken werkt nu niet. Je kunt een sms openen met je laatst bekende locatie. Jij tikt zelf op versturen; SafeWalk verstuurt geen sms voor je.',
-  action: 'Open sms met locatie',
-  notifyTitle: 'Geen internet: locatie delen',
-  notifyBody: 'Open SafeWalk om een sms met je laatst bekende locatie te versturen. Jij tikt zelf op versturen.',
-} as const;
+  get title() { return i18n.t('ui.offlineTitle'); },
+  get body() { return i18n.t('ui.offlineBody'); },
+  get action() { return i18n.t('ui.offlineAction'); },
+  get notifyTitle() { return i18n.t('ui.offlineNotifyTitle'); },
+  get notifyBody() { return i18n.t('ui.offlineNotifyBody'); },
+};
 
 export const AUTO_SMS_COPY = {
-  title: 'Automatische sms bij geen internet (alleen Android)',
-  hint: 'Uit standaard. Als je dit aanzet en er is geen internet tijdens locatie delen of een SOS, stuurt de app zelf elke 10 minuten een korte sms met je coördinaten en een kaartlink naar de telefooncontacten die jij kiest (maximaal 5 contacten, maximaal 8 sms’jes per contact per keer). Dit stopt zodra er weer internet is of jij het delen beëindigt. Een sms kan geld kosten, afhankelijk van je abonnement. SafeWalk heeft hiervoor de sms-toestemming nodig. Op iPhone kan een app nooit zelf sms’en; daar blijft de knop om zelf een sms te openen.',
-  playRisk: 'Google Play keurt de sms-toestemming alleen goed na een speciale verklaring. Die aanvraag kan worden afgewezen; zonder goedkeuring werkt deze functie in de Play Store-versie niet.',
-  cost: 'Let op: sms’jes kunnen geld kosten, vooral in het buitenland of zonder bundel.',
-  permission: 'Toestemming om sms te versturen',
-  permissionAsk: 'SafeWalk wil alleen een sms sturen als jij dit hebt aangezet en er geen internet is tijdens delen of SOS, zodat je gekozen contacten je locatie krijgen. SafeWalk leest of beheert je andere berichten niet.',
-  permissionDenied: 'Zonder sms-toestemming kan SafeWalk geen sms zelf versturen. Je kunt nog wel zelf een vooringevulde sms openen.',
-  recipients: 'Naar welke telefooncontacten?',
-  noRecipients: 'Kies eerst telefooncontacten met een nummer. App-contacten zonder telefoonnummer kunnen geen sms ontvangen.',
-  notAndroid: 'Op dit toestel kan SafeWalk geen sms zelf versturen. Je kunt wel zelf een vooringevulde sms openen.',
-  ageBlocked: 'Automatische sms is vanaf 16 jaar. Van 13 tot en met 15 jaar kan dit alleen in kindermodus, nadat een ouder of voogd je heeft gekoppeld.',
-  statusSent: 'Er is een sms met je locatie verstuurd naar je gekozen contacten.',
-  statusCap: 'Het maximum aantal automatische sms’jes voor dit delen is bereikt.',
-} as const;
+  get title() { return i18n.t('ui.autoTitle'); },
+  get hint() { return i18n.t('ui.autoHintLong'); },
+  get playRisk() { return i18n.t('ui.autoPlay'); },
+  get cost() { return i18n.t('ui.autoCost'); },
+  get permission() { return i18n.t('ui.autoPerm'); },
+  get permissionAsk() { return i18n.t('ui.autoPermAsk'); },
+  get permissionDenied() { return i18n.t('ui.autoDenied'); },
+  get recipients() { return i18n.t('ui.autoRecipients'); },
+  get noRecipients() { return i18n.t('ui.autoNone'); },
+  get notAndroid() { return i18n.t('ui.autoNotAndroid'); },
+  get ageBlocked() { return i18n.t('ui.autoAge'); },
+  get statusSent() { return i18n.t('ui.autoSent'); },
+  get statusCap() { return i18n.t('ui.autoCap'); },
+};

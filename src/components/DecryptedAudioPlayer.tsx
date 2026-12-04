@@ -18,7 +18,7 @@ export function DecryptedAudioPlayer({ bytes, mime, onClose }: { bytes: Uint8Arr
     materializePlaintext(bytes, mime).then((m) => {
       if (!alive) { m.dispose(); return; }
       cleanup = m.dispose; setUri(m.uri);
-    }).catch(() => setErr('Afspelen voorbereiden mislukt.'));
+    }).catch(() => setErr(i18n.t('ui.playPrepFail')));
     return () => { alive = false; cleanup?.(); };
   }, [bytes, mime]);
   const player = useAudioPlayer(uri ? { uri } : null);

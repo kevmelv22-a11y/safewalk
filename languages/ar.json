@@ -6,7 +6,11 @@
     "NSContactsUsageDescription": "تستخدم SafeWalk جهات اتصالك فقط حتى تختار شخصًا واحدًا. نقرأ اسم ذلك الشخص ورقمه فقط، وليس دفتر العناوين كله.",
     "NSCameraUsageDescription": "تستخدم SafeWalk الكاميرا فقط للمصباح أثناء إنذار خطر تبدأه أنت.",
     "NSMicrophoneUsageDescription": "تسجّل SafeWalk الصوت عندما تفعّل «لا أشعر بالأمان». يستمر التسجيل في الخلفية أو على شاشة القفل (مع إشعار ظاهر) فقط إذا فعّلت ذلك على حدة. يتوقف التسجيل عندما تنهيه.",
-    "NSFaceIDUsageDescription": "تستخدم SafeWalk بصمة الوجه فقط لاستعادة رمز أمان منسي. لا يُقرأ رمز مرور هاتفك ولا يُخزَّن."
+    "NSFaceIDUsageDescription": "تستخدم SafeWalk بصمة الوجه فقط لاستعادة رمز أمان منسي. لا يُقرأ رمز مرور هاتفك ولا يُخزَّن.",
+    "Stuur mijn locatie": "أرسل موقعي",
+    "Deel nu met vertrouwde contacten": "شارك الآن مع جهات موثوقة",
+    "Open SafeWalk": "افتح SafeWalk",
+    "Hoofdscherm": "الشاشة الرئيسية"
   },
   "android": {
     "safewalk_location_when_in_use": "تستخدم SafeWalk موقعك لمشاركة رحلتك مع جهات الاتصال التي تختارها، ولعرض وجهة على الخريطة، ولإرفاق آخر موقع معروف مع الاستغاثة.",

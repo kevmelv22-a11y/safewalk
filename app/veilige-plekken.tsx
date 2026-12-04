@@ -11,7 +11,7 @@ import {
   OVERPASS_URL, SAFE_PLACES_DISCLAIMER_NL, PLACE_KIND_NL, overpassQuery, parseOverpass, placeNavigateUrl,
   type NearbyPlace, type PlaceKind,
 } from '../src/lib/safePlaces';
-import { loadPlacesCache, savePlacesCache, PLACES_CACHE_HINT } from '../src/lib/offlinePlaces';
+import { loadPlacesCache, savePlacesCache } from '../src/lib/offlinePlaces';
 
 const KIND_ORDER: PlaceKind[] = ['police', 'hospital', 'clinic', 'pharmacy', 'supermarket', 'fuel'];
 
@@ -74,7 +74,7 @@ export default function VeiligePlekken() {
       {blocked && <Notice kind="warn">{i18n.t('ui.placesAge')}</Notice>}
       <Button title={i18n.t('ui.placesSearch')} onPress={search} loading={busy} disabled={!!blocked} />
       <P muted>{i18n.t('ui.placesOverpass')}</P>
-      {cachedAt && <Notice kind="info">{`${PLACES_CACHE_HINT} Opgehaald: ${new Date(cachedAt).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam' })} (Europe/Amsterdam).`}</Notice>}
+      {cachedAt && <Notice kind="info">{i18n.t('ui.placesCache')} {i18n.t('ui.placesFetched', { when: new Date(cachedAt).toLocaleString(i18n.language) })}</Notice>}
       {err && <Notice kind="warn">{err}</Notice>}
       {places && places.length === 0 && <Notice kind="info">{i18n.t('ui.placesNone')}</Notice>}
       {KIND_ORDER.map((kind) => {
@@ -86,7 +86,7 @@ export default function VeiligePlekken() {
             {group.map((p) => (
               <Card key={p.id}>
                 <P>{p.name}</P>
-                <P muted>{formatDistance(p.distanceM)}{p.maybeOpen24h ? ' · volgens OSM 24 uur open' : p.openingHours ? ` · openingstijden (OSM): ${p.openingHours}` : ' · openingstijden onbekend'}</P>
+                <P muted>{formatDistance(p.distanceM)}{' · '}{p.maybeOpen24h ? i18n.t('ui.placesOpen24') : p.openingHours ? i18n.t('ui.placesHours', { hours: p.openingHours }) : i18n.t('ui.placesHoursUnknown')}</P>
                 <Button title={i18n.t('ui.placesNav')} variant="secondary" onPress={() => openNav(p)} />
               </Card>
             ))}

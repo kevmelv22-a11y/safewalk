@@ -72,13 +72,13 @@ export default function OuderKind() {
       ) : (
         <Notice kind="ok">{i18n.t('ui.parentLive', { time: when(status.lastSeenAt ?? last?.recordedAt ?? null) })}</Notice>
       )}
-      {status.batteryPct != null && <P muted>{`Batterij: ${status.batteryPct}%`}</P>}
-      {last && <P muted>{`Laatst bekende locatie ±${last.accuracyM != null ? Math.round(last.accuracyM) : '?'} m, ${when(last.recordedAt)} (Europe/Amsterdam).`}</P>}
+      {status.batteryPct != null && <P muted>{i18n.t('ui.parentBattery', { pct: status.batteryPct })}</P>}
+      {last && <P muted>{i18n.t('ui.parentAcc', { meters: last.accuracyM != null ? Math.round(last.accuracyM) : i18n.t('ui.unknownMeters'), time: when(last.recordedAt) })}</P>}
       {maps && <Button title={i18n.t('ui.parentOpen')} variant="secondary" onPress={() => { void Linking.openURL(maps); }} />}
       <Card>
         <P>{i18n.t('ui.parentZones')}</P>
         {(status.fences ?? []).map((f) => (
-          <P key={f.kind} muted>{`${f.label} (${f.kind === 'home' ? 'thuis' : 'school'}), straal ${f.radiusM} m${f.lastInside ? ' · nu binnen' : ''}`}</P>
+          <P key={f.kind} muted>{i18n.t('ui.parentZone', { label: f.label, kind: i18n.t(f.kind === 'home' ? 'ui.zoneHome' : 'ui.zoneSchool'), meters: f.radiusM, inside: f.lastInside ? i18n.t('ui.parentInside') : '' })}</P>
         ))}
         <Button title={i18n.t('ui.parentSetHome')} variant="secondary" onPress={() => { void here('home'); }} loading={busy === 'home'} />
         <Button title={i18n.t('ui.parentSetSchool')} variant="secondary" onPress={() => { void here('school'); }} loading={busy === 'school'} />

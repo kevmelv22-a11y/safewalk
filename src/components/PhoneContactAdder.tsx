@@ -6,7 +6,6 @@ import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { normalizePhone } from '../../convex/phone';
 import { Button, Field, Notice, P } from './ui';
-import { CONTACTS_PURPOSE_NL } from '../content/contactsPermission';
 import { contactName, phoneChoices, type PhoneChoice } from '../lib/deviceContactPick';
 import { errorNl } from '../lib/convex';
 import { useProfile } from '../lib/queries';
@@ -70,7 +69,7 @@ export function PhoneContactAdder() {
     setBusy(true);
     try {
       const r = await add({ displayName: name.trim(), phone: e164 });
-      setMsg(r.updated ? `${name.trim()} is bijgewerkt (${r.phoneE164}).` : `${name.trim()} is opgeslagen (${r.phoneE164}).`);
+      setMsg(i18n.t(r.updated ? 'ui.phoneUpdated' : 'ui.phoneSaved', { name: name.trim(), phone: r.phoneE164 }));
       setName(''); setPhone(''); setChoices(null);
     } catch (e) { setErr(errorNl(e)); }
     finally { setBusy(false); }
@@ -78,7 +77,7 @@ export function PhoneContactAdder() {
 
   return (
     <>
-      <P muted>{CONTACTS_PURPOSE_NL}</P>
+      <P muted>{i18n.t('ui.phonePurpose')}</P>
       <Button title={i18n.t('ui.phonePick')} variant="secondary" onPress={() => { void pick(); }} />
       {choices?.map((c) => (
         <Button key={c.e164} title={`${phone === c.e164 ? '✓ ' : ''}${c.label}: ${c.e164}`}

@@ -16,8 +16,6 @@ import { errorNl } from '../src/lib/convex';
 import { ContactComposer } from '../src/components/ContactComposer';
 import { reserveSmsMessage } from '../src/lib/composer';
 import { lastKnown } from '../src/lib/location';
-import { SHAKE } from '../src/content/liveSharing';
-
 type Phase = 'countdown' | 'sending' | 'sent' | 'queued' | 'cancelled' | 'error';
 
 export default function Sos() {
@@ -70,7 +68,7 @@ export default function Sos() {
     <Screen>
       {phase === 'countdown' && (
         <View style={{ alignItems: 'center', gap: 16, paddingTop: 30 }}>
-          {trigger === 'shake' && <Notice kind="warn">{SHAKE.detected}. {tr('flow.sosx.cancel')}</Notice>}
+          {trigger === 'shake' && <Notice kind="warn">{tr('ui.shakeDetected')}. {tr('flow.sosx.cancel')}</Notice>}
           {trigger === 'fall' && <Notice kind="warn">{tr('flow.sosx.fall')}</Notice>}
           <H1>{trigger === 'fall' ? tr('flow.sosx.allGood') : tr('flow.sosx.sendingIn')}</H1>
           <Text accessibilityLiveRegion="assertive" style={{ fontSize: 120, fontWeight: '900', color: t.red }}>{left ?? '…'}</Text>

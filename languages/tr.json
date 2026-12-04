@@ -6,7 +6,11 @@
     "NSContactsUsageDescription": "SafeWalk kişilerini yalnızca birini seçebilmen için kullanır. Yalnızca o kişinin adını ve telefonunu okuruz, tüm rehberi asla.",
     "NSCameraUsageDescription": "SafeWalk kamerayı yalnızca senin başlattığın bir tehlike alarmında el feneri için kullanır.",
     "NSMicrophoneUsageDescription": "SafeWalk, «Kendimi güvende hissetmiyorum» dediğinde ses kaydeder. Kayıt, bunu ayrıca açarsan arka planda veya kilit ekranında (görünür bir bildirimle) sürer. Kaydı sen bitirince durur.",
-    "NSFaceIDUsageDescription": "SafeWalk Face ID’yi yalnızca unutulan bir güvenlik kodunu kurtarmak için kullanır. Telefonunun şifresi okunmaz ve saklanmaz."
+    "NSFaceIDUsageDescription": "SafeWalk Face ID’yi yalnızca unutulan bir güvenlik kodunu kurtarmak için kullanır. Telefonunun şifresi okunmaz ve saklanmaz.",
+    "Stuur mijn locatie": "Konumumu gönder",
+    "Deel nu met vertrouwde contacten": "Güvenilir kişilerle şimdi paylaş",
+    "Open SafeWalk": "SafeWalk’u aç",
+    "Hoofdscherm": "Ana ekran"
   },
   "android": {
     "safewalk_location_when_in_use": "SafeWalk konumunu, seçtiğin kişilerle yolculuğunu paylaşmak, haritada bir varış göstermek ve SOS ile son bilinen konumunu göndermek için kullanır.",

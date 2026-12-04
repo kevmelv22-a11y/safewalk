@@ -109,11 +109,6 @@ export async function open112Dialer(deps?: Partial<Dial112Deps>): Promise<Dial11
  * Voor 112 op Android blijft de native ACTION_DIAL-module de voorkeur (zie open112Dialer).
  */
 function dialMessage(kind: 'failed' | 'webUnsupported' | 'invalid', number: string): string {
-  const lang = i18n.resolvedLanguage || i18n.language;
-  if (!lang || lang === 'nl') {
-    if (kind === 'invalid') return 'Ongeldig telefoonnummer.';
-    return COPY[kind].replaceAll('112', number);
-  }
   return i18n.t(`dial.${kind}`, { number });
 }
 

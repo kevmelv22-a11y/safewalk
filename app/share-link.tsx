@@ -85,8 +85,8 @@ export default function ShareLinkScreen() {
       {links.length === 0 && <P muted>{i18n.t('ui.shareNone')}</P>}
       {links.map((l) => (
         <Card key={l.id}>
-          <P>{l.label ?? 'Link'} · {l.expired ? 'verlopen' : `tot ${new Date(l.expiresAt).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`}</P>
-          {l.hasCode && <P muted>{codes[l.id] ? `Toegangscode: ${codes[l.id].slice(0, 3)} ${codes[l.id].slice(3)}` : i18n.t('ui.shareWithCode')}{l.codeLocked ? ' · geblokkeerd na te veel foute codes' : ''}</P>}
+          <P>{l.label ?? 'Link'} · {l.expired ? i18n.t('ui.expiredWord') : i18n.t('ui.shareUntilWhen', { time: new Date(l.expiresAt).toLocaleString(i18n.language, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) })}</P>
+          {l.hasCode && <P muted>{codes[l.id] ? i18n.t('ui.shareCodeLabel', { code: `${codes[l.id].slice(0, 3)} ${codes[l.id].slice(3)}` }) : i18n.t('ui.shareWithCode')}{l.codeLocked ? ` · ${i18n.t('flow.session.locked')}` : ''}</P>}
           {l.emailSubscribers > 0 && <P muted>{l.emailSubscribers} {l.emailSubscribers === 1 ? 'kijker krijgt' : 'kijkers krijgen'} e-mailmeldingen.</P>}
           {!l.expired && <Button title={i18n.t('ui.shareRevoke')} variant="danger" onPress={() => revoke({ id: l.id }).catch((e) => setErr(errorNl(e)))} />}
         </Card>

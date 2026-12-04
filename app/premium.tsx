@@ -12,6 +12,7 @@ import { useProfile } from '../src/lib/queries';
 import type { PremiumOfferingResult } from '../src/lib/purchases';
 import { buy, loadPremiumOffering, purchaseBlockReason, purchasesEnabled, restore, testStoreActive } from '../src/lib/purchases';
 import { annualSavingsPct, ctaLabel, defaultPlan, freeTrialDays, renewalNote, trialLabel, type Plan } from '../src/lib/paywall';
+import { offeringCopy } from '../src/lib/offeringCopy';
 
 const FREE_KEYS = ['ui.premFree1', 'ui.premFree2', 'ui.premFree3', 'ui.premFree4', 'ui.premFree5'] as const;
 const PREMIUM: [string, string][] = [
@@ -22,31 +23,6 @@ const PREMIUM: [string, string][] = [
   ['🗂️', 'ui.premP5'],
   ['💬', 'ui.premP6'],
 ];
-
-function blockReasonCopy(reason: 'web' | 'no_key' | 'test_opt_in_without_key' | 'test_key_rejected'): string {
-  if (reason === 'web') return i18n.t('ui.premWeb');
-  if (reason === 'test_opt_in_without_key') return i18n.t('ui.premTestNoKey');
-  if (reason === 'test_key_rejected') return i18n.t('ui.premTestRejected');
-  return i18n.t('ui.premNoKey');
-}
-
-function offeringCopy(result: PremiumOfferingResult | { state: 'loading' } | { state: 'signed_out' } | null): { k: 'info' | 'warn' | 'danger'; t: string } | null {
-  if (!result || result.state === 'ready') return null;
-  if (result.state === 'loading') return { k: 'info', t: i18n.t('ui.premLoading') };
-  if (result.state === 'signed_out') return { k: 'info', t: i18n.t('ui.premSignedOut') };
-  if (result.state === 'disabled') {
-    return { k: result.reason === 'test_key_rejected' ? 'danger' : 'warn', t: blockReasonCopy(result.reason) };
-  }
-  if (result.state === 'empty' && result.reason === 'no_packages') {
-    return { k: 'warn', t: i18n.t('ui.premNoPack') };
-  }
-  if (result.state === 'empty') {
-    return { k: 'warn', t: i18n.t('ui.premNoOffer') };
-  }
-  if (result.reason === 'timeout') return { k: 'warn', t: i18n.t('ui.premTimeout') };
-  if (result.reason === 'not_configured') return { k: 'warn', t: i18n.t('ui.premNotReady') };
-  return { k: 'danger', t: result.detail ? `Abonnementen konden niet worden geladen. ${result.detail}` : i18n.t('ui.premFail') };
-}
 
 export default function Premium() {
   useTranslation();
@@ -92,7 +68,7 @@ export default function Premium() {
   const pkg = chosen === 'annual' ? annual : chosen === 'monthly' ? monthly : null;
   const savings = annualSavingsPct(monthly?.product, annual?.product);
   const loadCopy = offeringCopy(load);
-  const shown = pending && status?.premium ? { k: 'ok' as const, t: 'Premium is actief. Bedankt!' } : msg ?? loadCopy;
+  const shown = pending && status?.premium ? { k: 'ok' as const, t: i18n.t('ui.premThanks') } : msg ?? loadCopy;
   const canRetry = load?.state === 'empty' || load?.state === 'error';
 
   const run = async (fn: () => Promise<boolean>) => {
@@ -127,7 +103,7 @@ export default function Premium() {
       <H1>{i18n.t('ui.premTitle')}</H1>
       <P muted>{i18n.t('ui.premLead')}</P>
       {testStoreActive && <Notice kind="warn">{i18n.t('ui.premTest')}</Notice>}
-      {status?.storePremium && <Notice kind="ok">Premium is actief{status.expiresAt ? ` tot ${new Date(status.expiresAt).toLocaleDateString('nl-NL')}` : ''}.</Notice>}
+      {status?.storePremium && <Notice kind="ok">{i18n.t('ui.premActive', { until: status.expiresAt ? i18n.t('ui.premUntil', { date: new Date(status.expiresAt).toLocaleDateString(i18n.language) }) : '' })}</Notice>}
       {!status?.storePremium && status?.grantUntil ? <Notice kind="ok">{i18n.t('ui.premGrant', { date: new Date(status.grantUntil).toLocaleDateString(i18n.language) })}</Notice> : null}
 
       <Card>

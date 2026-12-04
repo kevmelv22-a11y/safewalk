@@ -47,7 +47,7 @@ export type PremiumOfferingResult =
   | { state: 'disabled'; reason: 'web' | 'no_key' | 'test_opt_in_without_key' | 'test_key_rejected' }
   | { state: 'ready'; pkg: PurchasesPackage; monthly: PurchasesPackage | null; annual: PurchasesPackage | null; testStore: boolean }
   | { state: 'empty'; reason: 'no_current_offering' | 'no_packages'; testStore: boolean }
-  | { state: 'error'; reason: 'timeout' | 'not_configured' | 'failed'; detail: string; testStore: boolean };
+  | { state: 'error'; reason: 'timeout' | 'not_configured' | 'unavailable' | 'failed'; detail: string; testStore: boolean };
 
 /** Wacht op configure, daarna maximaal 12s op het huidige aanbod. Geen fallback-prijs. */
 export async function loadPremiumOffering(userId: string): Promise<PremiumOfferingResult> {

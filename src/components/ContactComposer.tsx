@@ -36,12 +36,12 @@ export function ContactComposer({ message }: { message: string }) {
           title={`${chosen[c._id] ? '☑' : '☐'} ${c.displayName} (${c.phoneE164})`}
           onPress={() => setChosen((s) => ({ ...s, [c._id]: !s[c._id] }))} />
       ))}
-      <Button title={`SMS openen voor ${picked.length} contact(en)`} disabled={picked.length === 0 || picked.length > MAX_SMS_RECIPIENTS}
+      <Button title={i18n.t('ui.smsOpen', { count: picked.length })} disabled={picked.length === 0 || picked.length > MAX_SMS_RECIPIENTS}
         onPress={() => open(smsUrl(Platform.OS, picked.map((c) => c.phoneE164), message))} />
       {picked.map((c) => (
-        <Button key={`wa-${c._id}`} variant="secondary" title={`WhatsApp: ${c.displayName}`} onPress={() => open(whatsappUrl(c.phoneE164, message))} />
+        <Button key={`wa-${c._id}`} variant="secondary" title={i18n.t('ui.whatsappTo', { name: c.displayName })} onPress={() => open(whatsappUrl(c.phoneE164, message))} />
       ))}
-      {picked.length > MAX_SMS_RECIPIENTS && <Notice kind="warn">Maximaal {MAX_SMS_RECIPIENTS} ontvangers per sms.</Notice>}
+      {picked.length > MAX_SMS_RECIPIENTS && <Notice kind="warn">{i18n.t('ui.smsMax', { count: MAX_SMS_RECIPIENTS })}</Notice>}
       {err && <Notice kind="danger">{err}</Notice>}
     </Card>
   );

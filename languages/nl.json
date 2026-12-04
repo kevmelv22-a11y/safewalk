@@ -6,7 +6,11 @@
     "NSContactsUsageDescription": "SafeWalk gebruikt je contacten alleen zodat jij één persoon kunt kiezen. We lezen alleen de naam en het telefoonnummer van die persoon, nooit je hele adresboek.",
     "NSCameraUsageDescription": "SafeWalk gebruikt de camera alleen voor de zaklamp (torch) tijdens een gevaar-alarm dat jij start.",
     "NSMicrophoneUsageDescription": "SafeWalk neemt geluid op als jij \"Ik voel me niet veilig\" activeert. Alleen als jij dat apart aanzet, loopt de opname door op de achtergrond of bij vergrendeld scherm (met zichtbare melding). Opname stopt wanneer jij hem beëindigt.",
-    "NSFaceIDUsageDescription": "SafeWalk gebruikt Face ID alleen om een vergeten veiligheidscode te herstellen. De toegangscode van je telefoon wordt niet gelezen of opgeslagen."
+    "NSFaceIDUsageDescription": "SafeWalk gebruikt Face ID alleen om een vergeten veiligheidscode te herstellen. De toegangscode van je telefoon wordt niet gelezen of opgeslagen.",
+    "Stuur mijn locatie": "Stuur mijn locatie",
+    "Deel nu met vertrouwde contacten": "Deel nu met vertrouwde contacten",
+    "Open SafeWalk": "Open SafeWalk",
+    "Hoofdscherm": "Hoofdscherm"
   },
   "android": {
     "safewalk_location_when_in_use": "SafeWalk gebruikt je locatie om je reis te delen met contacten die jij kiest, om een bestemming op de kaart te tonen en om je laatst bekende locatie mee te sturen bij SOS.",

@@ -8,7 +8,7 @@ import { trackExtra } from '../convex/trackExtra';
 const ROOT = path.join(__dirname, '..');
 
 /** Words that may stay identical to Dutch: brands, numbers, and shared tokens. */
-const ALLOW_WORD = /^(SafeWalk|Google|Apple|WhatsApp|Premium|SOS|PIN|GPS|E2E|AES-256-GCM|Face|ID|iPhone|Android|iOS|Expo|OpenStreetMap|Gmail|OK|SMS|LIVE|Maps|min|max|via|Open|Contact|support|Timer|Status|Info|Menu|Date|Live|ICE|XX-123-X|112|AES)$/i;
+const ALLOW_WORD = /^(SafeWalk|Google|Apple|WhatsApp|Premium|SOS|PIN|GPS|E2E|AES-256-GCM|Face|ID|iPhone|Android|iOS|Expo|OpenStreetMap|Gmail|OK|SMS|LIVE|Maps|min|max|via|Open|Contact|support|Timer|Status|Info|Menu|Date|Live|ICE|XX-123-X|112|AES|Spam|Link)$/i;
 
 function allowedIdentical(value: string): boolean {
   const stripped = value
@@ -77,6 +77,42 @@ describe('no hardcoded user-visible UI outside i18n', () => {
       path.join(ROOT, 'src/lib/confirm.ts'),
     ];
     const hits = files.flatMap(visible);
+    expect(hits).toEqual([]);
+  });
+
+  it('fails on user-visible template literals and string concatenation', () => {
+    const files = [
+      ...filesUnder(path.join(ROOT, 'app'), /\.tsx$/),
+      ...filesUnder(path.join(ROOT, 'src/components'), /\.tsx$/),
+      ...filesUnder(path.join(ROOT, 'src/lib'), /\.ts$/),
+      ...filesUnder(path.join(ROOT, 'src/content'), /\.ts$/),
+    ];
+    const uiCall = /(setErr|setMsg|setRecNote|setNote|Alert\.alert|confirmAction|localNotify)\s*\(|(?:title|hint|placeholder|accessibilityLabel)\s*=\s*\{?`/;
+    const hits: string[] = [];
+    for (const file of files) {
+      const rel = path.relative(ROOT, file);
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      lines.forEach((line, index) => {
+        if (line.trim().startsWith('//') || line.trim().startsWith('*')) return;
+        if (!uiCall.test(line)) return;
+        const templates = line.match(/`(?:\\`|[^`])*`/g) ?? [];
+        for (const raw of templates) {
+          const body = raw.slice(1, -1).replace(/\$\{[^}]*\}/g, ' ');
+          if (!/[A-Za-zÀ-ÿ]{4}/.test(body)) continue;
+          if (allowedIdentical(body)) continue;
+          if (/^\s*\/[\w${}/.-]*\s*$/.test(raw.slice(1, -1))) continue;
+          if (/^[\s./:#?&=_-]*$/.test(body)) continue;
+          hits.push(`${rel}:${index + 1}: ${body.trim().slice(0, 140)}`);
+        }
+        const concats = line.match(/(['"])([^'"\n]{4,})\1\s*\+|\+\s*(['"])([^'"\n]{4,})\3/g) ?? [];
+        for (const piece of concats) {
+          const value = piece.replace(/^\+\s*/, '').replace(/\s*\+$/, '').replace(/^['"]|['"]$/g, '');
+          if (!/[A-Za-zÀ-ÿ]{4}/.test(value)) continue;
+          if (allowedIdentical(value)) continue;
+          hits.push(`${rel}:${index + 1}: ${value.slice(0, 140)}`);
+        }
+      });
+    }
     expect(hits).toEqual([]);
   });
 });

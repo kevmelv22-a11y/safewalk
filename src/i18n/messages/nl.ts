@@ -369,7 +369,7 @@ export const nl = {
     whereNone: 'Er is geen recente locatie bekend.',
     tail: 'SafeWalk belt niet {{number}}. Ik stuur dit bericht zelf.',
     live: 'Ik deel mijn live locatie via SafeWalk (tijdelijk, intrekbaar): {{url}}\nSafeWalk belt niet {{number}}.',
-    trip: 'Ik ben onderweg. Via deze link kun je tot ik er ben zien waar ik ben en of ik ben aangekomen (geen app nodig, tijdelijk): {{url}}\nSafeWalk belt niet {{number}}.',
+    trip: 'Ik ben onderweg. Via deze link kun je tot ik er ben zien waar ik ben en of ik veilig ben aangekomen (geen app nodig, tijdelijk): {{url}}\nSafeWalk belt niet {{number}}.',
   },
   alerts: {
     sosTitle: '🆘 SOS-melding',

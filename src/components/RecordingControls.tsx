@@ -8,7 +8,7 @@ import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { Button, Notice } from './ui';
 import { startConsentedRecording } from '../lib/recording';
-import { uploadEncryptedRecording, KEY_LOSS_WARNING } from '../lib/recordingUpload';
+import { uploadEncryptedRecording } from '../lib/recordingUpload';
 import { deleteLocalOriginal } from '../lib/playbackFile';
 import { useAuthToken } from '@convex-dev/auth/react';
 import { errorNl } from '../lib/convex';
@@ -34,19 +34,19 @@ export function RecordingControls() {
       const r = await startConsentedRecording();
       if ('error' in r) { setErr(r.error); return; }
       setWebRec(r); setActive(true);
-      setMsg('OPNAME ACTIEF');
+      setMsg(i18n.t('ui.recActiveShort'));
       return;
     }
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) {
-      setErr('Microfoon geweigerd. Geen stille opname.');
+      setErr(i18n.t('ui.recMicQuiet'));
       return;
     }
     await applyAudioMode({ allowsRecording: true, playsInSilentMode: true, allowsBackgroundRecording: await getBackgroundRecordingOptIn() });
     await recorder.prepareToRecordAsync();
     recorder.record();
     setActive(true);
-    setMsg('OPNAME ACTIEF');
+    setMsg(i18n.t('ui.recActiveShort'));
   };
 
   const stop = async () => {
@@ -61,7 +61,7 @@ export function RecordingControls() {
       } else {
         await recorder.stop();
         const uri = recorder.uri;
-        if (!uri) throw new Error('Geen URI');
+        if (!uri) throw new Error(i18n.t('ui.recNoFile'));
         const res = await fetch(uri);
         blob = await res.blob();
         mime = blob.type || 'audio/m4a';
@@ -72,14 +72,14 @@ export function RecordingControls() {
         blob, mime, userId: me.userId, authToken, contacts: contactKeys, putEnvelopes: putEnvelopes as never, durationMs,
       });
       if (Platform.OS !== 'web') deleteLocalOriginal(recorder.uri);
-      setMsg(`${up.note} Opgeslagen (${Math.round(up.byteSize / 1024)} KB), gedeeld met ${up.shared} contact(en).`);
+      setMsg(i18n.t('ui.recSaved', { note: up.note, kb: Math.round(up.byteSize / 1024), count: up.shared }));
     } catch (e) { setErr(errorNl(e)); setActive(false); }
     finally { setBusy(false); }
   };
 
   return (
     <>
-      <Notice kind="warn">{KEY_LOSS_WARNING}</Notice>
+      <Notice kind="warn">{i18n.t('ui.keyLoss')}</Notice>
       {active && <Notice kind="danger">{i18n.t('ui.recBusy')}</Notice>}
       {!active ? <Button title={i18n.t('ui.recStart')} onPress={start} /> : <Button title={i18n.t('ui.recStop')} variant="danger" onPress={stop} loading={busy} />}
       {msg && <Notice kind="ok">{msg}</Notice>}
