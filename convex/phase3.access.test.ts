@@ -152,6 +152,21 @@ describe('deviceContacts minimization', () => {
     expect(list.every((c) => c.phoneE164.startsWith('+'))).toBe(true);
     expect(list.map((c) => c.displayName).sort()).toEqual(['Jan', 'Lisa']);
   });
+
+  test('add bewaart één nummer, werkt een bestaand nummer bij en weigert onzin', async () => {
+    const t = convexTest(schema, modules);
+    const a = await user(t, 'anna');
+    const first = await a.as.mutation(api.deviceContacts.add, { displayName: 'Jan', phone: '06 12345678' });
+    expect(first.phoneE164).toBe('+31612345678');
+    expect(first.updated).toBe(false);
+    const again = await a.as.mutation(api.deviceContacts.add, { displayName: 'Jan de Vries', phone: '+31612345678' });
+    expect(again.updated).toBe(true);
+    expect(again.id).toBe(first.id);
+    const list = await a.as.query(api.deviceContacts.list, {});
+    expect(list).toHaveLength(1);
+    expect(list[0].displayName).toBe('Jan de Vries');
+    await expect(a.as.mutation(api.deviceContacts.add, { displayName: 'X', phone: '12' })).rejects.toThrow(/BAD_REQUEST/);
+  });
 });
 
 describe('permission / consent gates', () => {

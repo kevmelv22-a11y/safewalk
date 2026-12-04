@@ -2,16 +2,9 @@ import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { audit, fail, rateLimit, requireAdult, requireUser } from './lib';
+import { normalizePhone } from './phone';
 
-/** Normaliseer NL/internationaal telefoonnummer tot digits met optionele + (minimale opslag). */
-export function normalizePhone(raw: string): string | null {
-  const cleaned = raw.replace(/[^\d+]/g, '');
-  const digits = cleaned.replace(/\D/g, '');
-  if (digits.length < 8 || digits.length > 15) return null;
-  if (digits.startsWith('0') && digits.length === 10) return '+31' + digits.slice(1); // NL mobiel
-  if (cleaned.startsWith('+')) return '+' + digits;
-  return '+' + digits;
-}
+export { normalizePhone };
 
 export const list = query({
   args: {},
@@ -44,6 +37,28 @@ export const replaceSelection = mutation({
     }
     await audit(ctx, uid, 'deviceContacts.replace', undefined, { count: n });
     return { saved: n };
+  },
+});
+
+/** Eén gekozen contact (naam + nummer). Vervangt geen andere nummers en leest geen adresboek. */
+export const add = mutation({
+  args: { displayName: v.string(), phone: v.string() },
+  handler: async (ctx, { displayName, phone }) => {
+    const uid = await requireUser(ctx);
+    await requireAdult(ctx, uid);
+    await rateLimit(ctx, `devcontacts:${uid}`, 60, 60 * 60_000);
+    const phoneE164 = normalizePhone(phone) ?? fail('BAD_REQUEST');
+    const name = displayName.trim().slice(0, 80) || phoneE164;
+    const existing = await ctx.db.query('deviceContacts').withIndex('by_user_phone', (q) => q.eq('userId', uid).eq('phoneE164', phoneE164)).first();
+    if (existing) {
+      await ctx.db.patch(existing._id, { displayName: name });
+      return { id: existing._id, phoneE164, updated: true as const };
+    }
+    const count = (await ctx.db.query('deviceContacts').withIndex('by_user', (q) => q.eq('userId', uid)).collect()).length;
+    if (count >= 30) fail('BAD_REQUEST');
+    const id = await ctx.db.insert('deviceContacts', { userId: uid, displayName: name, phoneE164, createdAt: Date.now() });
+    await audit(ctx, uid, 'deviceContacts.add', id);
+    return { id, phoneE164, updated: false as const };
   },
 });
 

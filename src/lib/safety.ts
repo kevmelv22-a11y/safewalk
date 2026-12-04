@@ -152,11 +152,11 @@ export function mapErrorNl(msg: string | undefined): string {
   if (msg.includes('INVALID_LOCATION')) return 'Die locatie is ongeldig. Je kunt de check-in ook zonder locatie starten.';
   if (msg.includes('EMAIL_NOT_CONFIGURED')) return 'E-mailverificatie is momenteel niet beschikbaar. Probeer het later opnieuw.';
   if (msg.includes('EMAIL_SEND_FAILED')) return 'De e-mail kon niet worden verstuurd. Probeer het later opnieuw.';
-  if (msg.includes('AGE_REQUIRED')) return 'Vul eerst je geboortejaar en -maand in. Zonder leeftijd blijven delen, opnames, contacten, aankopen en de assistent uit.';
+  if (msg.includes('AGE_REQUIRED')) return 'Vul eerst je geboortejaar in. Zonder leeftijd blijven delen, opnames, contacten, aankopen en de assistent uit.';
   if (msg.includes('AGE_UNDER_13')) return 'SafeWalk is niet bruikbaar onder 13 jaar.';
   if (msg.includes('AGE_PARENT_REQUIRED')) return 'Van 13 tot en met 15 jaar blijven die functies dicht, tot een ouder of voogd je koppelt via kindermodus. Een vinkje of code van jou telt niet als ouder.';
   if (msg.includes('AGE_LOCKED')) return 'Een eerdere geboortedatum kun je niet later invullen.';
-  if (msg.includes('AGE_INVALID')) return 'Vul een geldig geboortejaar en een maand van 1 tot 12 in.';
+  if (msg.includes('AGE_INVALID')) return 'Vul een geldig geboortejaar in (1900 tot dit jaar).';
   if (msg.includes('INVITE_SELF')) return 'Je kunt jezelf niet als kind koppelen.';
   if (msg.includes('INVITE_INVALID')) return 'Deze koppelcode is ongeldig of verlopen.';
   if (msg.includes('ALREADY_LINKED')) return 'Dit account is al aan een ouder gekoppeld.';

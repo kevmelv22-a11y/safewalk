@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { useQuery } from 'convex/react';
@@ -10,6 +10,7 @@ import { AuthCapabilityNotice, mapAuthEmailError } from '../src/components/AuthC
 import { Screen, H1, P, Button, Field, Notice } from '../src/components/ui';
 import { errorCode } from '../src/lib/convex';
 import { mapErrorNl } from '../src/lib/safety';
+import { clearPendingBirthYear } from '../src/lib/pendingBirth';
 
 export default function Login() {
   const { signIn } = useAuthActions();
@@ -17,6 +18,7 @@ export default function Login() {
   const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const emailBlocked = providers && !providers.emailDelivery && !providers.emailDevLog;
+  useEffect(() => { clearPendingBirthYear(); }, []);
   const submit = async () => {
     setBusy(true); setErr(null);
     try {

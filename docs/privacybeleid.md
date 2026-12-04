@@ -1,7 +1,7 @@
 # Privacybeleid SafeWalk
 
 **Verwerkingsverantwoordelijke:** Vonk Byte · KvK-nummer volgt (inschrijving januari 2027) · support@vonkbyte.nl
-**Laatst bijgewerkt:** 28 november 2026
+**Laatst bijgewerkt:** 4 december 2026
 
 ## 1. Wat SafeWalk is
 SafeWalk is een persoonlijke veiligheidsapp waarmee je je reis tijdelijk deelt met vertrouwde contacten. SafeWalk is **geen hulpdienst**, belt nooit automatisch 112 en kan niet garanderen dat meldingen aankomen.
@@ -11,7 +11,7 @@ SafeWalk is een persoonlijke veiligheidsapp waarmee je je reis tijdelijk deelt m
 |---|---|---|---|
 | Naam, e-mailadres, wachtwoord-hash (wachtwoord alleen bij inloggen met e-mail) | Account en inloggen | Overeenkomst | Tot accountverwijdering |
 | Bij inloggen met Apple of Google: een account-ID van Apple of Google, het e-mailadres dat Apple of Google doorgeeft (bij Apple een doorstuuradres als je je e-mail verbergt) en je naam als die wordt meegegeven (Apple doet dat alleen de eerste keer). Geen wachtwoord en geen profielfoto. Is het e-mailadres door Apple of Google bevestigd en hoort het al bij een SafeWalk-account, dan wordt de login aan dat account gekoppeld | Account en inloggen | Overeenkomst | Tot accountverwijdering |
-| Geboortejaar en geboortemaand | Leeftijdsgrens. Eigen opgave, geen identiteitsbewijs | Overeenkomst | Tot accountverwijdering |
+| Geboortejaar (geboortemaand is niet verplicht) | Leeftijdsgrens. Eigen opgave, geen identiteitsbewijs. Zonder maand telt de verjaardag dit kalenderjaar nog niet mee, zodat iemand onder 16 niet te vroeg als 16+ telt | Overeenkomst | Tot accountverwijdering |
 | Locatie tijdens een reis, timer, locatie delen voor een gekozen duur, of SOS. Tijdens een reis, timer of locatie delen ook met je scherm uit of de app op de achtergrond: op Android met een vaste melding “SafeWalk deelt je locatie”, op iPhone met de blauwe locatie-indicator. Het delen stopt als je de reis of het delen beëindigt, je aankomst bevestigt, de gekozen tijd of de limiet van 24 uur verloopt (bij “tot ik stop” kun je zelf met 24 uur verlengen) of je de app wegveegt. Lukt delen op de achtergrond op een toestel niet, dan deelt de app alleen terwijl hij open is; dat zie je in de app. Geen toestemming voor “Altijd”-locatie | Delen met door jou gekozen contacten en met wie jouw meekijklink heeft | Uitdrukkelijke toestemming | Reispunten: uiterlijk 24 uur na einde reis, nooit langer dan 3 dagen. Incidentlocaties: uiterlijk 3 dagen |
 | Laatst bekende locatie in een SOS- of check-in-melding | Waarschuwen van je contacten | Toestemming | Coördinaten gewist na 30 dagen |
 | Reis- of timergegevens (bestemmingsnaam of timernaam, tijden, status) | Check-in, geschiedenis | Overeenkomst | Maximaal 90 dagen |
@@ -87,7 +87,7 @@ Verbindingen met onze server gaan over HTTPS. Auth-tokens staan in de beveiligde
 
 ## 7. Leeftijd
 SafeWalk is bedoeld vanaf 13 jaar. Jonger dan 13 wordt geweigerd.
-Je geeft zelf een geboortejaar en geboortemaand op. Dat is geen identiteitscontrole en geen oudercontrole.
+Je geeft zelf een geboortejaar op. Een geboortemaand is niet verplicht. Zonder maand gaan we ervan uit dat je verjaardag dit kalenderjaar nog niet is geweest, zodat de grens van 16 jaar niet te vroeg opengaat. Dat is geen identiteitscontrole en geen oudercontrole.
 Vanaf 16 jaar kun je de functies in dit beleid gebruiken, waaronder locatie delen, contacten, opnames, aankopen, de thuis-check-in en de optionele AI-assistent. Thuis-check-in blijft onder 16 dicht, ook in kindermodus. Het nepgesprek meteen laten afgaan kan ook van 13 tot en met 15. Inplannen, een eigen naam en de stem zijn Premium en dus vanaf 16. Het nummer op dat scherm wordt niet gebeld.
 Van 13 tot en met 15 jaar blijven opnames, aankopen, eigen contactenbeheer en de AI-assistent dicht. Locatie delen en SOS kunnen alleen via kindermodus, nadat een ouder of voogd in een eigen account van 16 jaar of ouder toestemming heeft gegeven en jullie hebben gekoppeld. In Nederland is voor toestemming onder de 16 ouderlijke machtiging nodig. SafeWalk controleert niet of die persoon echt de ouder of voogd is. Een vinkje, e-mail of zelfverzonnen code van het kind geldt niet als ouder. Zonder die koppeling blijven locatie delen en SOS ook dicht.
 Een bestaande rekening zonder opgegeven leeftijd blijft dicht voor die functies tot de leeftijd is ingevuld.

@@ -30,6 +30,14 @@ describe('leeftijd', () => {
     expect(ageStatus(undefined, undefined)).toBe('unknown');
     expect(isEarlierBirth(2012, 6, 1990, 1)).toBe(true);
     expect(isEarlierBirth(1990, 1, 2012, 6)).toBe(false);
+    // Alleen een jaar: verjaardag telt dit kalenderjaar nog niet. 2010 is in 2026 dus 15, niet 16.
+    const dec2026 = Date.UTC(2026, 11, 4);
+    expect(ageStatus(2010, undefined, dec2026)).toBe('minor');
+    expect(ageStatus(2009, undefined, dec2026)).toBe('adult');
+    expect(ageStatus(2014, undefined, dec2026)).toBe('under13');
+    expect(ageStatus(2010, 1, dec2026)).toBe('adult');
+    expect(isEarlierBirth(2010, undefined, 2010, 1)).toBe(true);
+    expect(isEarlierBirth(2010, undefined, 2010, undefined)).toBe(false);
   });
 
   test('onbekend, onder 13 en 13–15 blokkeren delen; 16+ niet; geboorte niet naar ouder', async () => {
@@ -52,6 +60,13 @@ describe('leeftijd', () => {
     await expect(teen.as.mutation(api.deviceContacts.replaceSelection, { contacts: [] })).rejects.toThrow(/AGE_PARENT_REQUIRED/);
     await expect(teen.as.mutation(api.sos.trigger, { clientRef: 'sos-teen' })).rejects.toThrow(/AGE_PARENT_REQUIRED/);
     expect((await teen.as.query(api.profiles.me, {}))?.ageStatus).toBe('minor');
+
+    const yearOnly = await user(t, 'alleenjaar');
+    expect(await yearOnly.as.mutation(api.ageGate.declareBirth, { year: 2010 })).toEqual({ status: 'minor' });
+    await expect(yearOnly.as.mutation(api.sos.trigger, { clientRef: 'sos-year' })).rejects.toThrow(/AGE_PARENT_REQUIRED/);
+    await expect(yearOnly.as.mutation(api.ageGate.declareBirth, { year: 2010, month: 1 })).rejects.toThrow(/AGE_LOCKED/);
+    const yearAdult = await user(t, 'jaarvolwassen');
+    expect(await yearAdult.as.mutation(api.ageGate.declareBirth, { year: 1990 })).toEqual({ status: 'adult' });
 
     const adult = await user(t, 'volwassen', { year: 1990, month: 1 });
     await adult.as.mutation(api.security.setPin, { pin: '123456', confirmPin: '123456' });

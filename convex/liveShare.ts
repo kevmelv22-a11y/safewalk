@@ -129,6 +129,17 @@ export function confirmEmail(confirmUrl: string): { subject: string; text: strin
   return { subject: 'Bevestig SafeWalk-meldingen', text, html };
 }
 
+/**
+ * Tijdstip van een locatiepunt naar milliseconden.
+ * Sommige toestellen sturen seconden of microseconden; zonder deze omzetting valt het punt
+ * buiten het uurvenster en toont de meekijkpagina geen plek.
+ */
+export function recordedAtMs(raw: number, now = Date.now()): number {
+  if (!Number.isFinite(raw) || raw <= 0) return now;
+  const ms = raw < 1e11 ? raw * 1000 : raw > 1e14 ? Math.round(raw / 1000) : raw;
+  return Math.min(ms, now);
+}
+
 /** Wat de reis heet in teksten: "Reis naar Thuis" of "Timer: Date". */
 export const sessionWhat = (s: { kind?: string; destinationLabel: string }) =>
   s.kind === 'timer' ? `Timer: ${s.destinationLabel}`

@@ -3,7 +3,7 @@ import { Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import { Button, Card, Notice, P } from './ui';
+import { Button, Card, Field, Notice, P } from './ui';
 import { errorNl } from '../lib/convex';
 import { useProfile } from '../lib/queries';
 import { palette } from '../lib/theme';
@@ -17,16 +17,21 @@ const Choice = ({ options, value, onChange, unit, locked }: { options: number[];
 export function SafetySettingsForm() {
   const data = useProfile(); const update = useMutation(api.profiles.update);
   const [grace, setGrace] = useState(5); const [countdown, setCountdown] = useState(5); const [motion, setMotion] = useState(false);
+  const [name, setName] = useState('');
   const [saved, setSaved] = useState<string | null>(null);
   const premium = !!data?.premium;
   // eslint-disable-next-line react-hooks/set-state-in-effect -- formulier vullen zodra het profiel van de server binnen is
-  useEffect(() => { if (data) { setGrace(data.defaultGraceMinutes); setCountdown(data.sosCountdownSeconds); setMotion(!!data.motionDetection); } }, [data]);
+  useEffect(() => { if (data) { setGrace(data.defaultGraceMinutes); setCountdown(data.sosCountdownSeconds); setMotion(!!data.motionDetection); setName(data.displayName ?? ''); } }, [data]);
   const save = async () => {
-    try { await update({ defaultGraceMinutes: grace, sosCountdownSeconds: countdown, ...(premium ? { motionDetection: motion } : {}) }); setSaved('Opgeslagen'); }
+    const displayName = name.trim().slice(0, 80);
+    try { await update({ ...(displayName ? { displayName } : {}), defaultGraceMinutes: grace, sosCountdownSeconds: countdown, ...(premium ? { motionDetection: motion } : {}) }); setSaved('Opgeslagen'); }
     catch (e) { setSaved(errorNl(e)); }
   };
   return (
     <Card>
+      <P>Naam</P>
+      <P muted>Optioneel. Alleen zichtbaar voor je vertrouwde contacten. Je kunt dit later invullen.</P>
+      <Field label="Naam" value={name} onChangeText={setName} autoComplete="name" placeholder="Voornaam" maxLength={80} />
       <P>Respijtperiode na verwachte aankomst</P>
       <P muted>Zoveel minuten na je verwachte aankomst waarschuwt de server je contacten als je niet hebt bevestigd dat alles goed is. Gratis: 5 minuten; aanpassen met Premium.</P>
       <Choice options={[2, 5, 10, 15]} value={grace} onChange={setGrace} unit="min" locked={(o) => !premium && o !== 5} />

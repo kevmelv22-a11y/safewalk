@@ -8,7 +8,7 @@ import { normalizeBatteryPct } from './deviceStatus';
 import { acceptedContact, audit, canViewSession, displayName, fail, isPremium, rateLimit, requireAdult, requireAdultOrLinkedChild, requireUser, sessionOpen } from './lib';
 import { applyChildGeofences } from './childGeo';
 import { notifyLinkViewers } from './viewerAlerts';
-import { revealDetails, sessionWhat, shouldSignalLowBattery } from './liveShare';
+import { recordedAtMs, revealDetails, sessionWhat, shouldSignalLowBattery } from './liveShare';
 import { extendArrivalLinks, insertTripLink } from './tracking';
 import { parseRideShare } from './rideShare';
 import { SHARE_MAX_MS, SHARE_DEFAULT_LABEL, clampShareEnd } from './longShare';
@@ -225,7 +225,7 @@ export const addLocation = mutation({
       if (dup) return;
     }
     await rateLimit(ctx, `loc:${uid}`, 240, H);
-    const recordedAt = Math.min(a.recordedAt, Date.now());
+    const recordedAt = recordedAtMs(a.recordedAt);
     await ctx.db.insert('locations', { ...a, userId: uid, recordedAt, ...(clientId ? { clientId } : {}) });
     // Laatst online = wanneer de server dit punt ontving. Batterij alleen als het toestel hem meegeeft (0–100).
     const pct = normalizeBatteryPct(batteryPct);
@@ -287,7 +287,7 @@ export const addLocations = mutation({
       }
       const dup = await ctx.db.query('locations').withIndex('by_session_client', (q) => q.eq('sessionId', p.sessionId).eq('clientId', p.clientId)).first();
       if (dup) { results.push({ clientId: p.clientId, status: 'duplicate' }); continue; }
-      const recordedAt = Math.min(p.recordedAt, Date.now());
+      const recordedAt = recordedAtMs(p.recordedAt);
       await ctx.db.insert('locations', {
         sessionId: p.sessionId, userId: uid, lat: p.lat, lng: p.lng,
         accuracyM: p.accuracyM, recordedAt, clientId: p.clientId,

@@ -102,5 +102,9 @@ describe('deviceContacts normalize', () => {
     const { normalizePhone } = await import('./deviceContacts');
     expect(normalizePhone('06 12345678')).toBe('+31612345678');
     expect(normalizePhone('12')).toBeNull();
+    expect(normalizePhone('0031 6 12345678')).toBe('+31612345678');
+    expect(normalizePhone('+31 06 12345678')).toBe('+31612345678');
+    expect(normalizePhone('+1 202 555 0123')).toBe('+12025550123');
+    expect(normalizePhone('612345678')).toBe('+31612345678');
   });
 });

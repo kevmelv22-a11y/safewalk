@@ -22,8 +22,10 @@ export function isAllowedRedirect(redirectTo: string, siteUrl = process.env.SITE
 
 /** Profiel + gratis abonnement voor ELKE nieuwe gebruiker (wachtwoord, Google én Apple). Idempotent. */
 export async function ensureProfile(ctx: MutationCtx, userId: Id<'users'>, name: unknown) {
-  if (!(await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', userId)).first()))
-    await ctx.db.insert('profiles', { userId, displayName: String(name ?? '').slice(0, 80), defaultGraceMinutes: 5, sosCountdownSeconds: 5, onboardingDone: false, restricted: false });
+  if (!(await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', userId)).first())) {
+    const given = String(name ?? '').trim().slice(0, 80);
+    await ctx.db.insert('profiles', { userId, displayName: given || 'SafeWalk-gebruiker', defaultGraceMinutes: 5, sosCountdownSeconds: 5, onboardingDone: false, restricted: false });
+  }
   if (!(await ctx.db.query('subscriptions').withIndex('by_user', (q) => q.eq('userId', userId)).first()))
     await ctx.db.insert('subscriptions', { userId, tier: 'free' });
 }

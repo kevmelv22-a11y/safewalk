@@ -8,7 +8,7 @@ import { api, internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import {
   CODE_MAX_FAILURES, LOW_BATTERY_PCT, MAX_SUBSCRIBERS_PER_LINK, NOT_LIVE_AFTER_MS, linkExpiry, navigationLinks,
-  normalizeAccessCode, revealDetails, shouldSignalLowBattery, shouldSignalNotLive, thinTrail, viewerEmail, isEmail,
+  normalizeAccessCode, recordedAtMs, revealDetails, shouldSignalLowBattery, shouldSignalNotLive, thinTrail, viewerEmail, isEmail,
 } from './liveShare';
 import { liveTrackHtml, DEFAULT_DOWNLOAD_URL } from './trackPage';
 import { sendEmail } from './viewerAlerts';
@@ -226,6 +226,20 @@ describe('meekijkpagina 2.0: route, bestemming, navigatie', () => {
     expect(p.trail).toEqual([]); expect(p.location).toBeNull(); expect(p.trip!.state).toBe('arrived');
   });
 
+  test('tijdstip in seconden of microseconden wordt milliseconden en de plek blijft zichtbaar', async () => {
+    const now = Date.now();
+    expect(recordedAtMs(Math.floor(now / 1000), now)).toBe(Math.floor(now / 1000) * 1000);
+    expect(recordedAtMs(now * 1000, now)).toBe(now);
+    const { t, a } = await setup();
+    const r = await a.as.mutation(api.sessions.begin, { destination: 'Thuis', expectedArrival: now + 30 * MIN, viewerIds: [], link: { locationConsent: true } });
+    await a.as.mutation(api.sessions.addLocation, { sessionId: r.sessionId, lat: 52.37, lng: 4.89, accuracyM: 12, recordedAt: Math.floor(now / 1000) });
+    const p = (await resolve(t, r.link!.token))!;
+    expect(p.location?.lat).toBe(52.37);
+    expect(p.location?.lng).toBe(4.89);
+    expect(p.location?.recordedAt).toBeGreaterThan(1e12);
+    expect(p.location?.stale).toBe(false);
+  });
+
   test('pure: route uitdunnen en navigatielinks', () => {
     const pts = Array.from({ length: 500 }, (_, i) => i);
     const th = thinTrail(pts, 120);
@@ -237,9 +251,11 @@ describe('meekijkpagina 2.0: route, bestemming, navigatie', () => {
   });
 
   test('HTML: navigatieknoppen, sleutelwaarschuwing, code-scherm, meldingen; geen script-injectie', () => {
-    const html = liveTrackHtml({ api: 'https://x.test/track/location?token=</script>', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL, leafletJsSri: 's', leafletCssSri: 'c', unlock: 'https://x.test/track/unlock', subscribe: 'https://x.test/track/subscribe' });
-    for (const s of ['Navigeer naar mij', 'Apple Kaarten', 'werkt als een sleutel', 'Toegangscode nodig', 'E-mailmeldingen aanvragen', 'Meldingen in deze browser aanzetten', 'Privacymodus', 'Niet meer live', 'Batterij bijna leeg', 'L.polyline', 'Ook veilig thuiskomen?'])
+    const html = liveTrackHtml({ api: 'https://x.test/track/location?token=</script>', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL, unlock: 'https://x.test/track/unlock', subscribe: 'https://x.test/track/subscribe' });
+    for (const s of ['Navigeer naar mij', 'Apple Kaarten', 'werkt als een sleutel', 'Toegangscode nodig', 'E-mailmeldingen aanvragen', 'Meldingen in deze browser aanzetten', 'Privacymodus', 'Niet meer live', 'Batterij bijna leeg', 'sw-trail', 'Ook veilig thuiskomen?', 'Nog geen locatie ontvangen.', 'Delen is gestopt. De locatie wordt niet meer gedeeld.', 'tiles.openfreemap.org'])
       expect(html).toContain(s);
+    expect(html).not.toContain('tile.openstreetmap.org');
+    expect(html).not.toContain('leaflet');
     expect(html).not.toContain('token=</script>');
     expect(html).not.toMatch(/gegarandeerd/i);
     // anders wint #gate{display:flex} van het hidden-attribuut en ziet iedereen de codevraag
@@ -375,7 +391,13 @@ describe('HTTP: meekijkpagina, code, aanmelden, bevestigen, afmelden', () => {
     const token = r.link!.token;
     const page = await t.fetch(`/track/live?token=${token}`);
     expect(page.status).toBe(200);
-    expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    const csp = page.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain('https://tiles.openfreemap.org');
+    expect(csp).not.toContain('tile.openstreetmap.org');
+    const pageHtml = await page.text();
+    expect(pageHtml).toContain('maplibre-gl-csp.js');
+    expect(pageHtml).not.toContain('tile.openstreetmap.org');
     let loc = await (await t.fetch(`/track/location?token=${token}`)).json();
     expect(loc).toMatchObject({ ok: true, locked: true }); expect(loc.location).toBeUndefined();
     const bad = await t.fetch('/track/unlock', { method: 'POST', body: JSON.stringify({ token, code: '12' }), headers: { 'Content-Type': 'application/json' } });
@@ -427,7 +449,7 @@ describe('taxi of rit delen', () => {
     expect(s.ridePlate).toBe('XX-123-X');
     const p = (await resolve(t, r.link!.token))!;
     expect(p.trip!.ride).toEqual({ plate: 'XX-123-X', driverName: 'Sam', vehicle: 'zwarte Tesla' });
-    expect(liveTrackHtml({ api: 'https://x.test/track/location?token=aa', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL, leafletJsSri: 's', leafletCssSri: 'c' })).toMatch(/trip\.ride/);
+    expect(liveTrackHtml({ api: 'https://x.test/track/location?token=aa', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL })).toMatch(/trip\.ride/);
     const startPush = (await t.run((ctx) => ctx.db.query('pushMessages').collect())).find((m) => m.kind === 'trip_started');
     expect(startPush?.body).toMatch(/kenteken XX-123-X/);
     expect(startPush?.body).toMatch(/chauffeur Sam/);

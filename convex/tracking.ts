@@ -7,7 +7,8 @@ import { downloadUrl, liveTrackHtml, tripState, type PublicTrip } from './trackP
 import type { MutationCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
 import { grantOk, hashAccessCode, linkByToken, newAccessCode, newSalt, timingSafeEqualHex } from './linkAccess';
-import { CODE_ATTEMPTS_PER_WINDOW, CODE_MAX_FAILURES, CODE_WINDOW_MS, linkExpiry, normalizeAccessCode, revealDetails, thinTrail, type LinkDuration } from './liveShare';
+import { CODE_ATTEMPTS_PER_WINDOW, CODE_MAX_FAILURES, CODE_WINDOW_MS, linkExpiry, normalizeAccessCode, recordedAtMs, revealDetails, thinTrail, type LinkDuration } from './liveShare';
+import { trackPageCsp } from './trackPage';
 import { deleteLinkViewerData } from './viewerAlerts';
 
 const durationVal = v.union(v.literal('15m'), v.literal('1h'), v.literal('arrival'), v.literal('8h'));
@@ -307,10 +308,11 @@ export const resolvePublic = internalQuery({
         const locs = await ctx.db.query('incidentLocations')
           .withIndex('by_incident', (q) => q.eq('incidentId', row.incidentId!)).order('desc').take(1);
         if (locs[0]) {
-          const age = now - locs[0].recordedAt;
+          const recordedAt = recordedAtMs(locs[0].recordedAt, now);
+          const age = now - recordedAt;
           location = {
             lat: locs[0].lat, lng: locs[0].lng, accuracyM: locs[0].accuracyM ?? null,
-            recordedAt: locs[0].recordedAt, stale: age > FRESH_MS, source: 'incident',
+            recordedAt, stale: age > FRESH_MS, source: 'incident',
           };
         }
       }
@@ -320,10 +322,11 @@ export const resolvePublic = internalQuery({
           .withIndex('by_session', (q) => q.eq('sessionId', row.sessionId!).gte('recordedAt', now - TRAIL_WINDOW_MS)).order('desc').take(240);
         const latest = locs[0] ?? (await ctx.db.query('locations').withIndex('by_session', (q) => q.eq('sessionId', row.sessionId!)).order('desc').first());
         if (latest) {
-          const age = now - latest.recordedAt;
+          const recordedAt = recordedAtMs(latest.recordedAt, now);
+          const age = now - recordedAt;
           location = {
             lat: latest.lat, lng: latest.lng, accuracyM: latest.accuracyM ?? null,
-            recordedAt: latest.recordedAt, stale: age > FRESH_MS, source: 'session',
+            recordedAt, stale: age > FRESH_MS, source: 'session',
           };
         }
         // Recente route (laatste uur, uitgedund). Alleen punten met redelijke nauwkeurigheid.
@@ -335,7 +338,7 @@ export const resolvePublic = internalQuery({
         if (inc?.alertId) {
           const al = await ctx.db.get(inc.alertId);
           if (al?.lat !== undefined && al?.lng !== undefined) {
-            const recordedAt = al.locationAt ?? al._creationTime;
+            const recordedAt = recordedAtMs(al.locationAt ?? al._creationTime, now);
             location = {
               lat: al.lat, lng: al.lng, accuracyM: al.accuracyM ?? null,
               recordedAt, stale: now - recordedAt > FRESH_MS, source: 'alert_snapshot',
@@ -505,27 +508,13 @@ export const publicRecording = httpAction(async (ctx, req) => {
   return new Response(blob, { status: 200, headers: securityHeaders({ 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store, private' }) });
 });
 
-const LEAFLET_JS_SRI = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH';
-const LEAFLET_CSS_SRI = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';
-
 export const publicPage = httpAction(async (ctx, req) => {
   const token = new URL(req.url).searchParams.get('token') ?? '';
   const data = await ctx.runQuery(internal.tracking.resolvePublic, { token });
   const site = (process.env.CONVEX_SITE_URL ?? '').replace(/\/$/, '');
   const htmlHeaders = securityHeaders({
     'Content-Type': 'text/html; charset=utf-8',
-    'Content-Security-Policy': [
-      "default-src 'none'",
-      "img-src https://tile.openstreetmap.org data:",
-      "style-src 'unsafe-inline' https://unpkg.com",
-      "script-src 'unsafe-inline' https://unpkg.com",
-      "connect-src 'self' " + site,
-      "font-src 'none'",
-      "object-src 'none'",
-      "base-uri 'none'",
-      "form-action 'none'",
-      "frame-ancestors 'none'",
-    ].join('; '),
+    'Content-Security-Policy': trackPageCsp(site),
   });
   if (!data) {
     return new Response('<!doctype html><meta charset=utf-8><meta name="robots" content="noindex"/><meta name="referrer" content="no-referrer"/><title>Link ongeldig</title><p>Deze SafeWalk-link is ongeldig, verlopen of ingetrokken.</p>', {
@@ -539,8 +528,6 @@ export const publicPage = httpAction(async (ctx, req) => {
     downloadUrl: downloadUrl(),
     unlock: `${site}/track/unlock`,
     subscribe: `${site}/track/subscribe`,
-    leafletJsSri: LEAFLET_JS_SRI,
-    leafletCssSri: LEAFLET_CSS_SRI,
   });
   return new Response(html, { status: 200, headers: htmlHeaders });
 });
