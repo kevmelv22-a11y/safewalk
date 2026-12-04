@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../i18n';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -22,13 +24,13 @@ export function DecryptedAudioPlayer({ bytes, mime, onClose }: { bytes: Uint8Arr
   const player = useAudioPlayer(uri ? { uri } : null);
   const status = useAudioPlayerStatus(player);
   if (err) return <Notice kind="danger">{err}</Notice>;
-  if (!uri) return <P muted>Voorbereiden…</P>;
+  if (!uri) return <P muted>{i18n.t('ui.audioPrep')}</P>;
   return (
     <>
-      <P muted>{Platform.OS === 'web' ? 'Lokaal ontsleuteld (alleen in dit tabblad).' : 'Lokaal ontsleuteld; tijdelijk bestand wordt gewist bij sluiten.'}{' '}
+      <P muted>{Platform.OS === 'web' ? 'Lokaal ontsleuteld (alleen in dit tabblad).' : i18n.t('ui.audioNote')}{' '}
         {Math.round(status.currentTime)}s / {Math.round(status.duration || 0)}s</P>
-      <Button title={status.playing ? 'Pauze' : 'Afspelen'} onPress={() => (status.playing ? player.pause() : player.play())} />
-      <Button title="Sluiten" variant="secondary" onPress={() => { player.pause(); onClose(); }} />
+      <Button title={status.playing ? 'Pauze' : i18n.t('ui.play')} onPress={() => (status.playing ? player.pause() : player.play())} />
+      <Button title={i18n.t('common.close')} variant="secondary" onPress={() => { player.pause(); onClose(); }} />
     </>
   );
 }

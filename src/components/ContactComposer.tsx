@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../i18n';
 import { useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useQuery } from 'convex/react';
@@ -10,6 +12,7 @@ import { MAX_SMS_RECIPIENTS, smsUrl, whatsappUrl } from '../lib/composer';
  * the user confirms Send in that app. SafeWalk never sends SMS/WhatsApp itself.
  */
 export function ContactComposer({ message }: { message: string }) {
+  useTranslation();
   const contacts = useQuery(api.deviceContacts.list) ?? [];
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const [err, setErr] = useState<string | null>(null);
@@ -19,14 +22,14 @@ export function ContactComposer({ message }: { message: string }) {
     try {
       if (!(await Linking.canOpenURL(url)) && !url.startsWith('https://')) throw new Error('NO_APP');
       await Linking.openURL(url);
-    } catch { setErr('Kon de berichten-app niet openen. Gebruik “Delen” of kopieer de link.'); }
+    } catch { setErr(i18n.t('ui.composerFail')); }
   };
   if (contacts.length === 0) {
-    return <P muted>Nog geen telefooncontacten gekozen. Kies ze bij Telefooncontacten om ze hier een sms of WhatsApp te sturen.</P>;
+    return <P muted>{i18n.t('ui.composerEmpty')}</P>;
   }
   return (
     <Card>
-      <P>Stuur deze link aan telefooncontacten (jij tikt zelf op Verstuur):</P>
+      <P>{i18n.t('ui.composerSend')}</P>
       <P muted>{message}</P>
       {contacts.map((c) => (
         <Button key={c._id} variant="secondary"

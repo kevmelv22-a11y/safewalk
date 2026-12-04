@@ -2,6 +2,8 @@
  * Pure hulpfuncties voor het Premium-scherm. Alle prijzen komen uit de winkel (RevenueCat-product); hier wordt
  * nooit een prijs of proefperiode verzonnen. Geen gegevens → niets tonen.
  */
+import { i18n } from '../i18n';
+
 type Period = { unit: string; value: number };
 export type ProductLike = {
   price: number;
@@ -25,9 +27,9 @@ export function freeTrialDays(p: ProductLike | null | undefined): number | null 
 
 export function trialLabel(days: number | null): string | null {
   if (!days) return null;
-  if (days === 7) return 'Eerste week gratis';
-  if (days % 30 === 0) return days === 30 ? 'Eerste maand gratis' : `Eerste ${days / 30} maanden gratis`;
-  return `Eerste ${days} dagen gratis`;
+  if (days === 7) return i18n.t('ui.trialWeek');
+  if (days % 30 === 0) return days === 30 ? i18n.t('ui.trialMonth') : i18n.t('ui.trialMonths', { n: days / 30 });
+  return i18n.t('ui.trialDays', { n: days });
 }
 
 /** Besparing van jaar t.o.v. 12× maand, afgerond op hele procenten. Alleen als beide winkelprijzen bekend zijn. */
@@ -49,14 +51,16 @@ export function defaultPlan(hasAnnual: boolean, hasMonthly: boolean): Plan | nul
 /** Knoptekst, bv. "Start 7 dagen gratis" of "Word Premium – €24,99/jaar". */
 export function ctaLabel(plan: Plan, p: ProductLike): string {
   const days = freeTrialDays(p);
-  if (days) return `Start ${days} dagen gratis`;
-  return `Word Premium – ${p.priceString}/${plan === 'annual' ? 'jaar' : 'maand'}`;
+  const per = i18n.t(plan === 'annual' ? 'ui.perYear' : 'ui.perMonth');
+  if (days) return i18n.t('ui.ctaTrial', { n: days });
+  return i18n.t('ui.ctaBuy', { price: p.priceString, per });
 }
 
 /** Kleine lettertjes onder de knop: wat je na de proefperiode betaalt en hoe je opzegt. */
 export function renewalNote(plan: Plan, p: ProductLike): string {
   const days = freeTrialDays(p);
-  const per = plan === 'annual' ? 'jaar' : 'maand';
-  const after = days ? `Na ${days} dagen gratis betaal je ${p.priceString} per ${per}, tenzij je vóór het einde van de proefperiode opzegt.` : `Je betaalt ${p.priceString} per ${per}.`;
-  return `${after} Verlengt automatisch; opzeggen kan altijd via Google Play of de App Store.`;
+  const per = i18n.t(plan === 'annual' ? 'ui.perYear' : 'ui.perMonth');
+  return days
+    ? i18n.t('ui.renewTrial', { n: days, price: p.priceString, per })
+    : i18n.t('ui.renewPaid', { price: p.priceString, per });
 }

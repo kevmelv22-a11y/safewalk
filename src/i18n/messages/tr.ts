@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { uiByLang } from './ui';
 
 export const tr: Catalog = {
   common: {
@@ -175,7 +176,7 @@ export const tr: Catalog = {
   },
   age: {
     title: 'Yaş',
-    body: 'SafeWalk 13 yaşından itibaren içindir. Doğum yılını ve ayını yaz. Tam doğum tarihi veya kimlik istemeyiz.',
+    body: 'SafeWalk 13 yaşından itibaren içindir. Yalnızca doğum yılını yaz. Ay, tam doğum tarihi veya kimlik istemeyiz.',
     info: 'Bu senin beyanındır, kimlik kontrolü değildir. 13 ile 15 yaş arasında kayıtlar, satın almalar, kişi yönetimi ve yapay zekâ asistanı kapalı kalır. Konum ve SOS yalnızca çocuk modunda, bir ebeveyn veya vasinin kendi 16+ hesabında onay verip sizi bağlamasından sonra mümkündür. Senin bir işaretin veya e-postan ebeveyn sayılmaz.',
     under13: '13 yaşından küçükken SafeWalk kullanılamaz. Hesabı Ayarlar’dan silebilirsin.',
     minor: '13 ile 15 yaş arasındasın. Ebeveyn bağı olmadan konum, SOS, kişiler, kayıtlar, satın almalar ve asistan kapalı kalır.',
@@ -184,7 +185,7 @@ export const tr: Catalog = {
     fake: 'Sahte arama (16’dan önce de çalışır)',
     fakeHint: 'Rahatsız bir durumdan çıkmak için telefonunu çaldır. Başkalarına veri gitmez.',
     year: 'Doğum yılı', month: 'Doğum ayı (1-12)', save: 'Yaşı kaydet',
-    later: 'Yıl ve aya göre 16’dan itibaren diğer işlevler açılır. Daha eski bir doğum tarihini sonra yazamazsın.',
+    later: '16’dan itibaren diğer işlevler açılır. Ay olmadan bu yılki doğum günün henüz sayılmaz. Daha eski bir doğum yılını sonra yazamazsın.',
   },
   connection: {
     onlineTitle: 'Bağlı',
@@ -297,7 +298,7 @@ export const tr: Catalog = {
     pinFailed: 'Kod kontrol edilemedi: {{detail}}',
     AGE_UNDER_13: 'SafeWalk 13 yaşından küçükken kullanılamaz.',
     AGE_PARENT_REQUIRED: '13 ile 15 arasında bu işlevler, bir ebeveyn veya vasi seni çocuk modunda bağlayana kadar kapalı kalır. Senin bir işaretin veya kodun ebeveyn sayılmaz.',
-    AGE_REQUIRED: 'Önce doğum yılını ve ayını yaz. Yaş olmadan paylaşım, kayıtlar, kişiler, satın almalar ve asistan kapalı kalır.',
+    AGE_REQUIRED: 'Önce doğum yılını yaz. Yaş olmadan paylaşım, kayıtlar, kişiler, satın almalar ve asistan kapalı kalır.',
     PREMIUM_REQUIRED: 'Bu işlev Premium’un parçasıdır.',
     CONTACT_LIMIT: 'Ücretsiz hesap: en fazla 2 güvenilir kişi.',
   },
@@ -317,4 +318,5 @@ export const tr: Catalog = {
     t8: 'İletişim: support@vonkbyte.nl. Hesabını uygulamada her zaman silebilirsin.',
   },
   flow: flowByLang.tr,
+  ui: uiByLang.tr,
 };

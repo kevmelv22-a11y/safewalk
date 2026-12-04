@@ -3,6 +3,16 @@
     "name": "SafeWalk",
     "slug": "safewalk",
     "scheme": "safewalk",
+    "locales": {
+      "nl": "./languages/nl.json",
+      "en": "./languages/en.json",
+      "de": "./languages/de.json",
+      "fr": "./languages/fr.json",
+      "es": "./languages/es.json",
+      "tr": "./languages/tr.json",
+      "ar": "./languages/ar.json",
+      "pl": "./languages/pl.json"
+    },
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",

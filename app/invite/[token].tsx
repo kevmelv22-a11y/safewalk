@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../../src/i18n';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useConvexAuth, useMutation } from 'convex/react';
@@ -7,10 +9,11 @@ import { errorNl } from '../../src/lib/convex';
 import { referralResultCopy } from '../../src/lib/referralCopy';
 
 export default function Invite() {
+  useTranslation();
   const { token } = useLocalSearchParams<{ token: string }>(); const { isAuthenticated } = useConvexAuth();
   const respondInvitation = useMutation(api.contacts.respondInvitation);
   const [msg, setMsg] = useState<{ k: 'ok' | 'danger'; t: string } | null>(null);
-  if (!isAuthenticated) return <Screen><H1>Uitnodiging</H1><P>Log eerst in of maak een account aan, en open de link daarna opnieuw.</P><Button title="Inloggen" onPress={() => router.push('/login')} /></Screen>;
+  if (!isAuthenticated) return <Screen><H1>{i18n.t('ui.inviteTitle')}</H1><P>{i18n.t('ui.inviteNeed')}</P><Button title={i18n.t('ui.inviteLogin')} onPress={() => router.push('/login')} /></Screen>;
   const respond = async (accept: boolean) => {
     try {
       const r = await respondInvitation({ token, accept });
@@ -21,14 +24,14 @@ export default function Invite() {
   };
   return (
     <Screen>
-      <H1>Uitnodiging als vertrouwd contact</H1>
-      <P>Als je accepteert, kan deze persoon je vragen mee te kijken tijdens een reis en kun je SOS-meldingen ontvangen.</P>
-      <P muted>Je ziet NOOIT automatisch iemands locatie: alleen tijdens een reis waarvoor je expliciet bent gekozen. Je kunt dit altijd beëindigen of de persoon blokkeren.</P>
+      <H1>{i18n.t('ui.inviteTrust')}</H1>
+      <P>{i18n.t('ui.inviteAcceptBody')}</P>
+      <P muted>{i18n.t('ui.inviteNever')}</P>
       {msg ? <Notice kind={msg.k}>{msg.t}</Notice> : (<>
-        <Button title="Accepteren" variant="success" onPress={() => respond(true)} />
-        <Button title="Weigeren" variant="secondary" onPress={() => respond(false)} />
+        <Button title={i18n.t('ui.inviteAccept')} variant="success" onPress={() => respond(true)} />
+        <Button title={i18n.t('ui.fakeDecline')} variant="secondary" onPress={() => respond(false)} />
       </>)}
-      <Button title="Naar dashboard" variant="secondary" onPress={() => router.replace('/')} />
+      <Button title={i18n.t('ui.inviteDash')} variant="secondary" onPress={() => router.replace('/')} />
     </Screen>
   );
 }

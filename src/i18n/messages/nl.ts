@@ -1,5 +1,6 @@
 /** Dutch source strings. Other languages must match this shape. */
 import { flowByLang } from './flow';
+import { uiByLang } from './ui';
 
 export const nl = {
   common: {
@@ -361,7 +362,7 @@ export const nl = {
   },
   sms: {
     autoNl: 'SafeWalk locatie: {{ll}} https://maps.google.com/?q={{ll}} Geen internet. Bel zelf {{number}} bij gevaar.',
-    auto: 'SafeWalk: {{ll}} https://maps.google.com/?q={{ll}} No internet. Call {{number}} yourself if you are in danger.',
+    auto: 'SafeWalk: {{ll}} https://maps.google.com/?q={{ll}} Geen internet. Bel zelf {{number}} bij gevaar.',
     reserveSos: 'SOS via SafeWalk.',
     reserveShare: 'Ik deel mijn locatie via SafeWalk{{what}}.',
     where: 'Laatst bekende locatie: {{url}}',
@@ -399,7 +400,7 @@ export const nl = {
     pinFailed: 'Code controleren lukte niet: {{detail}}',
     AGE_UNDER_13: 'SafeWalk is niet bruikbaar onder 13 jaar.',
     AGE_PARENT_REQUIRED: 'Van 13 tot en met 15 jaar blijven die functies dicht, tot een ouder of voogd je koppelt via kindermodus. Een vinkje of code van jou telt niet als ouder.',
-    AGE_REQUIRED: 'Vul eerst je geboortejaar en -maand in. Zonder leeftijd blijven delen, opnames, contacten, aankopen en de assistent uit.',
+    AGE_REQUIRED: 'Vul eerst je geboortejaar in. Zonder leeftijd blijven delen, opnames, contacten, aankopen en de assistent uit.',
     PREMIUM_REQUIRED: 'Deze functie is onderdeel van Premium.',
     CONTACT_LIMIT: 'Gratis account: maximaal 2 vertrouwde contacten.',
   },
@@ -467,6 +468,7 @@ export const nl = {
     t8: 'Contact: support@vonkbyte.nl. Je kunt je account altijd in de app verwijderen.',
   },
   flow: flowByLang.nl,
+  ui: uiByLang.nl,
 } as const;
 
 type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };

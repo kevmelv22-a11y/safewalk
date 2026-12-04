@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../src/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Share, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -34,6 +36,7 @@ import { CRITICAL_ACTIONS } from '../src/lib/themeCatalog';
  * Locatie-pings voeden de tracking-link; zonder updater/consent geen “live”-claim.
  */
 export default function Danger() {
+  useTranslation();
   const t = useTheme();
   const { emergencyDigits } = useLocale();
   const { incidentId, sharePath, silent: silentParam } = useLocalSearchParams<{ incidentId?: string; sharePath?: string; silent?: string }>();
@@ -96,7 +99,7 @@ export default function Danger() {
         }
         const permR = await requestRecordingPermissionsAsync();
         if (!permR.granted) {
-          setRecNote('Microfoon geweigerd — geen opname. Alarm/locatie gaan door.');
+          setRecNote(i18n.t('ui.dangerMic'));
           return;
         }
         const bg = await getBackgroundRecordingOptIn();
@@ -104,9 +107,7 @@ export default function Danger() {
         await recorder.prepareToRecordAsync();
         recorder.record();
         setRecActive(true);
-        setRecNote(bg
-          ? 'OPNAME ACTIEF — loopt door op de achtergrond (jouw keuze; systeemmelding zichtbaar). Het OS kan opname alsnog onderbreken.'
-          : 'OPNAME ACTIEF — stopt als de app naar de achtergrond gaat (achtergrond-opname staat uit).');
+        setRecNote(i18n.t(bg ? 'ui.dangerRecBg' : 'ui.dangerRecFg'));
       } catch {
         setRecNote('Opname starten mislukt (toestemming/module).');
       }
@@ -180,9 +181,9 @@ export default function Danger() {
       if (outcome === 'rate_limited') setErr('Te veel pogingen. Wacht even.');
       else if (outcome === 'offline') {
         setOfflineHint(true);
-        setErr('Geen verbinding met de server. Alarm en opname lopen door tot de code online is gecontroleerd.');
+        setErr(i18n.t('ui.dangerPinOffline'));
       } else if (outcome === 'wrong') setErr('Onjuiste code. Probeer opnieuw.');
-      else setErr('Code controleren lukte niet. Alarm en opname lopen door; probeer het opnieuw.');
+      else setErr(i18n.t('ui.dangerPinFail'));
     } finally { setBusy(false); }
   };
 
@@ -206,45 +207,43 @@ export default function Danger() {
       <OfflineSmsPrompt />
       <View style={{ flex: 1, backgroundColor: '#1a0505', margin: -20, padding: 20, gap: 14, borderTopWidth: 3, borderTopColor: CRITICAL_ACTIONS.red }}>
         <ConnectionBanner />
-        <H1>{silent ? 'STIL ALARM ACTIEF' : 'GEVAARMODUS ACTIEF'}</H1>
-        <Notice kind="danger">{silent
-          ? `Stil alarm: geen geluid, geen zaklamp, geen opname. Contacten krijgen een melding met je locatie. Stoppen kan met je veiligheidscode. SafeWalk belt ${emergencyDigits} niet automatisch.`
-          : `Alarm speelt tot je het stopt met je veiligheidscode (server-check). SafeWalk belt ${emergencyDigits} niet automatisch.`}</Notice>
-        {recActive && <Notice kind="danger">🔴 OPNAME BEZIG — alarmgeluid kan in de opname zitten.</Notice>}
+        <H1>{silent ? i18n.t('ui.dangerSilent') : i18n.t('ui.dangerLoud')}</H1>
+        <Notice kind="danger">{i18n.t(silent ? 'ui.dangerSilentBody' : 'ui.dangerLoudBody', { number: emergencyDigits })}</Notice>
+        {recActive && <Notice kind="danger">{i18n.t('ui.dangerRec')}</Notice>}
         {recNote && <Notice kind="info">{recNote}</Notice>}
         {sharePath && (
-          <Notice kind="info">Tracking-link aangemaakt (intrekbaar/TTL). “Live” alleen met actieve locatie-updater + verse pings.</Notice>
+          <Notice kind="info">{i18n.t('ui.dangerLink')}</Notice>
         )}
         {offlineHint && (
-          <Notice kind="warn">Offline/PIN-server onbereikbaar: geen veiligheidsclaim. Probeer opnieuw als je online bent.</Notice>
+          <Notice kind="warn">{i18n.t('ui.dangerOffline')}</Notice>
         )}
-        <P muted style={{ color: '#fecaca' }}>Contacten zijn (indien aanwezig) per in-app push gewaarschuwd. Zaklamp-strobe alleen met camera/flash + opt-in.</P>
+        <P muted style={{ color: '#fecaca' }}>{i18n.t('ui.dangerPush')}</P>
         {strobeOn && perm?.granted && (
           <View style={{ height: 1, overflow: 'hidden', opacity: 0.01 }} pointerEvents="none" accessibilityElementsHidden>
             <CameraView facing="back" enableTorch={torch} style={{ width: 1, height: 1 }} />
           </View>
         )}
         {strobeOn && !perm?.granted && (
-          <Notice kind="warn">Zaklamp-toestemming nodig voor strobe. Zonder toestemming blijft alleen het alarm actief.</Notice>
+          <Notice kind="warn">{i18n.t('ui.dangerTorchNeed')}</Notice>
         )}
         {!strobeOn && (
-          <Notice kind="info">Zaklamp-strobe staat uit (geen opt-in, web, of geen flash). Alarm blijft wel actief.</Notice>
+          <Notice kind="info">{i18n.t('ui.dangerTorchOff')}</Notice>
         )}
         <View style={{ alignItems: 'center', paddingVertical: 12 }}>
           <Text style={{ color: t.red, fontSize: 48, fontWeight: '900' }}>🚨</Text>
-          <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700', marginTop: 8 }}>Alarm actief</Text>
+          <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700', marginTop: 8 }}>{i18n.t('ui.dangerActive')}</Text>
         </View>
         {!showPin ? (
           <>
-            <Button title="Stop met veiligheidscode" onPress={() => setShowPin(true)} />
-            {sharePath ? <Button title="Deel tracking-link (jij bevestigt Send)" variant="secondary" onPress={shareTrack} /> : null}
+            <Button title={i18n.t('ui.dangerStop')} onPress={() => setShowPin(true)} />
+            {sharePath ? <Button title={i18n.t('ui.dangerShare')} variant="secondary" onPress={shareTrack} /> : null}
             {sharePath && trackMessage ? <ContactComposer message={trackMessage} /> : null}
             <EmergencyButton />
           </>
         ) : (
           <PinPad
-            title="Voer je veiligheidscode in"
-            hint="Alleen de juiste code (server) stopt het alarm. Hoofdletters tellen mee. Bij een foute code zie je een gewone foutmelding."
+            title={i18n.t('ui.dangerPin')}
+            hint={i18n.t('ui.dangerPinHint')}
             error={err}
             busy={busy}
             onSubmit={unlock}

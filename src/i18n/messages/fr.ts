@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { uiByLang } from './ui';
 
 export const fr: Catalog = {
   common: {
@@ -242,7 +243,7 @@ export const fr: Catalog = {
   },
   age: {
     title: 'Âge',
-    body: 'SafeWalk est prévu à partir de 13 ans. Indique ton année et ton mois de naissance. Nous ne demandons pas la date complète ni une pièce d’identité.',
+    body: 'SafeWalk est prévu à partir de 13 ans. Indique seulement ton année de naissance. Nous ne demandons pas le mois, la date complète ni une pièce d’identité.',
     info: 'C’est ta propre déclaration, pas un contrôle d’identité. De 13 à 15 ans inclus, les enregistrements, achats, gestion des contacts et l’assistant IA restent fermés. La position et le SOS ne passent que par le mode enfant, après qu’un parent ou tuteur a donné son accord dans son propre compte de 16 ans ou plus et que vous êtes liés. Une case ou un e-mail de ta part ne compte pas comme un parent.',
     under13: 'Avant 13 ans, tu ne peux pas utiliser SafeWalk. Tu peux supprimer le compte dans Réglages.',
     minor: 'Tu as de 13 à 15 ans. Sans lien parent, la position, le SOS, les contacts, les enregistrements, les achats et l’assistant restent fermés.',
@@ -253,7 +254,7 @@ export const fr: Catalog = {
     year: 'Année de naissance',
     month: 'Mois de naissance (1-12)',
     save: 'Enregistrer l’âge',
-    later: 'À partir de 16 ans, comptés en année et mois, les autres fonctions s’ouvrent. Tu ne pourras plus ensuite indiquer une date de naissance plus ancienne.',
+    later: 'À partir de 16 ans les autres fonctions s’ouvrent. Sans mois, ton anniversaire de cette année ne compte pas encore. Tu ne pourras plus ensuite indiquer une année de naissance plus ancienne.',
   },
   connection: {
     onlineTitle: 'Connecté',
@@ -399,7 +400,7 @@ export const fr: Catalog = {
     pinFailed: 'Impossible de vérifier le code : {{detail}}',
     AGE_UNDER_13: 'SafeWalk ne peut pas être utilisé avant 13 ans.',
     AGE_PARENT_REQUIRED: 'De 13 à 15 ans inclus, ces fonctions restent fermées jusqu’à ce qu’un parent ou tuteur te lie en mode enfant. Une case ou un code de ta part ne compte pas comme un parent.',
-    AGE_REQUIRED: 'Indique d’abord ton année et ton mois de naissance. Sans âge, le partage, les enregistrements, les contacts, les achats et l’assistant restent fermés.',
+    AGE_REQUIRED: 'Indique d’abord ton année de naissance. Sans âge, le partage, les enregistrements, les contacts, les achats et l’assistant restent fermés.',
     PREMIUM_REQUIRED: 'Cette fonction fait partie de Premium.',
     CONTACT_LIMIT: 'Compte gratuit : 2 contacts de confiance au maximum.',
   },
@@ -419,4 +420,5 @@ export const fr: Catalog = {
     t8: 'Contact : support@vonkbyte.nl. Tu peux toujours supprimer ton compte dans l’app.',
   },
   flow: flowByLang.fr,
+  ui: uiByLang.fr,
 };

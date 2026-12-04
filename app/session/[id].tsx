@@ -1,3 +1,4 @@
+import { i18n } from '../../src/i18n';
 import { useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -68,7 +69,7 @@ export default function MySession() {
   useEffect(() => { if (ended) stopSharing(); }, [ended]);
   if (data === null) return (
     <Screen>
-      <Notice kind="info">Deze reis bestaat niet meer of je hebt er geen toegang toe.</Notice>
+      <Notice kind="info">{i18n.t('ui.tripGone')}</Notice>
       <Button title={t('flow.sosx.backDash')} variant="secondary" onPress={() => router.replace('/dashboard')} />
     </Screen>
   );
@@ -103,10 +104,10 @@ export default function MySession() {
       setLinkText(text);
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(text).catch(() => undefined);
-        setLinkMsg('Link gekopieerd. Plak hem in sms of WhatsApp; jij tikt zelf op versturen.');
+        setLinkMsg(i18n.t('ui.linkCopied'));
       } else {
         await Share.share({ message: text });
-        setLinkMsg('Deelvenster geopend. Er is pas iets verstuurd als jij in die app op Versturen tikt.');
+        setLinkMsg(i18n.t('ui.shareOpened'));
       }
     } catch (e) { setErr(errorNl(e)); }
     finally { setLinkBusy(false); }
@@ -172,8 +173,8 @@ export default function MySession() {
       )}
       {gateFor && (
         <Card>
-          <P>{t('flow.session.safe')}</P>
-          <Field label={t('flow.session.safe')} value={gateCode} onChangeText={setGateCode} secureTextEntry autoComplete="off" maxLength={8} />
+          <P>{t('ui.localGate')}</P>
+          <Field label={t('ui.localField')} value={gateCode} onChangeText={setGateCode} secureTextEntry autoComplete="off" maxLength={8} />
           <Button title={t('common.save')} onPress={() => { void submitGate(); }} />
           <Button title={t('flow.session.undo')} variant="secondary" onPress={() => { void recoverWithDeviceAuth().then((ok) => { if (ok) { const p = gateFor; setGateFor(null); if (p === 'safe') void finishSafe(); else void stop(); } }); }} />
           <Button title={t('common.cancel')} variant="secondary" onPress={() => setGateFor(null)} />
@@ -181,15 +182,15 @@ export default function MySession() {
       )}
       {isShare && !ended && (
         <P muted>{s.shareUntilStop ? t('flow.share.activeUntilStop') : t('flow.share.activeUntil')}{' '}
-          {new Date(s.expectedArrival).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}
+          {new Date(s.expectedArrival).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}
         </P>
       )}
       {!!rideShareLine({ plate: s.ridePlate, driverName: s.rideDriverName, vehicle: s.rideVehicle }) && <Notice kind="info">🚗 {rideShareLine({ plate: s.ridePlate, driverName: s.rideDriverName, vehicle: s.rideVehicle })}</Notice>}
-      {s.privacyMode && !ended && <Notice kind="info">🔒 Privacy-check-in staat aan. {PRIVACY_HINT}</Notice>}
+      {s.privacyMode && !ended && <Notice kind="info">{t('ui.privacyOn')} {t('ui.privacyHint')}</Notice>}
       {ended && <Notice kind="info">{isShare ? t('flow.session.shareEnded') : t('flow.session.tripEnded')}</Notice>}
       <OfflineSmsPrompt />
       {share && (
-        <Notice kind={share.kind}>{share.text}{share.lastAt ? ` Laatste punt: ${timeAgo(share.lastAt, now)}.` : ''}</Notice>
+        <Notice kind={share.kind}>{share.text}{share.lastAt ? ` ${t('ui.lastPoint', { time: timeAgo(share.lastAt, now) })}` : ''}</Notice>
       )}
       {share && !share.live && (
         <Button title={t('flow.session.resume')} variant="success" loading={resuming} onPress={resume} />
@@ -199,12 +200,12 @@ export default function MySession() {
           <P>{t('flow.session.smsTitle')}</P>
           <P muted>{t('flow.session.smsBody')}</P>
           <ContactComposer message={reserveSmsMessage({
-            lat: last?.lat, lng: last?.lng, context: isShare ? 'share' : 'trip', what: s.kind === 'timer' || isShare ? s.destinationLabel : `reis naar ${s.destinationLabel}`,
+            lat: last?.lat, lng: last?.lng, context: isShare ? 'share' : 'trip', what: s.kind === 'timer' || isShare ? s.destinationLabel : t('ui.tripTo', { place: s.destinationLabel }),
             ride: { plate: s.ridePlate, driverName: s.rideDriverName, vehicle: s.rideVehicle },
           })} />
         </Card>
       )}
-      {data.isOwner && !ended && <Notice kind="info">{BATTERY_HINT_NL}</Notice>}
+      {data.isOwner && !ended && <Notice kind="info">{t(Platform.OS === 'ios' ? 'ui.batteryIos' : 'ui.batteryAndroid')}</Notice>}
       {data.isOwner && !ended && isShare && renewDue && (
         <Card>
           <P>{t('flow.share.renewTitle')}</P>
@@ -256,17 +257,17 @@ export default function MySession() {
           <P muted style={{ fontSize: 14 }}>{s.privacyMode ? t('flow.session.linkPrivate') : t('flow.session.linkLive')}</P>
           <P muted>{t('flow.session.linkHow')}</P>
           <Choice label={t('flow.share.linkDuration')} value={duration} onChange={setDuration} options={LINK_DURATIONS.map((d) => ({ value: d, label: linkLabel(d) }))} />
-          <Toggle value={withCode} onChange={setWithCode} title={t('flow.share.codeToggle')} hint={CODE_HINT} />
-          <Notice kind="warn">{LINK_KEY_WARNING}</Notice>
+          <Toggle value={withCode} onChange={setWithCode} title={t('flow.share.codeToggle')} hint={t('ui.codeHint')} />
+          <Notice kind="warn">{t('ui.linkKey')}</Notice>
           <Button title={t('flow.session.shareLink')} onPress={shareTripLink} loading={linkBusy} />
-          <P muted style={{ fontSize: 14 }}>{VIEWER_ALERTS_HINT}</P>
+          <P muted style={{ fontSize: 14 }}>{t('ui.viewerAlerts')}</P>
           {linkMsg && <Notice kind="ok">{linkMsg}</Notice>}
           {linkText && <ContactComposer message={linkText} />}
           {tripLinks.length > 0 && <P>{t('flow.session.activeLinks', { count: tripLinks.length })}</P>}
           {tripLinks.map((l) => (
             <View key={l.id} style={{ gap: 6, paddingVertical: 6 }}>
               <P muted style={{ fontSize: 14 }}>
-                🔗 {t('flow.session.until', { time: new Date(l.expiresAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) })}{l.duration ? ` (${linkLabel(l.duration)})` : ''}
+                🔗 {t('flow.session.until', { time: new Date(l.expiresAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) })}{l.duration ? ` (${linkLabel(l.duration)})` : ''}
                 {l.hasCode ? (codes[l.id] ? ` · code ${codes[l.id].slice(0, 3)} ${codes[l.id].slice(3)}` : ` · ${t('flow.session.withCode')}`) : ''}
                 {l.codeLocked ? ` · ${t('flow.session.locked')}` : ''}
                 {l.emailSubscribers ? ` · ${l.emailSubscribers === 1 ? t('flow.session.watchers', { count: l.emailSubscribers }) : t('flow.session.watchersPlural', { count: l.emailSubscribers })}` : ''}

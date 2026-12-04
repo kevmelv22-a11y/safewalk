@@ -1,3 +1,4 @@
+import { i18n } from '../src/i18n';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
@@ -33,12 +34,12 @@ export default function Report() {
       <Notice kind="warn">{showsDutchHelplines(region)
         ? `Voel je je bedreigd of in gevaar? Bel ${emergencyDigits}. Voor aangifte: politie 0900-8844.`
         : t('common.disclaimer', { number: emergencyDigits })}</Notice>
-      <P>Reden</P>
+      <P>{i18n.t('ui.reportReason')}</P>
       <View style={{ gap: 8 }}>{REASONS.map(([k, l]) => <Button key={k} title={l} variant={reason === k ? 'primary' : 'secondary'} onPress={() => setReason(k)} />)}</View>
-      <Field label="Toelichting (optioneel, max. 2000 tekens)" value={details} onChangeText={(t) => setDetails(t.slice(0, 2000))} multiline />
-      <Button title={alsoBlock ? '✓ Ook blokkeren' : 'Niet blokkeren'} variant={alsoBlock ? 'success' : 'secondary'} onPress={() => setAlsoBlock(!alsoBlock)} />
-      {msg ? <><Notice kind={msg.k}>{msg.t}</Notice><Button title="Terug" variant="secondary" onPress={() => router.back()} /></>
-        : <Button title="Melding versturen" variant="danger" onPress={submit} loading={busy} />}
+      <Field label={i18n.t('ui.reportNote')} value={details} onChangeText={(t) => setDetails(t.slice(0, 2000))} multiline />
+      <Button title={alsoBlock ? '✓ Ook blokkeren' : i18n.t('ui.reportNoBlock')} variant={alsoBlock ? 'success' : 'secondary'} onPress={() => setAlsoBlock(!alsoBlock)} />
+      {msg ? <><Notice kind={msg.k}>{msg.t}</Notice><Button title={i18n.t('common.back')} variant="secondary" onPress={() => router.back()} /></>
+        : <Button title={i18n.t('ui.reportSend')} variant="danger" onPress={submit} loading={busy} />}
     </Screen>
   );
 }

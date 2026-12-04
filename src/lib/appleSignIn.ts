@@ -30,6 +30,6 @@ export function isAppleCancel(e: unknown): boolean {
 export function appleErrorMessage(e: unknown): string | null {
   if (isAppleCancel(e)) return null;
   const lang = i18n.resolvedLanguage || i18n.language;
-  if (!lang || lang === 'nl') return 'Inloggen met Apple is mislukt. Probeer het opnieuw of log in met e-mail.';
+  if (!lang || lang === 'nl') return i18n.t('ui.appleFail');
   return String(i18n.t('flow.auth.appleFail'));
 }

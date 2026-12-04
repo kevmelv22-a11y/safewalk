@@ -1,3 +1,4 @@
+import { i18n } from '../src/i18n';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -156,7 +157,7 @@ export default function Dashboard() {
 
       {safeOpen && (
         <Card>
-          <PinPad title="Bevestig: ik ben veilig" hint="Voer je veiligheidscode in. Hoofdletters tellen mee." error={err} busy={busy === 'safe'}
+          <PinPad title={i18n.t('ui.safeConfirm')} hint={i18n.t('ui.safeHint')} error={err} busy={busy === 'safe'}
             onSubmit={submitSafe} onCancel={() => { setSafeOpen(false); setErr(null); }} />
         </Card>
       )}

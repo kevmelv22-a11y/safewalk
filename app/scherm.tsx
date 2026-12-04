@@ -19,14 +19,15 @@ export default function Scherm() {
     const region = typeof params.region === 'string' ? params.region : 'NL';
     return <HelplinesBody region={region} />;
   }
-  if (view === 'dashboard') {
+  if (view === 'dashboard' || view === 'trip') {
     const noop = () => undefined;
+    const active = view === 'trip';
     return (
-      <View testID="dashboard-preview" style={{ flex: 1 }}>
+      <View testID={active ? 'trip-preview' : 'dashboard-preview'} style={{ flex: 1 }}>
         <DashboardShell>
           <DashboardHeader />
-          <StatusPanel sharing={false} contactCount={2} />
-          <ActionButtons onUnsafe={noop} onComeQuick={noop} onSafe={noop} />
+          <StatusPanel sharing={active} contactCount={2} />
+          {active && <ActionButtons onUnsafe={noop} onComeQuick={noop} onSafe={noop} />}
           <NavGrid
             onLiveNow={noop} onCall112={noop} onContacts={noop} onHistory={noop}
             onPremium={noop} onSettings={noop} onFakeCall={noop} onCheckIn={noop}

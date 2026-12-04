@@ -1,3 +1,4 @@
+import { i18n } from '../../src/i18n';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
@@ -17,7 +18,7 @@ function PreviewStatus() {
   const sample = previewStatus(staat);
   return (
     <HomeCheckInStatusView
-      label="Thuis" status={sample.status} dueAt={sample.dueAt} graceMinutes={2} extensions={0}
+      label={i18n.t('ui.homeDest')} status={sample.status} dueAt={sample.dueAt} graceMinutes={2} extensions={0}
       now={sample.now} locationKnown={sample.locationKnown} locationAt={sample.locationAt}
       viewerNames={['Sam (voorbeeld)']} onHome={() => undefined} onExtend={() => undefined} onCancel={() => undefined}
     />

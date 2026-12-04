@@ -18,32 +18,32 @@ export function LocalSafetyCodeCard() {
 
   const save = async () => {
     setErr(null); setMsg(null);
-    if (!safetyCodeShapeOk(code)) { setErr(t('flow.session.safeSub')); return; }
+    if (!safetyCodeShapeOk(code)) { setErr(t('ui.localBad')); return; }
     if (on) {
       const ok = await verifyLocalSafetyCode(code);
-      if (!ok) { setErr(t('flow.session.undoTitle')); return; }
+      if (!ok) { setErr(t('ui.localWrong')); return; }
     }
     await setLocalSafetyCode(code);
-    setOn(true); setCode(''); setMsg(t('common.save'));
+    setOn(true); setCode(''); setMsg(t('ui.localSaved'));
   };
 
   const turnOff = async () => {
     setErr(null); setMsg(null);
     const known = code ? await verifyLocalSafetyCode(code) : false;
     const device = known ? false : await recoverWithDeviceAuth();
-    if (!known && !device) { setErr(t('flow.session.undoTitle')); return; }
+    if (!known && !device) { setErr(t('ui.localWrong')); return; }
     await disableLocalSafetyCode();
-    setOn(false); setCode(''); setMsg(t('common.save'));
+    setOn(false); setCode(''); setMsg(t('ui.localOff'));
   };
 
   return (
     <Card>
-      <P>{t('flow.session.safe')}</P>
-      <P muted>{t('flow.auth.yearHint')}</P>
-      <Toggle value={on} onChange={(v) => { if (!v) void turnOff(); else setOn(true); }} title={t('flow.session.safe')} />
-      <Field label={t('flow.session.safe')} value={code} onChangeText={setCode} secureTextEntry autoComplete="off" maxLength={8} />
+      <P>{t('ui.localTitle')}</P>
+      <P muted>{t('ui.localBody')}</P>
+      <Toggle value={on} onChange={(v) => { if (!v) void turnOff(); else setOn(true); }} title={t('ui.localToggle')} />
+      <Field label={t('ui.localField')} value={code} onChangeText={setCode} secureTextEntry autoComplete="off" maxLength={8} />
       <Button title={t('common.save')} onPress={() => { void save(); }} />
-      {on && <Button title={t('common.cancel')} variant="secondary" onPress={() => { void turnOff(); }} />}
+      {on && <Button title={t('ui.localDisable')} variant="secondary" onPress={() => { void turnOff(); }} />}
       {msg && <Notice kind="ok">{msg}</Notice>}
       {err && <Notice kind="danger">{err}</Notice>}
     </Card>

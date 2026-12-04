@@ -1,0 +1,20 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "SafeWalk gebruikt je locatie om je reis te delen met contacten die jij kiest, om een bestemming op de kaart te tonen en om je laatst bekende locatie mee te sturen bij SOS.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Tijdens een reis die jij zelf start, deelt SafeWalk je locatie ook als de app op de achtergrond staat of je scherm uit is, zodat je gekozen contacten kunnen meekijken. Delen stopt zodra je de reis beëindigt.",
+    "NSLocationAlwaysUsageDescription": "Tijdens een reis die jij zelf start, deelt SafeWalk je locatie ook op de achtergrond. Delen stopt zodra je de reis beëindigt.",
+    "NSContactsUsageDescription": "SafeWalk gebruikt je contacten alleen zodat jij één persoon kunt kiezen. We lezen alleen de naam en het telefoonnummer van die persoon, nooit je hele adresboek.",
+    "NSCameraUsageDescription": "SafeWalk gebruikt de camera alleen voor de zaklamp (torch) tijdens een gevaar-alarm dat jij start.",
+    "NSMicrophoneUsageDescription": "SafeWalk neemt geluid op als jij \"Ik voel me niet veilig\" activeert. Alleen als jij dat apart aanzet, loopt de opname door op de achtergrond of bij vergrendeld scherm (met zichtbare melding). Opname stopt wanneer jij hem beëindigt.",
+    "NSFaceIDUsageDescription": "SafeWalk gebruikt Face ID alleen om een vergeten veiligheidscode te herstellen. De toegangscode van je telefoon wordt niet gelezen of opgeslagen."
+  },
+  "android": {
+    "safewalk_location_when_in_use": "SafeWalk gebruikt je locatie om je reis te delen met contacten die jij kiest, om een bestemming op de kaart te tonen en om je laatst bekende locatie mee te sturen bij SOS.",
+    "safewalk_location_always_when_in_use": "Tijdens een reis die jij zelf start, deelt SafeWalk je locatie ook als de app op de achtergrond staat of je scherm uit is, zodat je gekozen contacten kunnen meekijken. Delen stopt zodra je de reis beëindigt.",
+    "safewalk_location_always": "Tijdens een reis die jij zelf start, deelt SafeWalk je locatie ook op de achtergrond. Delen stopt zodra je de reis beëindigt.",
+    "safewalk_contacts": "SafeWalk gebruikt je contacten alleen zodat jij één persoon kunt kiezen. We lezen alleen de naam en het telefoonnummer van die persoon, nooit je hele adresboek.",
+    "safewalk_camera": "SafeWalk gebruikt de camera alleen voor de zaklamp (torch) tijdens een gevaar-alarm dat jij start.",
+    "safewalk_microphone": "SafeWalk neemt geluid op als jij \"Ik voel me niet veilig\" activeert. Alleen als jij dat apart aanzet, loopt de opname door op de achtergrond of bij vergrendeld scherm (met zichtbare melding). Opname stopt wanneer jij hem beëindigt.",
+    "safewalk_face_id": "SafeWalk gebruikt Face ID alleen om een vergeten veiligheidscode te herstellen. De toegangscode van je telefoon wordt niet gelezen of opgeslagen."
+  }
+}

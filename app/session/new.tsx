@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../../src/i18n';
 import { useState, useEffect } from 'react';
 import { useNow } from '../../src/lib/useLiveLocations';
 import { router } from 'expo-router';
@@ -18,10 +20,10 @@ import { sharingMode, startSharing, untilFor } from '../../src/lib/location';
 import { localNotify, scheduleCheckInReminder } from '../../src/lib/notifications';
 import { acceptDisclosure, disclosureAccepted } from '../../src/lib/liveDisclosure';
 import { tripLinkMessage } from '../../src/lib/composer';
-import { CODE_HINT, LINK_KEY_WARNING, LINK_ONLY_HINT, PRIVACY_HINT, TIMER_LABELS, TIMER_MINUTES, VIEWER_ALERTS_HINT } from '../../src/content/liveSharing';
-import { parseRideShare, RIDE_SHARE_HINT_NL, RIDE_SHARE_ISSUE_NL } from '../../src/lib/rideShare';
-import { BATTERY_HINT_NL, openBatteryOptimizationSettings } from '../../src/lib/batteryOptimization';
-import { LINK_DURATIONS, LINK_DURATION_LABEL, type LinkDuration } from '../../convex/liveShare';
+import { TIMER_MINUTES } from '../../src/content/liveSharing';
+import { parseRideShare } from '../../src/lib/rideShare';
+import { openBatteryOptimizationSettings } from '../../src/lib/batteryOptimization';
+import { LINK_DURATIONS, type LinkDuration } from '../../convex/liveShare';
 
 type Kind = 'trip' | 'timer';
 
@@ -29,13 +31,14 @@ type Kind = 'trip' | 'timer';
 const arrivalIn = (mins: number) => new Date(Date.now() + mins * 60_000);
 
 export default function NewSession() {
+  useTranslation();
   const begin = useMutation(api.sessions.begin);
   const contacts = useContacts()?.mine ?? [];
   const profile = useProfile();
   const putCode = useLinkCodes((s) => s.put);
   const [kind, setKind] = useState<Kind>('trip');
-  const [dest, setDest] = useState('Thuis'); const [minutes, setMinutes] = useState(20);
-  const [timerLabel, setTimerLabel] = useState('Date'); const [timerMinutes, setTimerMinutes] = useState(60);
+  const [dest, setDest] = useState(i18n.t('ui.homeDest')); const [minutes, setMinutes] = useState(20);
+  const [timerLabel, setTimerLabel] = useState(() => i18n.t('ui.timerDate')); const [timerMinutes, setTimerMinutes] = useState(60);
   const [sel, setSel] = useState<Id<'users'>[]>([]); const [phoneSel, setPhoneSel] = useState<string[]>([]);
   const phoneBook = useQuery(api.deviceContacts.list) ?? [];
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
@@ -62,10 +65,11 @@ export default function NewSession() {
   const toggle = (id: Id<'users'>) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const mins = kind === 'timer' ? timerMinutes : minutes;
   const label = kind === 'timer' ? timerLabel : dest;
+  const timerChoices = (['timerDate', 'timerWalk', 'timerRun', 'timerTaxi', 'timerMeet', 'timerOut'] as const).map((k) => ({ value: i18n.t(`ui.${k}`), label: i18n.t(`ui.${k}`) }));
 
   const ask = async () => {
     setErr(null);
-    if (profile && profile.ageStatus !== 'adult') return setErr('Delen kan pas vanaf 16 jaar. Onder 16 blijft dit dicht.');
+    if (profile && profile.ageStatus !== 'adult') return setErr(i18n.t('ui.ageShort'));
     const v = validateStartInput({ destination: label, arrival: arrivalIn(mins), viewerIds: sel, withLink }); if (v) return setErr(v);
     if (await disclosureAccepted()) return start();
     setDisclose(true);
@@ -77,7 +81,7 @@ export default function NewSession() {
     let id: Id<'sessions'>; let link: Awaited<ReturnType<typeof begin>>['link'] = null;
     try {
       const ride = kind === 'trip' ? parseRideShare({ plate, driverName, vehicle }) : { ok: true as const };
-      if (!ride.ok) { setBusy(false); return setErr(RIDE_SHARE_ISSUE_NL[ride.issue]); }
+      if (!ride.ok) { setBusy(false); return setErr(i18n.t(ride.issue === 'plate' ? 'ui.rideIssuePlate' : ride.issue === 'driverName' ? 'ui.rideIssueDriver' : 'ui.rideIssueVehicle')); }
       const r = await begin({
         kind, destination: label.trim(), viewerIds: sel, expectedArrival: arrival.getTime(), privacyMode,
         ...(kind === 'trip' && destination ? { destLat: destination.lat, destLng: destination.lng } : {}),
@@ -91,11 +95,11 @@ export default function NewSession() {
     try { await startSharing(id, { until: untilFor(arrival.getTime() + 2 * 3600_000) }); }
     catch { shared = false; } // reisscherm toont dan "niet gedeeld" + knop om te hervatten
     await scheduleCheckInReminder(arrival).catch(() => {});
-    await localNotify(kind === 'timer' ? 'Timer gestart' : 'Reis gestart', !shared
-      ? 'Let op: je locatie wordt nog niet gedeeld (geen toestemming). De check-in loopt wel.'
+    await localNotify(kind === 'timer' ? i18n.t('ui.notifyTimer') : i18n.t('ui.notifyTrip'), !shared
+      ? i18n.t('ui.notifyNoPerm')
       : sharingMode() === 'background'
-        ? 'Je locatie wordt gedeeld, ook met scherm uit, tot je aankomst bevestigt of stopt.'
-        : 'Je locatie wordt gedeeld zolang SafeWalk open is, tot je aankomst bevestigt of stopt.').catch(() => {});
+        ? i18n.t('ui.notifyBg')
+        : i18n.t('ui.notifyFg')).catch(() => {});
     if (link) {
       const site = process.env.EXPO_PUBLIC_CONVEX_SITE_URL?.replace(/\/$/, '') ?? '';
       const text = tripLinkMessage(`${site}${link.path}`);
@@ -110,69 +114,69 @@ export default function NewSession() {
 
   return (
     <Screen>
-      <H1>{kind === 'timer' ? 'Timer starten' : 'Reis starten'}</H1>
-      <Choice label="Soort" value={kind} onChange={setKind} options={[{ value: 'trip', label: '📍 Reis met bestemming' }, { value: 'timer', label: '⏱️ Timer zonder bestemming' }]} />
+      <H1>{kind === 'timer' ? i18n.t('ui.tripTimer') : i18n.t('ui.tripStart')}</H1>
+      <Choice label={i18n.t('ui.tripKind')} value={kind} onChange={setKind} options={[{ value: 'trip', label: i18n.t('ui.tripOpt') }, { value: 'timer', label: i18n.t('ui.timerOpt') }]} />
       {kind === 'trip' ? (<>
-        <Field label="Bestemming" value={dest} onChangeText={setDest} />
-        <Button title={destination ? `📍 ${destination.label} (wijzigen)` : '📍 Kies bestemming op kaart (optioneel)'} variant="secondary" onPress={() => router.push('/session/destination')} />
-        {eta !== null && <P muted>Geschat: {etaLabel(eta)}. Kies zelf een ruime aankomsttijd.</P>}
-        <P>Ik verwacht er te zijn over</P>
-        <Choice label="Verwachte reistijd" value={minutes} onChange={setMinutes} options={[10, 20, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` }))} />
+        <Field label={i18n.t('ui.dest')} value={dest} onChangeText={setDest} />
+        <Button title={destination ? i18n.t('ui.changeDest', { label: destination.label }) : i18n.t('ui.pickDest')} variant="secondary" onPress={() => router.push('/session/destination')} />
+        {eta !== null && <P muted>{i18n.t('ui.eta', { eta: etaLabel(eta) })}</P>}
+        <P>{i18n.t('ui.expectIn')}</P>
+        <Choice label={i18n.t('ui.travelTime')} value={minutes} onChange={setMinutes} options={[10, 20, 30, 45, 60, 90].map((m) => ({ value: m, label: i18n.t('ui.minutes', { n: m }) }))} />
       </>) : (<>
-        <P muted>Voor als je geen bestemming hebt, zoals een date of een rondje lopen. Als de timer afloopt, vraagt SafeWalk of alles goed is; bevestig je niet, dan worden je kijkers gewaarschuwd.</P>
-        <Choice label="Waarvoor" value={TIMER_LABELS.includes(timerLabel) ? timerLabel : ''} onChange={setTimerLabel} options={TIMER_LABELS.map((l) => ({ value: l, label: l }))} />
-        <Field label="Omschrijving" value={timerLabel} onChangeText={setTimerLabel} maxLength={60} />
-        <P>Hoe lang?</P>
-        <Choice label="Duur van de timer" value={timerMinutes} onChange={setTimerMinutes} options={TIMER_MINUTES.map((m) => ({ value: m, label: m < 60 ? `${m} min` : `${m / 60} u`.replace('.5', ',5') }))} />
+        <P muted>{i18n.t('ui.timerBody')}</P>
+        <Choice label={i18n.t('ui.purpose')} value={timerChoices.some((c) => c.value === timerLabel) ? timerLabel : ''} onChange={setTimerLabel} options={timerChoices} />
+        <Field label={i18n.t('ui.desc')} value={timerLabel} onChangeText={setTimerLabel} maxLength={60} />
+        <P>{i18n.t('ui.howLong')}</P>
+        <Choice label={i18n.t('ui.timerDur')} value={timerMinutes} onChange={setTimerMinutes} options={TIMER_MINUTES.map((m) => ({ value: m, label: m < 60 ? i18n.t('ui.minutes', { n: m }) : i18n.t('ui.uur', { n: String(m / 60).replace('.5', ',') }) }))} />
       </>)}
-      <P muted>{kind === 'timer' ? 'Timer loopt af' : 'Verwachte aankomst'}: {new Date(now + mins * 60_000).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</P>
+      <P muted>{kind === 'timer' ? i18n.t('ui.timerEnds') : i18n.t('ui.arrivalAt')}: {new Date(now + mins * 60_000).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}</P>
       {kind === 'trip' && (
         <Card>
-          <P>Taxi of rit delen (optioneel)</P>
-          <P muted>{RIDE_SHARE_HINT_NL}</P>
-          <Field label="Kenteken" value={plate} onChangeText={setPlate} autoCapitalize="characters" maxLength={16} placeholder="bijv. XX-123-X" />
-          <Field label="Naam chauffeur" value={driverName} onChangeText={setDriverName} maxLength={80} />
-          <Field label="Voertuig (kleur, merk of type)" value={vehicle} onChangeText={setVehicle} maxLength={80} />
+          <P>{i18n.t('ui.rideTitle')}</P>
+          <P muted>{i18n.t('ui.rideHint')}</P>
+          <Field label={i18n.t('ui.plate')} value={plate} onChangeText={setPlate} autoCapitalize="characters" maxLength={16} placeholder={i18n.t('ui.platePh')} />
+          <Field label={i18n.t('ui.driver')} value={driverName} onChangeText={setDriverName} maxLength={80} />
+          <Field label={i18n.t('ui.vehicle')} value={vehicle} onChangeText={setVehicle} maxLength={80} />
         </Card>
       )}
 
       <Card>
-        <P>Wie mag meekijken in de app?</P>
-        {contacts.length === 0 && <P muted>Je hebt nog geen vertrouwde contacten met de app. {LINK_ONLY_HINT}</P>}
+        <P>{i18n.t('flow.share.who')}</P>
+        {contacts.length === 0 && <P muted>{i18n.t('flow.share.noContacts')} {i18n.t('ui.linkOnly')}</P>}
         {contacts.map((c) => <Button key={c.userId} title={`${sel.includes(c.userId) ? '✓ ' : ''}${c.name}`} variant={sel.includes(c.userId) ? 'success' : 'secondary'} onPress={() => toggle(c.userId)} />)}
-        {contacts.length > 0 && <P muted>Alleen deze personen zien het in de app, en alleen tot de reis eindigt.</P>}
+        {contacts.length > 0 && <P muted>{i18n.t('ui.onlyThese')}</P>}
       </Card>
       <Card>
-        <P>SafeWalk-vertrouwde contacten</P>
-        <P muted>Kies wie voor deze reis een bericht mag krijgen. Je verstuurt dat zelf. Het hele adresboek wordt niet gelezen.</P>
-        {phoneBook.length === 0 && <P muted>Nog geen opgeslagen nummers. Voeg ze toe bij Contacten, of typ ze daar zelf in.</P>}
+        <P>{i18n.t('ui.phonesTitle')}</P>
+        <P muted>{i18n.t('ui.phonesBody')}</P>
+        {phoneBook.length === 0 && <P muted>{i18n.t('ui.phonesEmpty')}</P>}
         {phoneBook.map((c) => (
           <Button key={c._id} title={`${phoneSel.includes(c._id) ? '✓ ' : ''}${c.displayName}`} variant={phoneSel.includes(c._id) ? 'success' : 'secondary'}
             onPress={() => setPhoneSel((ids) => ids.includes(c._id) ? ids.filter((x) => x !== c._id) : [...ids, c._id])} />
         ))}
-        <Button title="Contacten beheren" variant="secondary" onPress={() => router.push('/device-contacts')} />
+        <Button title={i18n.t('ui.manageContacts')} variant="secondary" onPress={() => router.push('/device-contacts')} />
       </Card>
 
       <Card>
-        <Toggle value={withLink} onChange={(v) => { setLinkTouched(true); setWithLink(v); }} title="Meekijklink voor iemand zonder app" hint="Na het starten opent het deelvenster (WhatsApp, sms…). Jij tikt zelf op versturen." />
+        <Toggle value={withLink} onChange={(v) => { setLinkTouched(true); setWithLink(v); }} title={i18n.t('flow.share.linkToggle')} hint={i18n.t('ui.linkHintLong')} />
         {withLink && (<>
-          <P muted>Hoe lang werkt de link?</P>
-          <Choice label="Duur van de link" value={duration} onChange={setDuration} options={LINK_DURATIONS.map((d) => ({ value: d, label: LINK_DURATION_LABEL[d] }))} />
-          <Toggle value={withCode} onChange={setWithCode} title="Toegangscode toevoegen" hint={CODE_HINT} />
-          <Notice kind="warn">{LINK_KEY_WARNING}</Notice>
-          <P muted style={{ fontSize: 14 }}>{VIEWER_ALERTS_HINT}</P>
+          <P muted>{i18n.t('ui.shareHow')}</P>
+          <Choice label={i18n.t('flow.share.linkDuration')} value={duration} onChange={setDuration} options={LINK_DURATIONS.map((d) => ({ value: d, label: i18n.t(d === '15m' ? 'flow.share.l15' : d === '1h' ? 'flow.share.l1' : d === 'arrival' ? 'flow.share.arrival' : 'flow.share.d8') }))} />
+          <Toggle value={withCode} onChange={setWithCode} title={i18n.t('flow.share.codeToggle')} hint={i18n.t('ui.codeHint')} />
+          <Notice kind="warn">{i18n.t('ui.linkKey')}</Notice>
+          <P muted style={{ fontSize: 14 }}>{i18n.t('ui.viewerAlerts')}</P>
         </>)}
       </Card>
 
       <Card>
-        <Toggle value={privacyMode} onChange={setPrivacyMode} title="Privacy-check-in: alleen status delen" hint={PRIVACY_HINT} />
+        <Toggle value={privacyMode} onChange={setPrivacyMode} title={i18n.t('ui.privacyToggle')} hint={i18n.t('ui.privacyHint')} />
       </Card>
 
-      <Notice kind="info">Je locatie wordt gedeeld vanaf het starten tot je aankomst bevestigt, stopt of de {kind === 'timer' ? 'timer' : 'reis'} verloopt, ook met scherm uit (Android: met een vaste melding). Veeg SafeWalk tijdens je reis niet weg.</Notice>
-      <Notice kind="info">{BATTERY_HINT_NL}</Notice>
-      {Platform.OS === 'android' && <Button title="Open accu-instellingen" variant="secondary" onPress={() => { void openBatteryOptimizationSettings(); }} />}
+      <Notice kind="info">{i18n.t(kind === 'timer' ? 'ui.locationNoticeTimer' : 'ui.locationNotice')}</Notice>
+      <Notice kind="info">{i18n.t(Platform.OS === 'ios' ? 'ui.batteryIos' : 'ui.batteryAndroid')}</Notice>
+      {Platform.OS === 'android' && <Button title={i18n.t('flow.session.battery')} variant="secondary" onPress={() => { void openBatteryOptimizationSettings(); }} />}
       {err && <Notice kind="warn">{err}</Notice>}
-      <Button title={kind === 'timer' ? 'Start timer en deel' : 'Start en deel locatie'} variant="success" onPress={ask} loading={busy} />
+      <Button title={kind === 'timer' ? i18n.t('ui.startTimer') : i18n.t('ui.startShare')} variant="success" onPress={ask} loading={busy} />
       <LiveDisclosure visible={disclose} privacyMode={privacyMode}
         onAccept={async () => { setDisclose(false); await acceptDisclosure(); await start(); }}
         onCancel={() => setDisclose(false)} />

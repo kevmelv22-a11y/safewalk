@@ -1,5 +1,6 @@
 // Publieke meekijkpagina (/track/live) voor contacten zonder app. Pure functies: geen database, makkelijk te testen.
 import { trackCopy } from './trackCopy';
+import { trackExtra } from './trackExtra';
 
 export type TripStateKind = 'underway' | 'grace' | 'missed' | 'arrived' | 'ended';
 export type PublicTrip = {
@@ -78,7 +79,7 @@ export function trackPageCsp(site: string): string {
 
 export function liveTrackHtml(o: { api: string; player: string; token: string; downloadUrl: string; leafletJsSri?: string; leafletCssSri?: string; unlock?: string; subscribe?: string; lang?: string }) {
   const j = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
-  const c = trackCopy(o.lang);
+  const c = { ...trackCopy(o.lang), ...trackExtra(o.lang) };
   const dir = o.lang === 'ar' ? 'rtl' : 'ltr';
   return `<!doctype html>
 <html lang="${c.htmlLang}" dir="${dir}"><head>
@@ -132,8 +133,8 @@ label.chk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:1
 </style></head><body>
 <div class="bar" id="bar"><b>${c.pageTitle}</b><small id="meta">${c.loading}</small></div>
 <div id="map"></div>
-<div class="attr" id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-bijdragers</a></div>
-<div id="empty"><h2 id="emptyTitle">Locatie ophalen…</h2><p id="emptyBody" class="muted">Even geduld.</p></div>
+<div class="attr" id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">${c.osm}</a></div>
+<div id="empty"><h2 id="emptyTitle">${c.fetchTitle}</h2><p id="emptyBody" class="muted">${c.fetchBody}</p></div>
 <div id="gate" hidden><div class="card">
   <h2>${c.codeTitle}</h2>
   <p class="muted">${c.codeBody}</p>
@@ -171,7 +172,7 @@ document.getElementById('dl').href=${j(o.downloadUrl)};
 const $=function(id){return document.getElementById(id);};
 const GK='sw-grant-'+TOKEN.slice(0,12);
 let grant=null; try{grant=sessionStorage.getItem(GK);}catch(e){}
-let map=null, mapReady=false, me=null, destM=null, follow=true, trip=null, skew=0, last=null, seen=null, pending=null, mapFailed=false;
+let map=null, mapReady=false, me=null, destM=null, follow=true, trip=null, skew=0, last=null, seen=null, pending=null, mapFailed=false, codeBlocked=false;
 function circlePoly(lat,lng,radiusM){
   var coords=[], steps=48, rx=radiusM/(111320*Math.cos(lat*Math.PI/180)), ry=radiusM/110540;
   for(var i=0;i<=steps;i++){ var t=2*Math.PI*i/steps; coords.push([lng+rx*Math.cos(t), lat+ry*Math.sin(t)]); }
@@ -204,10 +205,10 @@ try{
   } else mapFailed=true;
 }catch(e){ mapFailed=true; }
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function hm(t){return new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});}
+function hm(t){return new Date(t).toLocaleTimeString(C.timeLocale,{hour:'2-digit',minute:'2-digit'});}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
 const LABEL={underway:C.underway,grace:C.grace,missed:C.missed,arrived:C.arrived,ended:C.ended};
-function title(t){return t.kind==='share'?esc(t.destination||C.shareName):t.kind==='timer'?'Timer: '+esc(t.destination):esc(t.destination);}
+function title(t){return t.kind==='share'?esc(t.destination||C.shareName):t.kind==='timer'?esc(C.timerPrefix)+esc(t.destination):esc(t.destination);}
 function renderTrip(){
   const el=$('trip');
   if(!trip){el.innerHTML='';return;}
@@ -216,7 +217,7 @@ function renderTrip(){
   let h='';
   if(open&&sig.sosAt) h+='<span class="badge b-sos">SOS</span> ';
   h+='<span class="badge b-'+trip.state+'">'+LABEL[trip.state]+'</span><h2>'+title(trip)+'</h2>';
-  if(open&&sig.sosAt) h+='<div class="warn">🆘 SOS geactiveerd om '+hm(sig.sosAt)+'. Probeer direct contact op te nemen. Bij direct gevaar: bel 112.</div>';
+  if(open&&sig.sosAt) h+='<div class="warn">'+esc(C.sosBefore)+hm(sig.sosAt)+esc(C.sosAfter)+'</div>';
   if(trip.state==='underway') h+='<div class="big">'+cd(trip.expectedArrival-now)+'</div><div class="muted">'+esc(trip.kind==='share'?C.untilShare:trip.kind==='timer'?C.untilTimer:C.untilArrival)+' ('+hm(trip.expectedArrival)+')</div>';
   if(trip.state==='grace') h+='<div class="big">'+cd((trip.graceEndsAt||now)-now)+'</div><div class="muted">'+esc(C.graceHint)+'</div>';
   if(trip.state==='missed') h+='<div class="warn">'+esc(C.missedWarn)+'</div>';
@@ -227,23 +228,23 @@ function renderTrip(){
   if(open&&sig.lowBattery) h+='<div class="amber">🔋 '+esc(C.battery)+(typeof trip.batteryPct==='number'?' ('+trip.batteryPct+'%)':'')+'</div>';
   if(open&&sig.notLiveSince){
     const lastLoc = last && last.location;
-    const when = lastLoc ? new Date(lastLoc.recordedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : hm(sig.notLiveSince);
-    h+='<div class="lost">📡 Verbinding kwijt. Laatst bekende locatie: '+when+'. Zodra er weer bereik is, komen bewaarde punten binnen. Geen bereik, lege batterij of telefoon uit? Neem bij twijfel contact op.</div>';
+    const when = lastLoc ? new Date(lastLoc.recordedAt).toLocaleTimeString(C.timeLocale,{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : hm(sig.notLiveSince);
+    h+='<div class="lost">'+esc(C.lostBefore)+when+esc(C.lostAfter)+'</div>';
   } else if(open&&last&&last.location&&last.location.stale){
-    const when=new Date(last.location.recordedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const when=new Date(last.location.recordedAt).toLocaleTimeString(C.timeLocale,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
     h+='<div class="amber">'+esc(C.notLive)+': '+when+'. '+esc(C.stale)+'</div>';
   }
   const dev=[];
-  if(typeof trip.batteryPct==='number') dev.push('Batterij '+trip.batteryPct+'%');
-  if(typeof trip.lastSeenAt==='number') dev.push('laatst online '+hm(trip.lastSeenAt));
-  if(open&&trip.privacyMode&&!trip.revealed) dev.push(trip.deviceLive?'telefoon geeft status door':'telefoon geeft niets meer door');
+  if(typeof trip.batteryPct==='number') dev.push(C.batteryWord+trip.batteryPct+'%');
+  if(typeof trip.lastSeenAt==='number') dev.push(C.lastOnline+hm(trip.lastSeenAt));
+  if(open&&trip.privacyMode&&!trip.revealed) dev.push(trip.deviceLive?C.phoneStatus:C.phoneSilent);
   if(dev.length&&open) h+='<div class="muted" style="margin-top:6px">📱 '+esc(dev.join(' · '))+'</div>';
   if(trip.ride&&(trip.ride.plate||trip.ride.driverName||trip.ride.vehicle)){
     const bits=[];
-    if(trip.ride.plate) bits.push('Kenteken '+trip.ride.plate);
-    if(trip.ride.driverName) bits.push('Chauffeur '+trip.ride.driverName);
+    if(trip.ride.plate) bits.push(C.plateWord+trip.ride.plate);
+    if(trip.ride.driverName) bits.push(C.driverWord+trip.ride.driverName);
     if(trip.ride.vehicle) bits.push(trip.ride.vehicle);
-    h+='<div class="info">🚗 Rit: '+bits.join(' · ')+'</div>';
+    h+='<div class="info">'+esc(C.ridePrefix)+esc(bits.join(' · '))+'</div>';
   }
   if(open&&(trip.state==='missed'||sig.sosAt)) h+='<div class="row"><a class="btn btn-d" href="tel:112">'+esc(C.call112)+'</a></div>';
   el.innerHTML=h;
@@ -277,7 +278,7 @@ function renderNav(loc){
   el.hidden=false;
   el.innerHTML='<a class="btn btn-p" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=walking">'+esc(C.navGoogle)+'</a>'
     +'<a class="btn btn-s" target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?daddr='+ll+'&dirflg=w">'+esc(C.navApple)+'</a>'
-    +(follow?'':'<button type="button" class="btn btn-s" id="recenter">Kaart weer laten volgen</button>');
+    +(follow?'':'<button type="button" class="btn btn-s" id="recenter">'+esc(C.recenter)+'</button>');
   const rc=$('recenter'); if(rc) rc.onclick=function(){follow=true; if(last) renderMap(last); renderNav(loc);};
 }
 function showEmpty(title,body){
@@ -335,32 +336,32 @@ async function tick(){
     if(typeof j.serverNow==='number') skew=j.serverNow-Date.now();
     if(j.locked){
       $('gate').hidden=false;
-      if(j.codeLocked){ $('codeMsg').textContent='Deze link is geblokkeerd na te veel foute codes. Vraag om een nieuwe link.'; $('codeBtn').disabled=true; }
+      if(j.codeLocked){ codeBlocked=true; $('codeMsg').textContent=C.codeLockedMsg; $('codeBtn').disabled=true; }
       if(grant){ grant=null; try{sessionStorage.removeItem(GK);}catch(e){} }
-      m.textContent='Code nodig'; return;
+      m.textContent=C.codeNeeded; return;
     }
     $('gate').hidden=true;
     last=j; trip=j.trip||null; renderTrip(); diff(j);
     const hidden=trip&&trip.privacyMode&&!trip.revealed;
     const lost=!!(trip&&trip.signals&&trip.signals.notLiveSince)||!!(j.location&&j.location.stale);
-    const liveLabel=j.live?'<span class="live">LIVE</span>':(hidden&&trip.deviceLive?'<span class="live">Telefoon actief</span>':(lost?'<span class="stale">Verbinding kwijt</span>':'<span class="stale">Niet live</span>'));
+    const liveLabel=j.live?'<span class="live">LIVE</span>':(hidden&&trip.deviceLive?'<span class="live">'+esc(C.phoneActive)+'</span>':(lost?'<span class="stale">'+esc(C.lostShort)+'</span>':'<span class="stale">'+esc(C.notLiveShort)+'</span>'));
     const over=trip&&(trip.state==='arrived'||trip.state==='ended');
     const showMap=!!(j.location||(trip&&trip.destinationPoint&&!over))&&!mapFailed;
     $('map').style.visibility=showMap?'visible':'hidden'; $('attr').style.visibility=showMap?'visible':'hidden';
-    const until=' · link tot '+new Date(j.expiresAt).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+    const until=C.linkUntil+new Date(j.expiresAt).toLocaleString(C.timeLocale,{weekday:'short',hour:'2-digit',minute:'2-digit'});
     if(!j.location){
-      const why=over?' Delen is gestopt. De locatie wordt niet meer gedeeld.':(hidden?' Privacymodus: de locatie blijft verborgen tot een gemiste check-in of SOS.':' Nog geen locatie ontvangen.');
+      const why=over?C.stoppedWhy:(hidden?C.privacyWhy:C.noneWhy);
       m.innerHTML=liveLabel+' ·'+why+until;
-      if(over) showEmpty('Delen is gestopt','De locatie wordt niet meer gedeeld.');
-      else if(hidden) showEmpty('Locatie verborgen','Privacymodus: de locatie blijft verborgen tot een gemiste check-in of SOS.');
-      else showEmpty('Nog geen locatie ontvangen.','De kaart verschijnt zodra de telefoon een plek doorgeeft.');
+      if(over) showEmpty(C.stoppedTitle,C.stoppedBody);
+      else if(hidden) showEmpty(C.privacyTitle,C.privacyBody);
+      else showEmpty(C.noneTitle,C.noneBody);
     } else {
       $('empty').hidden=true;
       const l=j.location;
-      const when=new Date(l.recordedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      const when=new Date(l.recordedAt).toLocaleTimeString(C.timeLocale,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
       const coords=l.lat.toFixed(5)+', '+l.lng.toFixed(5);
-      m.innerHTML=liveLabel+(l.stale?' · <span class="stale">laatst bekend</span>':'')+' · '+when+' · '+coords+(l.accuracyM!=null?' · ±'+Math.round(l.accuracyM)+' m':'')+until;
-      if(mapFailed) showEmpty('Kaart kon niet geladen worden','De plek is '+coords+'. Gebruik de navigatieknop hieronder.');
+      m.innerHTML=liveLabel+(l.stale?' · <span class="stale">'+esc(C.lastKnown)+'</span>':'')+' · '+when+' · '+coords+(l.accuracyM!=null?' · ±'+Math.round(l.accuracyM)+' m':'')+until;
+      if(mapFailed) showEmpty(C.mapFailTitle,C.mapFailBefore+coords+C.mapFailAfter);
     }
     renderMap(j); renderNav(j.location);
     if(showMap&&map) map.resize();
@@ -368,39 +369,42 @@ async function tick(){
     const box=$('recs');
     if(j.recordings && j.recordings.length){
       box.hidden=false;
-      box.innerHTML='<strong>Opnames</strong> (E2E: fragment-sleutel nodig op aparte player; geen 3rd-party scripts)<br/>'+j.recordings.map(function(x){
-        return '<a href="'+PLAY+'?token='+encodeURIComponent(TOKEN)+'&id='+encodeURIComponent(x.id)+'" rel="noreferrer">Opname '+new Date(x.createdAt).toLocaleString('nl-NL')+' ('+Math.round(x.byteSize/1024)+' KB)</a>';
+      box.innerHTML='<strong>'+esc(C.recsTitle)+'</strong><br/>'+j.recordings.map(function(x){
+        return '<a href="'+PLAY+'?token='+encodeURIComponent(TOKEN)+'&id='+encodeURIComponent(x.id)+'" rel="noreferrer">'+esc(C.recWord)+new Date(x.createdAt).toLocaleString(C.timeLocale)+' ('+Math.round(x.byteSize/1024)+' KB)</a>';
       }).join('<br/>');
     } else { box.hidden=true; }
   }catch(e){ $('meta').textContent=C.loadFail; }
 }
 $('codeBtn').onclick=async function(){
   const code=$('code').value.replace(/\\D/g,'');
-  if(code.length!==6){ $('codeMsg').textContent='Vul de 6 cijfers in.'; return; }
-  $('codeBtn').disabled=true; $('codeMsg').textContent='Controleren…';
+  if(code.length!==6){ $('codeMsg').textContent=C.codeDigits; return; }
+  $('codeBtn').disabled=true; $('codeMsg').textContent=C.checking;
   try{
     const r=await fetch(UNLOCK,{method:'POST',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,code:code})});
     const j=await r.json();
     if(j.ok){ grant=j.grant; try{sessionStorage.setItem(GK,grant);}catch(e){} $('codeMsg').textContent=''; await tick(); }
-    else $('codeMsg').textContent={wrong:'Onjuiste code.',rate_limited:'Te veel pogingen. Wacht een kwartier.',locked:'Deze link is geblokkeerd na te veel foute codes. Vraag om een nieuwe link.',invalid:'Deze link is ongeldig, verlopen of ingetrokken.'}[j.reason]||'Openen lukte niet.';
-  }catch(e){ $('codeMsg').textContent='Geen verbinding. Probeer opnieuw.'; }
-  finally{ if(!$('codeMsg').textContent.includes('geblokkeerd')) $('codeBtn').disabled=false; }
+    else {
+      if(j.reason==='locked') codeBlocked=true;
+      $('codeMsg').textContent={wrong:C.codeWrong,rate_limited:C.codeRate,locked:C.codeLockedMsg,invalid:C.codeInvalid}[j.reason]||C.codeFail;
+    }
+  }catch(e){ $('codeMsg').textContent=C.noNet; }
+  finally{ if(!codeBlocked) $('codeBtn').disabled=false; }
 };
 $('notifBtn').onclick=async function(){
-  if(!('Notification' in window)){ $('notifMsg').textContent='Deze browser ondersteunt geen meldingen. Gebruik e-mail hieronder.'; return; }
+  if(!('Notification' in window)){ $('notifMsg').textContent=C.notifNo; return; }
   try{ const p=await Notification.requestPermission(); $('notifMsg').textContent=p==='granted'?C.notifOn:C.notifOff; }
-  catch(e){ $('notifMsg').textContent='Meldingen aanzetten lukte niet. Gebruik e-mail hieronder.'; }
+  catch(e){ $('notifMsg').textContent=C.notifFail; }
 };
 $('subBtn').onclick=async function(){
   const email=$('email').value.trim();
   if(!$('consent').checked){ $('subMsg').textContent=C.needConsent; return; }
-  $('subBtn').disabled=true; $('subMsg').textContent='Aanvragen…';
+  $('subBtn').disabled=true; $('subMsg').textContent=C.requesting;
   try{
     const h=headers(); h['Content-Type']='application/json';
     const r=await fetch(SUBSCRIBE,{method:'POST',cache:'no-store',referrerPolicy:'no-referrer',headers:h,body:JSON.stringify({token:TOKEN,email:email,consent:true})});
     const j=await r.json();
-    $('subMsg').textContent={pending:'Check je inbox (en spam) en bevestig via de knop in de e-mail. Pas daarna krijg je meldingen.',already:'Dit adres krijgt al meldingen voor deze link.',bad_email:'Dit e-mailadres klopt niet.',full:'Voor deze link zijn al genoeg e-mailadressen aangemeld.',rate_limited:'Te veel aanvragen. Probeer het later opnieuw.',no_trip:'Deze link hoort niet (meer) bij een lopende reis.',locked:'Vul eerst de toegangscode in.',invalid:'Deze link is ongeldig, verlopen of ingetrokken.'}[j.status]||'Aanvragen lukte niet.';
-  }catch(e){ $('subMsg').textContent='Geen verbinding. Probeer opnieuw.'; }
+    $('subMsg').textContent={pending:C.subPending,already:C.subAlready,bad_email:C.subBad,full:C.subFull,rate_limited:C.subRate,no_trip:C.subNoTrip,locked:C.subLocked,invalid:C.codeInvalid}[j.status]||C.subFail;
+  }catch(e){ $('subMsg').textContent=C.noNet; }
   finally{ $('subBtn').disabled=false; }
 };
 tick(); setInterval(tick,10000); setInterval(renderTrip,1000);

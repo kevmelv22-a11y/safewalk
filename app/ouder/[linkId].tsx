@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../../src/i18n';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -16,6 +18,7 @@ function when(ts: number | null) {
 }
 
 export default function OuderKind() {
+  useTranslation();
   const { linkId } = useLocalSearchParams<{ linkId: string }>();
   const id = linkId as Id<'childLinks'>;
   const status = useQuery(api.childLinks.parentChildStatus, linkId ? { linkId: id } : 'skip');
@@ -28,14 +31,14 @@ export default function OuderKind() {
   const [busy, setBusy] = useState<string | null>(null);
   const mine = contacts?.mine ?? [];
 
-  if (status === undefined) return <Screen><P>Laden…</P></Screen>;
-  if (status === null) return <Screen><Notice kind="danger">Deze koppeling is niet gevonden of ingetrokken.</Notice></Screen>;
+  if (status === undefined) return <Screen><P>{i18n.t('ui.loading')}</P></Screen>;
+  if (status === null) return <Screen><Notice kind="danger">{i18n.t('ui.parentGone')}</Notice></Screen>;
 
   const toggleContact = async (userId: Id<'users'>) => {
     const have = new Set((status.contacts ?? []).map((c) => c.userId));
     if (have.has(userId)) have.delete(userId); else have.add(userId);
     setBusy('contacts'); setErr(null);
-    try { await setContacts({ linkId: id, contactIds: [...have] }); setMsg('Contacten bijgewerkt.'); }
+    try { await setContacts({ linkId: id, contactIds: [...have] }); setMsg(i18n.t('ui.parentUpdated')); }
     catch (e) { setErr(errorNl(e)); }
     finally { setBusy(null); }
   };
@@ -45,11 +48,11 @@ export default function OuderKind() {
     try {
       const loc = await getConsentedLocation();
       if (!loc.locationConsent || loc.lat === undefined || loc.lng === undefined) {
-        setErr('Locatietoestemming is nodig. Ga naar de plek en probeer het opnieuw.');
+        setErr(i18n.t('ui.parentNeedLoc'));
         return;
       }
       await setGeofence({ linkId: id, kind, lat: loc.lat, lng: loc.lng, radiusM: 150 });
-      setMsg(kind === 'home' ? 'Thuis ingesteld op je huidige locatie (straal 150 m).' : 'School ingesteld op je huidige locatie (straal 150 m).');
+      setMsg(kind === 'home' ? i18n.t('ui.parentHome') : i18n.t('ui.parentSchool'));
     } catch (e) { setErr(errorNl(e)); }
     finally { setBusy(null); }
   };
@@ -63,29 +66,29 @@ export default function OuderKind() {
       {status.disconnected ? (
         <Notice kind="warn">
           {status.sharing
-            ? `Verbinding verbroken. Laatst gezien: ${when(status.lastSeenAt)} (Europe/Amsterdam). De getoonde locatie kan verouderd zijn.`
-            : `Er wordt nu geen locatie gedeeld. Laatst gezien: ${when(status.lastSeenAt)} (Europe/Amsterdam).`}
+            ? i18n.t('ui.parentLost', { time: when(status.lastSeenAt) })
+            : i18n.t('ui.parentIdle', { time: when(status.lastSeenAt) })}
         </Notice>
       ) : (
-        <Notice kind="ok">{`Live locatie. Laatst bijgewerkt: ${when(status.lastSeenAt ?? last?.recordedAt ?? null)} (Europe/Amsterdam).`}</Notice>
+        <Notice kind="ok">{i18n.t('ui.parentLive', { time: when(status.lastSeenAt ?? last?.recordedAt ?? null) })}</Notice>
       )}
       {status.batteryPct != null && <P muted>{`Batterij: ${status.batteryPct}%`}</P>}
       {last && <P muted>{`Laatst bekende locatie ±${last.accuracyM != null ? Math.round(last.accuracyM) : '?'} m, ${when(last.recordedAt)} (Europe/Amsterdam).`}</P>}
-      {maps && <Button title="Open laatste locatie in Google Maps" variant="secondary" onPress={() => { void Linking.openURL(maps); }} />}
+      {maps && <Button title={i18n.t('ui.parentOpen')} variant="secondary" onPress={() => { void Linking.openURL(maps); }} />}
       <Card>
-        <P>Zones (alleen gecontroleerd terwijl het kind deelt)</P>
+        <P>{i18n.t('ui.parentZones')}</P>
         {(status.fences ?? []).map((f) => (
           <P key={f.kind} muted>{`${f.label} (${f.kind === 'home' ? 'thuis' : 'school'}), straal ${f.radiusM} m${f.lastInside ? ' · nu binnen' : ''}`}</P>
         ))}
-        <Button title="Stel thuis in op mijn locatie" variant="secondary" onPress={() => { void here('home'); }} loading={busy === 'home'} />
-        <Button title="Stel school in op mijn locatie" variant="secondary" onPress={() => { void here('school'); }} loading={busy === 'school'} />
-        <Button title="Wis thuis" variant="secondary" onPress={() => { void clearGeofence({ linkId: id, kind: 'home' }); }} />
-        <Button title="Wis school" variant="secondary" onPress={() => { void clearGeofence({ linkId: id, kind: 'school' }); }} />
+        <Button title={i18n.t('ui.parentSetHome')} variant="secondary" onPress={() => { void here('home'); }} loading={busy === 'home'} />
+        <Button title={i18n.t('ui.parentSetSchool')} variant="secondary" onPress={() => { void here('school'); }} loading={busy === 'school'} />
+        <Button title={i18n.t('ui.parentClearHome')} variant="secondary" onPress={() => { void clearGeofence({ linkId: id, kind: 'home' }); }} />
+        <Button title={i18n.t('ui.parentClearSchool')} variant="secondary" onPress={() => { void clearGeofence({ linkId: id, kind: 'school' }); }} />
       </Card>
       <Card>
-        <P>SOS-contacten (naast jijzelf)</P>
-        <P muted>Alleen vertrouwde contacten uit jouw lijst. Het kind kan deze lijst niet wijzigen en SOS niet uitzetten.</P>
-        {mine.length === 0 && <P muted>Je hebt nog geen vertrouwde contacten.</P>}
+        <P>{i18n.t('ui.parentSos')}</P>
+        <P muted>{i18n.t('ui.parentSosBody')}</P>
+        {mine.length === 0 && <P muted>{i18n.t('ui.parentNoContacts')}</P>}
         {mine.map((c) => {
           const on = (status.contacts ?? []).some((x) => x.userId === c.userId);
           return (

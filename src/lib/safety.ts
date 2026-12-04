@@ -1,3 +1,4 @@
+import { i18n } from '../i18n';
 // Pure, testbare veiligheidslogica (geen React / native imports).
 
 export const STALE_AFTER_MS = 2 * 60_000;   // > 2 min geen update: waarschuwing
@@ -14,27 +15,28 @@ export function locationFreshness(lastAt: string | number | Date | null | undefi
 
 export function freshnessLabel(f: Freshness): string {
   switch (f) {
-    case 'fresh': return 'Locatie actueel';
-    case 'stale': return 'Locatie mogelijk verouderd';
-    case 'lost': return 'Geen actuele locatie – laatste positie kan onjuist zijn';
-    default: return 'Nog geen locatie ontvangen';
+    case 'fresh': return i18n.t('ui.fresh');
+    case 'stale': return i18n.t('ui.stale');
+    case 'lost': return i18n.t('ui.lost');
+    default: return i18n.t('ui.noneYet');
   }
 }
 
 export function accuracyLabel(m: number | null | undefined): string {
-  if (m == null) return 'Nauwkeurigheid onbekend';
-  if (m <= 20) return `±${Math.round(m)} m (goed)`;
-  if (m <= 100) return `±${Math.round(m)} m (matig)`;
-  return `±${Math.round(m)} m (onnauwkeurig)`;
+  if (m == null) return i18n.t('ui.accUnknown');
+  const n = Math.round(m);
+  if (m <= 20) return i18n.t('ui.accGood', { n });
+  if (m <= 100) return i18n.t('ui.accMid', { n });
+  return i18n.t('ui.accBad', { n });
 }
 
 export function timeAgo(at: string | number | Date | null | undefined, now = Date.now()): string {
-  if (!at) return 'nooit';
+  if (!at) return i18n.t('ui.agoNever');
   const s = Math.max(0, Math.round((now - new Date(at).getTime()) / 1000));
-  if (s < 60) return `${s} s geleden`;
+  if (s < 60) return i18n.t('ui.agoSec', { n: s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min geleden`;
-  return `${Math.floor(m / 60)} u ${m % 60} min geleden`;
+  if (m < 60) return i18n.t('ui.agoMin', { n: m });
+  return i18n.t('ui.agoHour', { h: Math.floor(m / 60), m: m % 60 });
 }
 
 export type CheckInPhase = 'running' | 'due' | 'grace' | 'overdue';
@@ -56,11 +58,11 @@ export function formatCountdown(ms: number): string {
 
 /** Valideert invoer voor een nieuwe sessie. Geeft Nederlandse foutmelding of null. */
 export function validateSessionInput(i: { destination: string; arrival: Date; viewerIds: string[] }, now = Date.now()): string | null {
-  if (!i.destination.trim()) return 'Vul een bestemming in.';
-  if (i.destination.length > 120) return 'Bestemming is te lang.';
-  if (i.arrival.getTime() <= now + 60_000) return 'Kies een aankomsttijd in de toekomst.';
-  if (i.arrival.getTime() > now + 12 * 3600_000) return 'Een sessie kan maximaal 12 uur duren.';
-  if (i.viewerIds.length === 0) return 'Kies minstens één vertrouwd contact.';
+  if (!i.destination.trim()) return i18n.t('ui.valDest');
+  if (i.destination.length > 120) return i18n.t('ui.valLong');
+  if (i.arrival.getTime() <= now + 60_000) return i18n.t('ui.valPast');
+  if (i.arrival.getTime() > now + 12 * 3600_000) return i18n.t('ui.valMax');
+  if (i.viewerIds.length === 0) return i18n.t('ui.valWho');
   return null;
 }
 
@@ -70,15 +72,15 @@ export function validateStartInput(i: { destination: string; arrival: Date; view
     const r = validateSessionInput({ ...i, viewerIds: ['link'] }, now);
     return r;
   }
-  if (!i.withLink && i.viewerIds.length === 0) return 'Kies minstens één vertrouwd contact, of zet de meekijklink aan.';
+  if (!i.withLink && i.viewerIds.length === 0) return i18n.t('ui.valLink');
   return validateSessionInput(i, now);
 }
 
 /** Validatie voor langdurig delen: 1–24 uur, contact of meekijklink verplicht. */
 export function validateShareInput(i: { arrival: Date; viewerIds: string[]; withLink: boolean }, now = Date.now()): string | null {
-  if (i.arrival.getTime() <= now + 60_000) return 'Kies een duur in de toekomst.';
-  if (i.arrival.getTime() > now + 24 * 3600_000) return 'Delen duurt per keer maximaal 24 uur.';
-  if (!i.withLink && i.viewerIds.length === 0) return 'Kies minstens één vertrouwd contact, of zet de meekijklink aan.';
+  if (i.arrival.getTime() <= now + 60_000) return i18n.t('ui.valFuture');
+  if (i.arrival.getTime() > now + 24 * 3600_000) return i18n.t('ui.val24');
+  if (!i.withLink && i.viewerIds.length === 0) return i18n.t('ui.valLink');
   return null;
 }
 
@@ -96,7 +98,7 @@ export function formatDistance(m: number): string {
 /** ETA-label; bewust geen uitspraak over veiligheid van de route. */
 export function etaLabel(etaMs: number): string {
   const min = Math.max(1, Math.round(etaMs / 60_000));
-  return min < 60 ? `± ${min} min lopen (hemelsbreed geschat)` : `± ${Math.floor(min / 60)} u ${min % 60} min lopen (hemelsbreed geschat)`;
+  return min < 60 ? i18n.t('ui.etaWalk', { n: min }) : i18n.t('ui.etaWalkH', { h: Math.floor(min / 60), m: min % 60 });
 }
 /** Kies een passende verwachte reistijd (min) uit de presets o.b.v. ruwe ETA + marge. */
 export function suggestMinutes(etaMs: number, presets = [10, 20, 30, 45, 60, 90]): number {
@@ -105,70 +107,75 @@ export function suggestMinutes(etaMs: number, presets = [10, 20, 30, 45, 60, 90]
 }
 
 /** Eerlijke statuslabels: alleen 'verstuurd', 'mislukt' of 'onbekend' – nooit 'gelezen' of 'gegarandeerd'. */
-export const deliveryLabel: Record<string, string> = {
-  queued: 'Wordt verstuurd…',
-  sent: 'Verstuurd (wacht op bevestiging pushdienst)',
-  delivered: 'Verstuurd – bevestigd door pushdienst (niet per se gelezen)',
-  failed: 'Mislukt',
-  no_token: 'Mislukt – contact heeft geen meldingen ingeschakeld',
-  unknown: 'Onbekend – geen bevestiging ontvangen',
+const DELIVERY_KEYS: Record<string, string> = {
+  queued: 'ui.delQueued', sent: 'ui.delSent', delivered: 'ui.delDelivered',
+  failed: 'ui.delFailed', no_token: 'ui.delNoToken', unknown: 'ui.delUnknown',
 };
+export const deliveryLabel: Record<string, string> = new Proxy({} as Record<string, string>, {
+  get: (_target, prop) => (typeof prop === 'string' && DELIVERY_KEYS[prop] ? i18n.t(DELIVERY_KEYS[prop]) : undefined),
+});
 export const deliveryIcon = (s: string) => (s === 'delivered' || s === 'sent' ? '✅' : s === 'queued' ? '⏳' : s === 'unknown' ? '❔' : '❌');
-export const notificationKindLabel: Record<string, string> = {
-  sos: 'SOS', missed_check_in: 'Check-in gemist', trip_started: 'Reis gestart', almost_arrived: 'Bijna aangekomen',
-  check_in_required: 'Check-in vereist', trip_ended: 'Reis beëindigd', motion_check: 'Extra check-in',
-  low_battery: 'Batterij bijna leeg', not_live: 'Niet meer live', home_checked_in: 'Thuis gemeld',
+const KIND_KEYS: Record<string, string> = {
+  sos: 'ui.kindMissed', missed_check_in: 'ui.kindMissed', trip_started: 'ui.notifyTrip', almost_arrived: 'ui.kindAlmost',
+  check_in_required: 'ui.kindRequired', trip_ended: 'ui.kindEnded', motion_check: 'ui.kindMotion',
+  low_battery: 'ui.kindBattery', not_live: 'ui.kindNotLive', home_checked_in: 'ui.kindHome',
 };
+export const notificationKindLabel: Record<string, string> = new Proxy({} as Record<string, string>, {
+  get: (_target, prop) => {
+    if (prop === 'sos') return 'SOS';
+    return typeof prop === 'string' && KIND_KEYS[prop] ? i18n.t(KIND_KEYS[prop]) : undefined;
+  },
+});
 
 export function mapErrorNl(msg: string | undefined): string {
-  if (!msg) return 'Er ging iets mis.';
-  if (msg.includes('E2E_ENVELOPE_MISSING')) return 'Voor deze versleutelde opname is geen sleutel voor jou gedeeld. Vraag de eigenaar je opnieuw toe te voegen nadat je je publieke sleutel hebt geregistreerd.';
-  if (msg.includes('E2E_KEY_MISMATCH')) return 'Deze opname is versleuteld voor een andere (oudere) sleutel van jou. Ontsleutelen kan niet op dit apparaat.';
-  if (msg.includes('E2E_NO_LOCAL_KEY')) return 'Er staat geen sleutel op dit apparaat. Maak er een aan bij Opnames; opnames die voor een eerdere sleutel waren gedeeld, kun je hier niet openen.';
-  if (msg.includes('NO_CSPRNG')) return 'Veilige willekeurige getallen zijn niet beschikbaar op dit apparaat; versleutelen is gestopt.';
-  if (msg.includes('E2E_REQUIRED')) return 'Alleen versleutelde opnames kunnen worden geüpload.';
-  if (msg.includes('DEK_MISSING')) return 'De sleutel van deze opname staat niet op dit apparaat (alleen op het apparaat dat uploadde).';
-  if (msg.includes('DECRYPT_FAILED')) return 'Ontsleutelen mislukt: verkeerde sleutel of het bestand is gewijzigd.';
-  if (msg.includes('RECORDING_TOO_LARGE')) return 'Opname is te groot (max. 24 MB).';
+  if (!msg) return i18n.t('errors.fallback');
+  if (msg.includes('E2E_ENVELOPE_MISSING')) return i18n.t('ui.eE2E_ENVELOPE_MISSING');
+  if (msg.includes('E2E_KEY_MISMATCH')) return i18n.t('ui.eE2E_KEY_MISMATCH');
+  if (msg.includes('E2E_NO_LOCAL_KEY')) return i18n.t('ui.eE2E_NO_LOCAL_KEY');
+  if (msg.includes('NO_CSPRNG')) return i18n.t('ui.eNO_CSPRNG');
+  if (msg.includes('E2E_REQUIRED')) return i18n.t('ui.eE2E_REQUIRED');
+  if (msg.includes('DEK_MISSING')) return i18n.t('ui.eDEK_MISSING');
+  if (msg.includes('DECRYPT_FAILED')) return i18n.t('ui.eDECRYPT_FAILED');
+  if (msg.includes('RECORDING_TOO_LARGE')) return i18n.t('ui.eRECORDING_TOO_LARGE');
   if (msg.includes('CONTACT_LIMIT')) return 'Gratis account: maximaal 2 vertrouwde contacten.';
-  if (msg.includes('INVITATION_INVALID')) return 'Deze uitnodiging is ongeldig of verlopen.';
-  if (msg.includes('INVITATION_SELF')) return 'Je kunt je eigen uitnodiging niet accepteren.';
-  if (msg.includes('NO_VIEWERS')) return 'Kies minstens één vertrouwd contact, of zet de meekijklink aan.';
-  if (msg.includes('LOCATION_CONSENT_REQUIRED')) return 'Zonder toestemming voor je locatie maakt SafeWalk geen meekijklink.';
-  if (msg.includes('SESSION_CLOSED')) return 'Deze reis is al beëindigd.';
-  if (msg.includes('VIEWER_NOT_TRUSTED')) return 'Alleen geaccepteerde vertrouwde contacten kunnen meekijken.';
+  if (msg.includes('INVITATION_INVALID')) return i18n.t('ui.eINVITATION_INVALID');
+  if (msg.includes('INVITATION_SELF')) return i18n.t('ui.eINVITATION_SELF');
+  if (msg.includes('NO_VIEWERS')) return i18n.t('ui.valLink');
+  if (msg.includes('LOCATION_CONSENT_REQUIRED')) return i18n.t('ui.eLOCATION_CONSENT_REQUIRED');
+  if (msg.includes('SESSION_CLOSED')) return i18n.t('ui.eSESSION_CLOSED');
+  if (msg.includes('VIEWER_NOT_TRUSTED')) return i18n.t('ui.eVIEWER_NOT_TRUSTED');
   if (msg.includes('PREMIUM_REQUIRED')) return 'Deze functie is onderdeel van Premium.';
-  if (msg.includes('RESTRICTED')) return 'Je account is beperkt. Neem contact op met support@vonkbyte.nl. SOS blijft werken.';
-  if (msg.includes('RATE_LIMITED')) return 'Te veel verzoeken. Probeer het later opnieuw.';
-  if (msg.includes('INVALID_ARRIVAL')) return 'Ongeldige aankomsttijd.';
-  if (msg.includes('INVALID_SHARE')) return 'Delen duurt per keer maximaal 24 uur.';
-  if (msg.includes('EXTENSION_NOT_ALLOWED')) return 'Verlengen is niet meer mogelijk.';
-  if (msg.includes('INVALID_EXTEND')) return 'Verlengen kan met 10 of 20 minuten, hooguit 3 keer.';
-  if (msg.includes('TOO_MANY_CHECKINS')) return 'Je hebt al 3 thuis-check-ins open. Rond er eerst een af of annuleer er een.';
-  if (msg.includes('CHECKIN_NOT_FOUND')) return 'Deze thuis-check-in bestaat niet.';
-  if (msg.includes('CHECKIN_CLOSED')) return 'Deze thuis-check-in is al afgesloten.';
-  if (msg.includes('INVALID_DUE')) return 'Kies een tijdstip in de toekomst, maximaal 18 uur vooruit.';
-  if (msg.includes('INVALID_LABEL')) return 'Vul een korte omschrijving in, bijvoorbeeld Thuis.';
-  if (msg.includes('INVALID_LOCATION')) return 'Die locatie is ongeldig. Je kunt de check-in ook zonder locatie starten.';
-  if (msg.includes('EMAIL_NOT_CONFIGURED')) return 'E-mailverificatie is momenteel niet beschikbaar. Probeer het later opnieuw.';
-  if (msg.includes('EMAIL_SEND_FAILED')) return 'De e-mail kon niet worden verstuurd. Probeer het later opnieuw.';
+  if (msg.includes('RESTRICTED')) return i18n.t('ui.eRESTRICTED');
+  if (msg.includes('RATE_LIMITED')) return i18n.t('ui.eRATE_LIMITED');
+  if (msg.includes('INVALID_ARRIVAL')) return i18n.t('ui.eINVALID_ARRIVAL');
+  if (msg.includes('INVALID_SHARE')) return i18n.t('ui.val24');
+  if (msg.includes('EXTENSION_NOT_ALLOWED')) return i18n.t('ui.eEXTENSION_NOT_ALLOWED');
+  if (msg.includes('INVALID_EXTEND')) return i18n.t('ui.eINVALID_EXTEND');
+  if (msg.includes('TOO_MANY_CHECKINS')) return i18n.t('ui.eTOO_MANY_CHECKINS');
+  if (msg.includes('CHECKIN_NOT_FOUND')) return i18n.t('ui.eCHECKIN_NOT_FOUND');
+  if (msg.includes('CHECKIN_CLOSED')) return i18n.t('ui.eCHECKIN_CLOSED');
+  if (msg.includes('INVALID_DUE')) return i18n.t('ui.eINVALID_DUE');
+  if (msg.includes('INVALID_LABEL')) return i18n.t('ui.eINVALID_LABEL');
+  if (msg.includes('INVALID_LOCATION')) return i18n.t('ui.eINVALID_LOCATION');
+  if (msg.includes('EMAIL_NOT_CONFIGURED')) return i18n.t('ui.eEMAIL_NOT_CONFIGURED');
+  if (msg.includes('EMAIL_SEND_FAILED')) return i18n.t('ui.eEMAIL_SEND_FAILED');
   if (msg.includes('AGE_REQUIRED')) return 'Vul eerst je geboortejaar in. Zonder leeftijd blijven delen, opnames, contacten, aankopen en de assistent uit.';
   if (msg.includes('AGE_UNDER_13')) return 'SafeWalk is niet bruikbaar onder 13 jaar.';
   if (msg.includes('AGE_PARENT_REQUIRED')) return 'Van 13 tot en met 15 jaar blijven die functies dicht, tot een ouder of voogd je koppelt via kindermodus. Een vinkje of code van jou telt niet als ouder.';
-  if (msg.includes('AGE_LOCKED')) return 'Een eerdere geboortedatum kun je niet later invullen.';
-  if (msg.includes('AGE_INVALID')) return 'Vul een geldig geboortejaar in (1900 tot dit jaar).';
-  if (msg.includes('INVITE_SELF')) return 'Je kunt jezelf niet als kind koppelen.';
-  if (msg.includes('INVITE_INVALID')) return 'Deze koppelcode is ongeldig of verlopen.';
-  if (msg.includes('ALREADY_LINKED')) return 'Dit account is al aan een ouder gekoppeld.';
-  if (msg.includes('CHILD_MUST_BE_MINOR')) return 'Alleen een account van 13 tot en met 15 jaar kan als kind worden gekoppeld.';
-  if (msg.includes('CHILD_LIMIT')) return 'Je hebt het maximum aantal kind-koppelingen bereikt.';
-  if (msg.includes('CONSENT_REQUIRED')) return 'Je moet de toestemmingstekst eerst accepteren.';
-  if (msg.includes('PIN_NOT_SET')) return 'Stel eerst een veiligheidscode in.';
-  if (msg.includes('PIN_INVALID')) return 'Gebruik 4–8 tekens (cijfers en letters) en bevestig dezelfde code. Hoofdletters tellen mee.';
-  if (msg.includes('PIN_SAME_AS_DURESS') || msg.includes('DURESS_SAME_AS_PIN')) return 'De dwangcode moet anders zijn dan je veiligheidscode.';
+  if (msg.includes('AGE_LOCKED')) return i18n.t('ui.eAGE_LOCKED');
+  if (msg.includes('AGE_INVALID')) return i18n.t('ui.eAGE_INVALID');
+  if (msg.includes('INVITE_SELF')) return i18n.t('ui.eINVITE_SELF');
+  if (msg.includes('INVITE_INVALID')) return i18n.t('ui.eINVITE_INVALID');
+  if (msg.includes('ALREADY_LINKED')) return i18n.t('ui.eALREADY_LINKED');
+  if (msg.includes('CHILD_MUST_BE_MINOR')) return i18n.t('ui.eCHILD_MUST_BE_MINOR');
+  if (msg.includes('CHILD_LIMIT')) return i18n.t('ui.eCHILD_LIMIT');
+  if (msg.includes('CONSENT_REQUIRED')) return i18n.t('ui.eCONSENT_REQUIRED');
+  if (msg.includes('PIN_NOT_SET')) return i18n.t('ui.ePIN_NOT_SET');
+  if (msg.includes('PIN_INVALID')) return i18n.t('ui.ePIN_INVALID');
+  if (msg.includes('PIN_SAME_AS_DURESS') || msg.includes('DURESS_SAME_AS_PIN')) return i18n.t('ui.ePIN_SAME');
   if (msg.includes('PIN_WRONG') || msg.includes('PIN_REQUIRED')) return 'Onjuiste code. Probeer opnieuw.';
-  if (msg.includes('WEAK_PASSWORD')) return 'Gebruik een wachtwoord van minstens 10 tekens.';
-  if (/invalid code|could not verify|InvalidAccountId|InvalidSecret/i.test(msg)) return 'De code is onjuist of verlopen.';
+  if (msg.includes('WEAK_PASSWORD')) return i18n.t('ui.eWEAK_PASSWORD');
+  if (/invalid code|could not verify|InvalidAccountId|InvalidSecret/i.test(msg)) return i18n.t('ui.eBAD_CODE');
   if (isNetworkError(msg)) return 'Geen verbinding met de server. Controleer je internet en probeer het opnieuw.';
   if (/Server Error|Uncaught|\[CONVEX|\[Request ID/i.test(msg)) return 'Er ging iets mis op de server. Probeer het opnieuw.';
   return msg;
@@ -184,10 +191,10 @@ export function isNetworkError(msg: string | undefined): boolean {
  * dan is er niets gecontroleerd en moet de gebruiker dat eerlijk zien.
  */
 export function pinErrorNl(code: string): string {
-  if (code.includes('RATE_LIMITED')) return 'Te veel pogingen. Wacht even.';
-  if (code.includes('PIN_WRONG') || code.includes('PIN_REQUIRED')) return 'Onjuiste code. Probeer opnieuw.';
-  if (isNetworkError(code) || code.includes('NOT_AUTHENTICATED')) return 'Geen verbinding met de server: je code is niet gecontroleerd. Probeer opnieuw als je online bent.';
-  return 'Code controleren lukte niet: ' + mapErrorNl(code);
+  if (code.includes('RATE_LIMITED')) return i18n.t('errors.pinRate');
+  if (code.includes('PIN_WRONG') || code.includes('PIN_REQUIRED')) return i18n.t('errors.pinWrong');
+  if (isNetworkError(code) || code.includes('NOT_AUTHENTICATED')) return i18n.t('errors.pinNetwork');
+  return i18n.t('errors.pinFailed', { detail: mapErrorNl(code) });
 }
 
 /** Normaliseert een ingevoerde OTP-code (spaties/streepjes eruit) en controleert 6 cijfers. */
@@ -206,33 +213,33 @@ export type SharingStatus = { live: boolean; kind: 'ok' | 'warn' | 'danger'; tex
 export function sharingStatus(watching: boolean, lastAt: number | null, now = Date.now(), mode: 'background' | 'foreground' | null = 'foreground'): SharingStatus {
   if (!watching) {
     return { live: false, kind: 'danger', lastAt,
-      text: 'Je locatie wordt op dit moment NIET gedeeld. Je meekijkers zien alleen het laatste punt.' };
+      text: i18n.t('ui.shareOff') };
   }
   const bg = mode === 'background';
   const f = locationFreshness(lastAt, now);
   if (f === 'fresh') return { live: true, kind: 'ok', lastAt, text: bg
-    ? 'Je locatie wordt gedeeld, ook met scherm uit of SafeWalk op de achtergrond. Veeg SafeWalk niet weg.'
-    : 'Je locatie wordt gedeeld zolang SafeWalk open is.' };
-  if (f === 'none') return { live: true, kind: 'warn', lastAt, text: 'Delen staat aan, maar er is nog geen locatie bij de server aangekomen (wacht op GPS of internet).' };
+    ? i18n.t('ui.shareBg')
+    : i18n.t('ui.shareFg') };
+  if (f === 'none') return { live: true, kind: 'warn', lastAt, text: i18n.t('ui.shareWait') };
   return { live: true, kind: 'warn', lastAt, text: bg
-    ? 'Delen staat aan, maar het laatste punt is oud. Check GPS, internet en of batterijbesparing SafeWalk niet beperkt.'
-    : 'Delen staat aan, maar het laatste punt is oud. Check GPS en internet, en houd SafeWalk open.' };
+    ? i18n.t('ui.shareOldBg')
+    : i18n.t('ui.shareOldFg') };
 }
 
-/** Titel + uitleg voor een melding, per soort (voorheen kreeg alles behalve SOS "Check-in gemist"). */
+/** Titel + uitleg voor een melding, per soort. */
 export function alertTitle(kind: string, clientRef?: string | null): { title: string; explain: string } {
   switch (kind) {
-    case 'sos': return { title: '🆘 SOS-melding', explain: 'Deze persoon heeft op SOS gedrukt.' };
+    case 'sos': return { title: i18n.t('alerts.sosTitle'), explain: i18n.t('alerts.sosExplain') };
     case 'missed_check_in':
-      if (clientRef?.startsWith('home-')) return { title: '⚠️ Thuiskomst niet bevestigd', explain: 'Deze persoon heeft niet op tijd aangegeven thuis te zijn. Als er een locatie bij staat, is dat de laatst bekende en die kan verouderd zijn.' };
-      return { title: '⚠️ Check-in gemist', explain: 'Deze persoon heeft niet op tijd bevestigd veilig te zijn aangekomen.' };
-    case 'unsafe': return { title: '🚨 Voelt zich niet veilig', explain: 'Deze persoon heeft gevaarmodus aangezet: er klinkt een alarm op de telefoon.' };
-    case 'wrong_pin': return { title: '🔴 Stil alarm', explain: 'Er is een verkeerde veiligheidscode ingevoerd. Dat kan betekenen dat iemand diegene dwingt het alarm te stoppen.' };
+      if (clientRef?.startsWith('home-')) return { title: i18n.t('alerts.homeTitle'), explain: i18n.t('alerts.homeExplain') };
+      return { title: i18n.t('alerts.missedTitle'), explain: i18n.t('alerts.missedExplain') };
+    case 'unsafe': return { title: i18n.t('alerts.unsafeTitle'), explain: i18n.t('alerts.unsafeExplain') };
+    case 'wrong_pin': return { title: i18n.t('alerts.duressTitle'), explain: i18n.t('alerts.duressExplain') };
     case 'come_quick':
       return clientRef?.startsWith('live-')
-        ? { title: '📍 Locatie gedeeld', explain: 'Deze persoon stuurde je de huidige locatie (momentopname).' }
-        : { title: '🏃 Kom snel', explain: 'Deze persoon vraagt je zo snel mogelijk te komen.' };
-    case 'arrived_safe': return { title: '✅ Veilig aangekomen', explain: 'Deze persoon heeft bevestigd dat alles goed is.' };
-    default: return { title: 'Melding', explain: '' };
+        ? { title: i18n.t('alerts.liveTitle'), explain: i18n.t('alerts.liveExplain') }
+        : { title: i18n.t('alerts.comeTitle'), explain: i18n.t('alerts.comeExplain') };
+    case 'arrived_safe': return { title: i18n.t('alerts.arrivedTitle'), explain: i18n.t('alerts.arrivedExplain') };
+    default: return { title: i18n.t('alerts.generic'), explain: '' };
   }
 }

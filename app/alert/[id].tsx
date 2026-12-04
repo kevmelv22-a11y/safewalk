@@ -1,3 +1,4 @@
+import { i18n } from '../../src/i18n';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Linking } from 'react-native';
 import { useQuery } from 'convex/react';
@@ -16,11 +17,11 @@ export default function AlertDetail() {
   const { emergencyDigits } = useLocale();
   const id = useLocalSearchParams<{ id: string }>().id as Id<'alerts'>;
   const data = useQuery(api.sos.get, { alertId: id });
-  if (data === undefined) return <Screen><P muted>Melding laden…</P></Screen>;
+  if (data === undefined) return <Screen><P muted>{i18n.t('ui.alertLoading')}</P></Screen>;
   if (data === null) return (
     <Screen>
-      <Notice kind="info">Deze melding bestaat niet meer of is niet voor jou bedoeld.</Notice>
-      <Button title="Naar het startscherm" variant="secondary" onPress={() => router.replace('/dashboard')} />
+      <Notice kind="info">{i18n.t('ui.alertGone')}</Notice>
+      <Button title={i18n.t('ui.alertHome')} variant="secondary" onPress={() => router.replace('/dashboard')} />
     </Screen>
   );
   const a = data.alert;
@@ -29,18 +30,18 @@ export default function AlertDetail() {
     <Screen>
       <H1>{head.title}</H1>
       {!data.isOwner && head.explain ? <P muted>{head.explain}</P> : null}
-      {a.status === 'cancelled' && <Notice kind="ok">De afzender heeft aangegeven dat alles goed is (vals alarm).</Notice>}
+      {a.status === 'cancelled' && <Notice kind="ok">{i18n.t('ui.alertFalse')}</Notice>}
       <Card>
         <P>Gemeld: {new Date(a._creationTime).toLocaleString('nl-NL')}</P>
         {a.lat !== undefined ? <>
           <P muted>Laatst bekende locatie ({timeAgo(a.locationAt)}) · {accuracyLabel(a.accuracyM)}</P>
-          <Button title="Open in kaarten" variant="secondary" onPress={() => Linking.openURL(`https://maps.google.com/?q=${a.lat},${a.lng}`)} />
-        </> : <P muted>Geen locatie beschikbaar.</P>}
+          <Button title={i18n.t('ui.alertMaps')} variant="secondary" onPress={() => Linking.openURL(`https://maps.google.com/?q=${a.lat},${a.lng}`)} />
+        </> : <P muted>{i18n.t('ui.alertNoLoc')}</P>}
         {a.kind === 'missed_check_in' && deviceStatusLine(a) ? <P muted>📱 {deviceStatusLine(a)}</P> : null}
         {a.kind === 'missed_check_in' && deviceStatusHint(a, a._creationTime) ? <P muted>{deviceStatusHint(a, a._creationTime)}</P> : null}
       </Card>
       {data.isOwner && <DeliveryList deliveries={data.deliveries} />}
-      {a.sessionId && !data.isOwner && <Button title="Live kaart (indien nog gedeeld)" variant="secondary" onPress={() => router.push(`/watch/${a.sessionId}`)} />}
+      {a.sessionId && !data.isOwner && <Button title={i18n.t('ui.alertLive')} variant="secondary" onPress={() => router.push(`/watch/${a.sessionId}`)} />}
       <Notice kind="warn">{t('common.disclaimer', { number: emergencyDigits })}</Notice>
       <EmergencyButton />
     </Screen>

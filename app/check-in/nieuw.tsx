@@ -1,3 +1,4 @@
+import { i18n } from '../../src/i18n';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -16,7 +17,7 @@ import { useNow } from '../../src/lib/useLiveLocations';
 import { Notice, Screen, H1 } from '../../src/components/ui';
 
 function PreviewSetup() {
-  const [label, setLabel] = useState('Thuis');
+  const [label, setLabel] = useState(i18n.t('ui.homeDest'));
   const [mode, setMode] = useState<'clock' | 'minutes'>('clock');
   const [hour, setHour] = useState(23);
   const [minute, setMinute] = useState(30);
@@ -40,7 +41,7 @@ function LiveSetup() {
   const contacts = useContacts()?.mine ?? [];
   const now = useNow(15_000);
   const initial = defaultClock(now);
-  const [label, setLabel] = useState('Thuis');
+  const [label, setLabel] = useState(i18n.t('ui.homeDest'));
   const [mode, setMode] = useState<'clock' | 'minutes'>('clock');
   const [hour, setHour] = useState(initial.hour);
   const [minute, setMinute] = useState(initial.minute);

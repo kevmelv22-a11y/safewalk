@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { uiByLang } from './ui';
 
 export const de: Catalog = {
   common: {
@@ -242,7 +243,7 @@ export const de: Catalog = {
   },
   age: {
     title: 'Alter',
-    body: 'SafeWalk ist ab 13 Jahren. Gib Geburtsjahr und Geburtsmonat ein. Wir fragen kein vollständiges Geburtsdatum und keinen Ausweis.',
+    body: 'SafeWalk ist ab 13 Jahren. Gib nur dein Geburtsjahr ein. Wir fragen keinen Monat, kein vollständiges Geburtsdatum und keinen Ausweis.',
     info: 'Das ist deine eigene Angabe, keine Identitätsprüfung. Von 13 bis einschließlich 15 bleiben Aufnahmen, Käufe, Kontaktverwaltung und der KI-Assistent aus. Standort und SOS gehen nur über den Kindermodus, nachdem ein Elternteil oder Vormund in einem eigenen Konto ab 16 einwilligt und ihr euch verknüpft. Ein Häkchen oder eine E-Mail von dir zählt nicht als Elternteil.',
     under13: 'Unter 13 kannst du SafeWalk nicht nutzen. Du kannst das Konto in den Einstellungen löschen.',
     minor: 'Du bist 13 bis einschließlich 15. Ohne Eltern-Verknüpfung bleiben Standort, SOS, Kontakte, Aufnahmen, Käufe und der Assistent aus.',
@@ -253,7 +254,7 @@ export const de: Catalog = {
     year: 'Geburtsjahr',
     month: 'Geburtsmonat (1-12)',
     save: 'Alter speichern',
-    later: 'Ab 16, gerechnet mit Jahr und Monat, öffnen sich die übrigen Funktionen. Ein früheres Geburtsdatum kannst du danach nicht mehr eintragen.',
+    later: 'Ab 16 öffnen sich die übrigen Funktionen. Ohne Monat zählt dein Geburtstag in diesem Jahr noch nicht. Ein früheres Geburtsjahr kannst du danach nicht mehr eintragen.',
   },
   connection: {
     onlineTitle: 'Verbunden',
@@ -399,7 +400,7 @@ export const de: Catalog = {
     pinFailed: 'Code konnte nicht geprüft werden: {{detail}}',
     AGE_UNDER_13: 'SafeWalk ist unter 13 Jahren nicht nutzbar.',
     AGE_PARENT_REQUIRED: 'Von 13 bis einschließlich 15 bleiben diese Funktionen aus, bis ein Elternteil oder Vormund dich im Kindermodus verknüpft. Ein Häkchen oder Code von dir zählt nicht als Elternteil.',
-    AGE_REQUIRED: 'Gib zuerst Geburtsjahr und -monat ein. Ohne Alter bleiben Teilen, Aufnahmen, Kontakte, Käufe und der Assistent aus.',
+    AGE_REQUIRED: 'Gib zuerst dein Geburtsjahr ein. Ohne Alter bleiben Teilen, Aufnahmen, Kontakte, Käufe und der Assistent aus.',
     PREMIUM_REQUIRED: 'Diese Funktion gehört zu Premium.',
     CONTACT_LIMIT: 'Kostenloses Konto: höchstens 2 vertrauenswürdige Kontakte.',
   },
@@ -419,4 +420,5 @@ export const de: Catalog = {
     t8: 'Kontakt: support@vonkbyte.nl. Du kannst dein Konto jederzeit in der App löschen.',
   },
   flow: flowByLang.de,
+  ui: uiByLang.de,
 };

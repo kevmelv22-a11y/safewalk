@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../../src/i18n';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useQuery } from 'convex/react';
@@ -14,6 +16,7 @@ import { AUTO_SMS_COPY } from '../../src/content/longShare';
 import { e164Digits } from '../../src/lib/composer';
 
 export default function AutoSmsSettings() {
+  useTranslation();
   const profile = useProfile();
   const childLink = useQuery(api.childLinks.myLink);
   const saved = useQuery(api.deviceContacts.list) ?? [];
@@ -63,19 +66,19 @@ export default function AutoSmsSettings() {
         <Toggle
           value={optIn && android && ageOk}
           onChange={(v) => { void onToggle(v); }}
-          title="Automatische sms-updates aanzetten"
-          hint={`Elke 10 minuten, maximaal ${AUTO_SMS_MAX_ROUNDS} sms’jes per contact per keer, maximaal ${AUTO_SMS_MAX_RECIPIENTS} contacten. Stopt bij internet of als jij stopt. Uit standaard.`}
+          title={i18n.t('ui.smsToggle')}
+          hint={i18n.t('ui.smsHint', { rounds: AUTO_SMS_MAX_ROUNDS, people: AUTO_SMS_MAX_RECIPIENTS })}
         />
-        {android && <P muted>Sms-toestemming: {perm ? 'gegeven' : 'nog niet gegeven'}.</P>}
+        {android && <P muted>Sms-toestemming: {perm ? 'gegeven' : i18n.t('ui.smsPending')}.</P>}
         {android && !perm && (
-          <Button title="Sms-toestemming vragen" variant="secondary" onPress={() => { void requestSendSmsPermission().then(setPerm); }} />
+          <Button title={i18n.t('ui.smsAsk')} variant="secondary" onPress={() => { void requestSendSmsPermission().then(setPerm); }} />
         )}
       </Card>
       <Card>
         <P>{AUTO_SMS_COPY.recipients}</P>
         <P muted>{AUTO_SMS_COPY.noRecipients}</P>
         {saved.length === 0 && (
-          <Button title="Telefooncontacten kiezen" variant="secondary" onPress={() => router.push('/device-contacts')} />
+          <Button title={i18n.t('ui.smsPick')} variant="secondary" onPress={() => router.push('/device-contacts')} />
         )}
         {saved.map((c) => {
           let e164 = '';
@@ -92,7 +95,7 @@ export default function AutoSmsSettings() {
         })}
       </Card>
       {msg && <Notice kind="danger">{msg}</Notice>}
-      <Button title="Terug" variant="secondary" onPress={() => router.back()} />
+      <Button title={i18n.t('common.back')} variant="secondary" onPress={() => router.back()} />
     </Screen>
   );
 }

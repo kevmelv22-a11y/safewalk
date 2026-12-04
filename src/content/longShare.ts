@@ -1,3 +1,4 @@
+import { i18n } from '../i18n';
 // Nederlandse teksten voor langdurig locatie delen en sms-reserve. Geen "gegarandeerd veilig".
 
 export const SHARE_COPY = {
@@ -14,8 +15,8 @@ export const SHARE_COPY = {
   activeUntilStop: 'Je deelt je locatie tot jij stopt, uiterlijk tot',
   lostTitle: 'Verbinding kwijt',
   lostBody: 'Er komt geen nieuwe locatie meer binnen. Dit is de laatst bekende locatie en tijd. Zodra er weer internet is, komen bewaarde punten binnen.',
-  lastKnown: 'Laatst bekende locatie',
-  noViewers: 'Kies minstens één vertrouwd contact, of zet de meekijklink aan.',
+  lastKnown: i18n.t('ui.parentLast'),
+  noViewers: i18n.t('ui.valLink'),
   ageBlocked: 'Delen kan pas vanaf 16 jaar. Van 13 tot en met 15 jaar kan dit alleen via kindermodus, nadat een ouder of voogd je heeft gekoppeld.',
 } as const;
 

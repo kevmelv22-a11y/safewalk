@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../src/i18n';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -5,7 +7,7 @@ import { getVolumeSendOptIn, setVolumeSendOptIn } from '../src/lib/recordingPref
 import { useMutation } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { Screen, H1, P, Button, Notice, Card } from '../src/components/ui';
-import { QUICK_LOCATION, volumeSentNote } from '../src/content/quickLocation';
+import { volumeSentNote } from '../src/content/quickLocation';
 import { getConsentedLocation } from '../src/lib/locationOnce';
 import { useContacts, useSessions } from '../src/lib/queries';
 import { errorNl } from '../src/lib/convex';
@@ -15,6 +17,7 @@ import { errorNl } from '../src/lib/convex';
  * Stuurt één locatie-push; links en snelkoppelingen versturen nooit automatisch.
  */
 export default function QuickPing() {
+  useTranslation();
   const send = useMutation(api.incidents.sendLiveLocationNow);
   const sessions = useSessions();
   const contacts = useContacts()?.mine;
@@ -27,21 +30,21 @@ export default function QuickPing() {
   const note = volumeSentNote(sent);
   return (
     <Screen>
-      <H1>{QUICK_LOCATION.title}</H1>
-      <P muted>{QUICK_LOCATION.screenIntro}</P>
+      <H1>{i18n.t('ui.quickTitle')}</H1>
+      <P muted>{i18n.t('ui.quickIntro')}</P>
       {note && <Notice kind={note.kind}>{note.text}</Notice>}
       {contacts !== undefined && contacts.length === 0 && (
-        <Notice kind="warn">Je hebt nog geen vertrouwde contacten in de app. Zonder contacten krijgt niemand je locatie.</Notice>
+        <Notice kind="warn">{i18n.t('ui.quickEmpty')}</Notice>
       )}
-      <Button title="Stuur nu naar vertrouwde contacten" loading={busy} onPress={async () => {
+      <Button title={i18n.t('ui.quickSend')} loading={busy} onPress={async () => {
         setBusy(true); setErr(null); setMsg(null);
         try {
           const loc = await getConsentedLocation();
-          if (!loc.locationConsent) { setErr('Geen locatietoestemming: niets verstuurd.'); return; }
+          if (!loc.locationConsent) { setErr(i18n.t('ui.quickNoPerm')); return; }
           const r = await send({ ...loc, sessionId: sessions?.mine?._id });
           setMsg(r.recipients
-            ? `Je locatie is als pushmelding naar ${r.recipients} ${r.recipients === 1 ? 'contact' : 'contacten'} gestuurd. Aflevering is niet gegarandeerd.`
-            : 'Niemand heeft iets gekregen: je hebt nog geen vertrouwde contacten.');
+            ? i18n.t('ui.quickSent', { count: r.recipients, who: r.recipients === 1 ? i18n.t('ui.quickOne') : i18n.t('ui.quickMany') })
+            : i18n.t('ui.quickNobody'));
         } catch (e) { setErr(errorNl(e)); }
         finally { setBusy(false); }
       }} />
@@ -49,14 +52,14 @@ export default function QuickPing() {
       {err && <Notice kind="danger">{err}</Notice>}
       {Platform.OS === 'android' && (
         <Card>
-          <P muted>{QUICK_LOCATION.volumeAndroid}</P>
+          <P muted>{i18n.t('ui.quickAndroid')}</P>
           <Button variant="secondary"
-            title={volOpt ? QUICK_LOCATION.volumeToggleOn : QUICK_LOCATION.volumeToggleOff}
-            hint={QUICK_LOCATION.volumeToggleHint}
+            title={i18n.t(volOpt ? 'ui.quickVolOn' : 'ui.quickVolOff')}
+            hint={i18n.t('ui.quickVolHint')}
             onPress={async () => { const v = !volOpt; await setVolumeSendOptIn(v); setVolOpt(v); }} />
         </Card>
       )}
-      <P muted>{QUICK_LOCATION.shortcuts}</P>
+      <P muted>{i18n.t('ui.quickShortcuts')}</P>
     </Screen>
   );
 }

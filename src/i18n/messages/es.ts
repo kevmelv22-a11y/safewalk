@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { uiByLang } from './ui';
 
 export const es: Catalog = {
   common: {
@@ -185,7 +186,7 @@ export const es: Catalog = {
   },
   age: {
     title: 'Edad',
-    body: 'SafeWalk es a partir de los 13 años. Indica el año y el mes de nacimiento. No pedimos la fecha completa ni un documento.',
+    body: 'SafeWalk es a partir de los 13 años. Indica solo el año de nacimiento. No pedimos el mes, la fecha completa ni un documento.',
     info: 'Es tu propia declaración, no un control de identidad. De los 13 a los 15 años inclusive, las grabaciones, compras, gestión de contactos y el asistente de IA siguen cerrados. La ubicación y el SOS solo son posibles en modo infantil, después de que un padre, madre o tutor dé su consentimiento en su propia cuenta de 16 años o más y os vinculéis. Una casilla o un correo tuyo no cuenta como padre o madre.',
     under13: 'Con menos de 13 años no puedes usar SafeWalk. Puedes eliminar la cuenta en Ajustes.',
     minor: 'Tienes entre 13 y 15 años. Sin vínculo con un adulto responsable, la ubicación, el SOS, los contactos, las grabaciones, las compras y el asistente siguen cerrados.',
@@ -194,7 +195,7 @@ export const es: Catalog = {
     fake: 'Llamada falsa (también funciona antes de los 16)',
     fakeHint: 'Haz sonar el teléfono para salir de una situación incómoda. No se envía nada a otras personas.',
     year: 'Año de nacimiento', month: 'Mes de nacimiento (1-12)', save: 'Guardar la edad',
-    later: 'A partir de los 16, contados por año y mes, se abren las demás funciones. Después no podrás indicar una fecha de nacimiento anterior.',
+    later: 'A partir de los 16 se abren las demás funciones. Sin mes, tu cumpleaños de este año aún no cuenta. Después no podrás indicar un año de nacimiento anterior.',
   },
   connection: {
     onlineTitle: 'Conectado',
@@ -307,7 +308,7 @@ export const es: Catalog = {
     pinFailed: 'No se pudo comprobar el código: {{detail}}',
     AGE_UNDER_13: 'SafeWalk no se puede usar con menos de 13 años.',
     AGE_PARENT_REQUIRED: 'De los 13 a los 15 esas funciones siguen cerradas hasta que un padre, madre o tutor te vincule en modo infantil. Una casilla o un código tuyo no cuenta como padre o madre.',
-    AGE_REQUIRED: 'Indica primero el año y el mes de nacimiento. Sin edad, compartir, grabaciones, contactos, compras y el asistente siguen cerrados.',
+    AGE_REQUIRED: 'Indica primero el año de nacimiento. Sin edad, compartir, grabaciones, contactos, compras y el asistente siguen cerrados.',
     PREMIUM_REQUIRED: 'Esta función forma parte de Premium.',
     CONTACT_LIMIT: 'Cuenta gratuita: como máximo 2 contactos de confianza.',
   },
@@ -327,4 +328,5 @@ export const es: Catalog = {
     t8: 'Contacto: support@vonkbyte.nl. Siempre puedes eliminar tu cuenta en la app.',
   },
   flow: flowByLang.es,
+  ui: uiByLang.es,
 };

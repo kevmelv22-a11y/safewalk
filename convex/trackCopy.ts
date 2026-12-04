@@ -120,7 +120,7 @@ const en: TrackCopy = {
   keyNote: '🔑 This link works like a key: do not forward it. SafeWalk is not an emergency service and does not call 112.',
   inviteTitle: 'Want a safer way home too?',
   inviteBody: 'Let friends follow along until you arrive, with check-in and an alarm.',
-  download: 'Download SafeWalk',
+  download: 'Get SafeWalk',
   underway: 'On the way',
   grace: 'Arrival time passed',
   missed: 'Check-in missed',

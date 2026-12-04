@@ -255,6 +255,7 @@ export type UiStrings = {
   watchPrivacy: string;
   watchStops: string;
   watchLeft: string;
+  timePassed: string;
   parentLoading: string;
   parentGone: string;
   parentUpdated: string;
@@ -766,6 +767,7 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     watchPrivacy: '🔒 Privacy-check-in: je ziet alleen de status. Locatie, batterij en route worden pas zichtbaar bij een gemiste check-in of SOS.',
     watchStops: 'Delen stopt',
     watchLeft: 'nog {{time}}',
+    timePassed: 'Verwachte tijd verstreken',
     parentLoading: 'Laden…',
     parentGone: 'Deze koppeling is niet gevonden of ingetrokken.',
     parentUpdated: 'Contacten bijgewerkt.',
@@ -1275,6 +1277,7 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     watchPrivacy: '🔒 Privacy check-in: you only see the status. Location, battery and route become visible only on a missed check-in or SOS.',
     watchStops: 'Sharing stops',
     watchLeft: '{{time}} left',
+    timePassed: 'The expected time has passed',
     parentLoading: 'Loading…',
     parentGone: 'This link was not found, or it has been revoked.',
     parentUpdated: 'Contacts updated.',
@@ -1784,6 +1787,7 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     watchPrivacy: '🔒 Privatsphäre-Check-in: du siehst nur den Status. Standort, Akku und Route werden erst bei einem verpassten Check-in oder bei SOS sichtbar.',
     watchStops: 'Teilen endet',
     watchLeft: 'noch {{time}}',
+    timePassed: 'Die erwartete Zeit ist vorbei',
     parentLoading: 'Wird geladen…',
     parentGone: 'Diese Verknüpfung wurde nicht gefunden oder wurde zurückgezogen.',
     parentUpdated: 'Kontakte aktualisiert.',
@@ -2293,6 +2297,7 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     watchPrivacy: '🔒 Check-in privé : tu ne vois que le statut. Position, batterie et trajet ne deviennent visibles qu’en cas de check-in manqué ou de SOS.',
     watchStops: 'Le partage s’arrête',
     watchLeft: 'encore {{time}}',
+    timePassed: 'L’heure prévue est passée',
     parentLoading: 'Chargement…',
     parentGone: 'Ce lien n’a pas été trouvé, ou il a été retiré.',
     parentUpdated: 'Contacts mis à jour.',
@@ -2802,6 +2807,7 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     watchPrivacy: '🔒 Check-in privado: solo ves el estado. Ubicación, batería y ruta solo se ven si falta un check-in o hay un SOS.',
     watchStops: 'El compartir se detiene',
     watchLeft: 'quedan {{time}}',
+    timePassed: 'Ya pasó la hora prevista',
     parentLoading: 'Cargando…',
     parentGone: 'Este vínculo no se ha encontrado o se ha retirado.',
     parentUpdated: 'Contactos actualizados.',
@@ -3311,6 +3317,7 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     watchPrivacy: '🔒 Gizli check-in: yalnızca durumu görürsün. Konum, pil ve rota ancak kaçırılan bir check-in veya SOS’ta görünür.',
     watchStops: 'Paylaşım durur',
     watchLeft: '{{time}} kaldı',
+    timePassed: 'Beklenen saat geçti',
     parentLoading: 'Yükleniyor…',
     parentGone: 'Bu bağ bulunamadı veya geri çekildi.',
     parentUpdated: 'Kişiler güncellendi.',
@@ -3820,6 +3827,7 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     watchPrivacy: '🔒 تسجيل وصول بخصوصية: ترى الحالة فقط. الموقع والبطارية والمسار تظهر فقط عند تسجيل وصول فائت أو SOS.',
     watchStops: 'تتوقف المشاركة',
     watchLeft: 'تبقّى {{time}}',
+    timePassed: 'تجاوز الوقت المتوقع',
     parentLoading: 'جارٍ التحميل…',
     parentGone: 'لم يُعثر على هذا الربط أو سُحب.',
     parentUpdated: 'تم تحديث جهات الاتصال.',
@@ -4329,6 +4337,7 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     watchPrivacy: '🔒 Prywatny check-in: widzisz tylko status. Lokalizacja, bateria i trasa stają się widoczne dopiero przy pominiętym check-inie albo SOS.',
     watchStops: 'Udostępnianie się kończy',
     watchLeft: 'zostało {{time}}',
+    timePassed: 'Przewidywany czas minął',
     parentLoading: 'Ładowanie…',
     parentGone: 'Nie znaleziono tego powiązania albo zostało wycofane.',
     parentUpdated: 'Kontakty zaktualizowane.',

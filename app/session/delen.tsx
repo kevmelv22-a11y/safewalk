@@ -112,7 +112,7 @@ export default function Delen() {
 
       <Card>
         <P>{t('flow.share.who')}</P>
-        {contacts.length === 0 && <P muted>{t('flow.share.noContacts')} {LINK_ONLY_HINT}</P>}
+        {contacts.length === 0 && <P muted>{t('flow.share.noContacts')} {t('ui.linkOnly')}</P>}
         {contacts.map((c) => (
           <Button key={c.userId} title={`${sel.includes(c.userId) ? '✓ ' : ''}${c.name}`} variant={sel.includes(c.userId) ? 'success' : 'secondary'} onPress={() => toggle(c.userId)} />
         ))}
@@ -123,9 +123,9 @@ export default function Delen() {
         {withLink && (<>
           <P muted>{t('flow.share.linkHow')}</P>
           <Choice label={t('flow.share.linkDuration')} value={linkDuration} onChange={setLinkDuration} options={LINK_DURATIONS.map((d) => ({ value: d, label: linkLabel(d) }))} />
-          <Toggle value={withCode} onChange={setWithCode} title={t('flow.share.codeToggle')} hint={CODE_HINT} />
-          <Notice kind="warn">{LINK_KEY_WARNING}</Notice>
-          <P muted>{VIEWER_ALERTS_HINT}</P>
+          <Toggle value={withCode} onChange={setWithCode} title={t('flow.share.codeToggle')} hint={t('ui.codeHint')} />
+          <Notice kind="warn">{t('ui.linkKey')}</Notice>
+          <P muted>{t('ui.viewerAlerts')}</P>
         </>)}
       </Card>
 

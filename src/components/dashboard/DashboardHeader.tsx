@@ -12,7 +12,7 @@ export function DashboardHeader() {
       <Image
         source={require('../../../assets/logo-full.png')}
         accessibilityRole="image"
-        accessibilityLabel="SafeWalk logo"
+        accessibilityLabel={tr('ui.logo')}
         style={styles.logo}
         resizeMode="contain"
       />

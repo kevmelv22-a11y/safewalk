@@ -1,0 +1,20 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "SafeWalk nutzt deinen Standort, um deine Fahrt mit Kontakten zu teilen, die du wählst, ein Ziel auf der Karte zu zeigen und deinen zuletzt bekannten Standort bei SOS mitzuschicken.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Während einer Fahrt, die du selbst startest, teilt SafeWalk deinen Standort auch, wenn die App im Hintergrund ist oder der Bildschirm aus ist, damit die gewählten Kontakte mitsehen können. Das Teilen endet, wenn du die Fahrt beendest.",
+    "NSLocationAlwaysUsageDescription": "Während einer Fahrt, die du selbst startest, teilt SafeWalk deinen Standort auch im Hintergrund. Das Teilen endet, wenn du die Fahrt beendest.",
+    "NSContactsUsageDescription": "SafeWalk nutzt deine Kontakte nur, damit du eine Person wählen kannst. Wir lesen nur Name und Telefonnummer dieser Person, nie dein ganzes Adressbuch.",
+    "NSCameraUsageDescription": "SafeWalk nutzt die Kamera nur für die Taschenlampe während eines Gefahrenalarms, den du startest.",
+    "NSMicrophoneUsageDescription": "SafeWalk nimmt Ton auf, wenn du „Ich fühle mich nicht sicher“ einschaltest. Nur wenn du das extra einschaltest, läuft die Aufnahme im Hintergrund oder bei gesperrtem Bildschirm weiter (mit sichtbarer Meldung). Die Aufnahme endet, wenn du sie beendest.",
+    "NSFaceIDUsageDescription": "SafeWalk nutzt Face ID nur, um einen vergessenen Sicherheitscode wiederherzustellen. Der Zugangscode deines Telefons wird nicht gelesen oder gespeichert."
+  },
+  "android": {
+    "safewalk_location_when_in_use": "SafeWalk nutzt deinen Standort, um deine Fahrt mit Kontakten zu teilen, die du wählst, ein Ziel auf der Karte zu zeigen und deinen zuletzt bekannten Standort bei SOS mitzuschicken.",
+    "safewalk_location_always_when_in_use": "Während einer Fahrt, die du selbst startest, teilt SafeWalk deinen Standort auch, wenn die App im Hintergrund ist oder der Bildschirm aus ist, damit die gewählten Kontakte mitsehen können. Das Teilen endet, wenn du die Fahrt beendest.",
+    "safewalk_location_always": "Während einer Fahrt, die du selbst startest, teilt SafeWalk deinen Standort auch im Hintergrund. Das Teilen endet, wenn du die Fahrt beendest.",
+    "safewalk_contacts": "SafeWalk nutzt deine Kontakte nur, damit du eine Person wählen kannst. Wir lesen nur Name und Telefonnummer dieser Person, nie dein ganzes Adressbuch.",
+    "safewalk_camera": "SafeWalk nutzt die Kamera nur für die Taschenlampe während eines Gefahrenalarms, den du startest.",
+    "safewalk_microphone": "SafeWalk nimmt Ton auf, wenn du „Ich fühle mich nicht sicher“ einschaltest. Nur wenn du das extra einschaltest, läuft die Aufnahme im Hintergrund oder bei gesperrtem Bildschirm weiter (mit sichtbarer Meldung). Die Aufnahme endet, wenn du sie beendest.",
+    "safewalk_face_id": "SafeWalk nutzt Face ID nur, um einen vergessenen Sicherheitscode wiederherzustellen. Der Zugangscode deines Telefons wird nicht gelesen oder gespeichert."
+  }
+}

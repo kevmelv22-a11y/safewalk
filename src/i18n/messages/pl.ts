@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { uiByLang } from './ui';
 
 export const pl: Catalog = {
   common: {
@@ -176,7 +177,7 @@ export const pl: Catalog = {
   },
   age: {
     title: 'Wiek',
-    body: 'SafeWalk jest od 13 lat. Podaj rok i miesiąc urodzenia. Nie prosimy o pełną datę ani dokument.',
+    body: 'SafeWalk jest od 13 lat. Podaj tylko rok urodzenia. Nie prosimy o miesiąc, pełną datę ani dokument.',
     info: 'To twoje własne oświadczenie, nie weryfikacja tożsamości. Od 13 do 15 lat włącznie nagrania, zakupy, zarządzanie kontaktami i asystent AI zostają wyłączone. Lokalizacja i SOS są możliwe tylko w trybie dziecka, gdy rodzic lub opiekun wyrazi zgodę na własnym koncie 16+ i was połączy. Ptaszka albo e-mail od ciebie nie liczy się jako rodzic.',
     under13: 'Poniżej 13 lat nie możesz używać SafeWalk. Konto możesz usunąć w Ustawieniach.',
     minor: 'Masz od 13 do 15 lat. Bez połączenia z rodzicem lokalizacja, SOS, kontakty, nagrania, zakupy i asystent zostają wyłączone.',
@@ -185,7 +186,7 @@ export const pl: Catalog = {
     fake: 'Fałszywe połączenie (działa też przed 16. rokiem)',
     fakeHint: 'Niech telefon zadzwoni, żeby wyjść z niezręcznej sytuacji. Nic nie idzie do innych osób.',
     year: 'Rok urodzenia', month: 'Miesiąc urodzenia (1-12)', save: 'Zapisz wiek',
-    later: 'Od 16 lat, liczonych rokiem i miesiącem, otwierają się pozostałe funkcje. Wcześniejszej daty urodzenia nie wpiszesz już później.',
+    later: 'Od 16 lat otwierają się pozostałe funkcje. Bez miesiąca urodziny w tym roku jeszcze się nie liczą. Wcześniejszego roku urodzenia nie wpiszesz już później.',
   },
   connection: {
     onlineTitle: 'Połączono',
@@ -298,7 +299,7 @@ export const pl: Catalog = {
     pinFailed: 'Nie udało się sprawdzić kodu: {{detail}}',
     AGE_UNDER_13: 'SafeWalk nie działa poniżej 13 lat.',
     AGE_PARENT_REQUIRED: 'Od 13 do 15 lat te funkcje zostają wyłączone, aż rodzic lub opiekun połączy cię w trybie dziecka. Ptaszka albo kod od ciebie nie liczy się jako rodzic.',
-    AGE_REQUIRED: 'Najpierw podaj rok i miesiąc urodzenia. Bez wieku udostępnianie, nagrania, kontakty, zakupy i asystent zostają wyłączone.',
+    AGE_REQUIRED: 'Najpierw podaj rok urodzenia. Bez wieku udostępnianie, nagrania, kontakty, zakupy i asystent zostają wyłączone.',
     PREMIUM_REQUIRED: 'Ta funkcja jest częścią Premium.',
     CONTACT_LIMIT: 'Darmowe konto: najwyżej 2 zaufane kontakty.',
   },
@@ -318,4 +319,5 @@ export const pl: Catalog = {
     t8: 'Kontakt: support@vonkbyte.nl. Konto możesz zawsze usunąć w aplikacji.',
   },
   flow: flowByLang.pl,
+  ui: uiByLang.pl,
 };

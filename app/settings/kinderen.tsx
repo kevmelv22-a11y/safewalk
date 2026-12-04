@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../convex/_generated/api';
 import { Screen, H1, P, Button, Card, Notice } from '../../src/components/ui';
 import { Toggle } from '../../src/components/Choice';
-import { CHILD_CONSENT_NL } from '../../src/lib/childConsent';
 import { errorNl } from '../../src/lib/convex';
 
 export default function KinderenSettings() {
@@ -37,7 +36,7 @@ export default function KinderenSettings() {
     <Screen>
       <H1>{t('flow.kids.title')}</H1>
       <Notice kind="warn">{t('flow.kids.warn')}</Notice>
-      <P>{CHILD_CONSENT_NL}</P>
+      <P>{t('ui.childConsent')}</P>
       <Toggle value={consent} onChange={setConsent} title={t('flow.kids.consentTitle')} hint={t('flow.kids.consentHint')} />
       <Button title={t('flow.kids.make')} onPress={make} loading={busy} disabled={!consent} />
       {code && (

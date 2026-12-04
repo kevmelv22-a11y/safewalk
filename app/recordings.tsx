@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../src/i18n';
 import { useMutation, useQuery } from 'convex/react';
 import { useAuthToken } from '@convex-dev/auth/react';
 import { api } from '../convex/_generated/api';
@@ -19,6 +21,7 @@ import type { Id } from '../convex/_generated/dataModel';
 type Playing = { id: string; bytes: Uint8Array; mime: string };
 
 export default function RecordingsScreen() {
+  useTranslation();
   const list = useQuery(api.recordings.listMine) ?? [];
   const shared = useQuery(api.recordings.listSharedWithMe) ?? [];
   const contactKeys = useQuery(api.deviceCrypto.contactPublicKeys) ?? [];
@@ -76,30 +79,30 @@ export default function RecordingsScreen() {
 
   return (
     <Screen>
-      <H1>Audio-opnames</H1>
-      <P muted>Nieuwe opnames worden op dit apparaat versleuteld (AES-256-GCM) vóór upload; de server krijgt de sleutel niet. Oude opnames zonder versleuteling staan gelabeld als ‘niet versleuteld’. Dit is geen volledig bewezen end-to-end-systeem: de server levert de publieke sleutels van contacten (zie vingerafdrukken hieronder).</P>
+      <H1>{i18n.t('ui.recTitle')}</H1>
+      <P muted>{i18n.t('ui.recIntro')}</P>
       <Notice kind="warn">{KEY_LOSS_WARNING}</Notice>
       {webKeyStorageWarning() && <Notice kind="warn">{webKeyStorageWarning()}</Notice>}
 
-      <H1>Jouw sleutel</H1>
-      <P muted>{myFp ? `Vingerafdruk: ${myFp}` : 'Nog geen sleutel op dit apparaat. Zonder sleutel kunnen contacten geen opnames met je delen.'}</P>
-      {!myFp && <Button title="Sleutel aanmaken en registreren" variant="secondary" onPress={() => register(false)} />}
-      {myFp && <Button title="Sleutel opnieuw registreren" variant="secondary" onPress={() => register(false)} />}
-      {myFp && <Button title="Sleutel vervangen (oude opnames voor jou onleesbaar)" variant="danger" onPress={() => register(true)} />}
+      <H1>{i18n.t('ui.recYourKey')}</H1>
+      <P muted>{myFp ? `Vingerafdruk: ${myFp}` : i18n.t('ui.recNoKeyYet')}</P>
+      {!myFp && <Button title={i18n.t('ui.recCreate')} variant="secondary" onPress={() => register(false)} />}
+      {myFp && <Button title={i18n.t('ui.recReregister')} variant="secondary" onPress={() => register(false)} />}
+      {myFp && <Button title={i18n.t('ui.recReplace')} variant="danger" onPress={() => register(true)} />}
 
-      <H1>Sleutels van contacten</H1>
-      <P muted>Vergelijk de vingerafdruk persoonlijk of via een ander kanaal met je contact. Na verificatie deelt de app alleen nog met precies die sleutel; verandert hij, dan wordt niet gedeeld tot je opnieuw verifieert.</P>
-      {contactKeys.length === 0 && <P muted>Geen contacten met een geregistreerde sleutel.</P>}
+      <H1>{i18n.t('ui.recContactKeys')}</H1>
+      <P muted>{i18n.t('ui.recFinger')}</P>
+      {contactKeys.length === 0 && <P muted>{i18n.t('ui.recNoKeys')}</P>}
       {contactKeys.map((c) => {
         const pinned = pins[c.userId];
         const fp = keyFingerprint(fromHex(c.publicKeyX25519));
-        const state = !pinned ? 'niet geverifieerd' : pinned === c.publicKeyX25519 ? 'geverifieerd ✓' : '⚠️ SLEUTEL GEWIJZIGD sinds verificatie — er wordt niet gedeeld';
+        const state = !pinned ? i18n.t('ui.recUnverified') : pinned === c.publicKeyX25519 ? 'geverifieerd ✓' : '⚠️ SLEUTEL GEWIJZIGD sinds verificatie — er wordt niet gedeeld';
         return (
           <Card key={c.userId}>
             <P>{c.displayName ?? 'Contact'} · {state}</P>
             <P muted>{fp}</P>
-            {pinned !== c.publicKeyX25519 && <Button title="Ik heb deze vingerafdruk gecontroleerd" variant="secondary" onPress={async () => { await pinContactKey(c.userId, c.publicKeyX25519); setPinTick((x) => x + 1); }} />}
-            {pinned && <Button title="Verificatie intrekken" variant="secondary" onPress={async () => { await unpinContactKey(c.userId); setPinTick((x) => x + 1); }} />}
+            {pinned !== c.publicKeyX25519 && <Button title={i18n.t('ui.recVerified')} variant="secondary" onPress={async () => { await pinContactKey(c.userId, c.publicKeyX25519); setPinTick((x) => x + 1); }} />}
+            {pinned && <Button title={i18n.t('ui.recUnverify')} variant="secondary" onPress={async () => { await unpinContactKey(c.userId); setPinTick((x) => x + 1); }} />}
           </Card>
         );
       })}
@@ -107,27 +110,27 @@ export default function RecordingsScreen() {
       {Platform.OS !== 'web' && (
         <Button variant="secondary"
           title={bgRec ? 'Opname op achtergrond: AAN (tik om uit te zetten)' : 'Opname op achtergrond: UIT (tik om aan te zetten)'}
-          hint="Alleen voor opnames die jij start. iOS toont de oranje microfoonstip, Android een vaste melding. Het systeem kan de opname alsnog stoppen."
+          hint={i18n.t('ui.recBgHint')}
           onPress={async () => { const v = !bgRec; await setBackgroundRecordingOptIn(v); setBgRec(v); }} />
       )}
-      {Platform.OS !== 'web' && <P muted>Achtergrond-opname geldt alleen voor opnames die jij start; iOS toont de oranje microfoonstip, Android een vaste melding. Het systeem kan de opname alsnog stoppen.</P>}
+      {Platform.OS !== 'web' && <P muted>{i18n.t('ui.recBgBody')}</P>}
       <RecordingControls />
       {msg && <Notice kind="ok">{msg}</Notice>}
       {err && <Notice kind="danger">{err}</Notice>}
 
-      <H1>Jouw opnames</H1>
-      {list.length === 0 && <P muted>Geen opnames.</P>}
+      <H1>{i18n.t('ui.recYours')}</H1>
+      {list.length === 0 && <P muted>{i18n.t('ui.recNone')}</P>}
       {list.map((r) => (
         <Card key={r.id}>
           <P>{new Date(r.createdAt).toLocaleString('nl-NL')} · {Math.round(r.byteSize / 1024)} KB</P>
-          <P muted>{r.encryption === 'e2e-v1' ? 'Versleuteld (sleutel alleen op het apparaat dat opnam)' : 'Niet versleuteld (oude opname)'}</P>
-          <Button title="Afspelen" variant="secondary" onPress={() => open(r.id)} />
+          <P muted>{r.encryption === 'e2e-v1' ? i18n.t('ui.recEncrypted') : i18n.t('ui.recPlain')}</P>
+          <Button title={i18n.t('ui.play')} variant="secondary" onPress={() => open(r.id)} />
           {player(r.id)}
           {r.encryption === 'e2e-v1' && (
-            <Button title="Sleutel voor externe link kopiëren" variant="secondary" onPress={async () => {
+            <Button title={i18n.t('ui.recCopyKey')} variant="secondary" onPress={async () => {
               try {
                 const dek = await loadLocalDek(r.id);
-                if (!dek) { setErr('De sleutel staat niet op dit apparaat (alleen op het apparaat dat opnam).'); return; }
+                if (!dek) { setErr(i18n.t('ui.recNoDek')); return; }
                 const frag = encodeFragmentKey(dek);
                 dek.fill(0);
                 const text = `Plak dit achter de SafeWalk-opnamelink (na het #-teken blijft het op het toestel van de ontvanger):\n${frag}`;
@@ -138,23 +141,23 @@ export default function RecordingsScreen() {
               } catch (e) { setErr(errorNl(e)); }
             }} />
           )}
-          <Button title="Verwijderen" variant="danger" onPress={async () => {
+          <Button title={i18n.t('ui.remove')} variant="danger" onPress={async () => {
             try {
               if (playing?.id === r.id) setPlaying(null);
               await remove({ id: r.id as Id<'recordings'> });
               await deleteLocalDek(r.id);
-              setMsg('Opname en gedeelde sleutels verwijderd. Kopieën die al gedownload zijn, kunnen niet worden ingetrokken.');
+              setMsg(i18n.t('ui.recDeleted'));
             } catch (e) { setErr(errorNl(e)); }
           }} />
         </Card>
       ))}
 
-      <H1>Met mij gedeeld</H1>
-      {shared.length === 0 && <P muted>Niemand heeft (versleuteld) een opname met jou gedeeld.</P>}
+      <H1>{i18n.t('ui.recShared')}</H1>
+      {shared.length === 0 && <P muted>{i18n.t('ui.recSharedNone')}</P>}
       {shared.map((r) => (
         <Card key={r.id}>
           <P>{new Date(r.createdAt).toLocaleString('nl-NL')} · {Math.round(r.byteSize / 1024)} KB · versleuteld</P>
-          <Button title="Afspelen" variant="secondary" onPress={() => open(r.id)} />
+          <Button title={i18n.t('ui.play')} variant="secondary" onPress={() => open(r.id)} />
           {player(r.id)}
         </Card>
       ))}

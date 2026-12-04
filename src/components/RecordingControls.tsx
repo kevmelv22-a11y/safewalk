@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../i18n';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from 'expo-audio';
@@ -14,6 +16,7 @@ import { getBackgroundRecordingOptIn } from '../lib/recordingPrefs';
 
 /** Zichtbare opname-UI; default e2e-v1 encrypt vóór upload. */
 export function RecordingControls() {
+  useTranslation();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const me = useQuery(api.profiles.me);
   const contactKeys = useQuery(api.deviceCrypto.contactPublicKeys) ?? [];
@@ -77,8 +80,8 @@ export function RecordingControls() {
   return (
     <>
       <Notice kind="warn">{KEY_LOSS_WARNING}</Notice>
-      {active && <Notice kind="danger">🔴 OPNAME BEZIG</Notice>}
-      {!active ? <Button title="Start opname (toestemming, E2E-upload)" onPress={start} /> : <Button title="Stop en versleuteld uploaden" variant="danger" onPress={stop} loading={busy} />}
+      {active && <Notice kind="danger">{i18n.t('ui.recBusy')}</Notice>}
+      {!active ? <Button title={i18n.t('ui.recStart')} onPress={start} /> : <Button title={i18n.t('ui.recStop')} variant="danger" onPress={stop} loading={busy} />}
       {msg && <Notice kind="ok">{msg}</Notice>}
       {err && <Notice kind="danger">{err}</Notice>}
     </>

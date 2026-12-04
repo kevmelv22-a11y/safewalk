@@ -1,3 +1,4 @@
+import { i18n } from '../i18n';
 /**
  * Nep-oproep: een realistisch inkomend gesprek om uit een vervelende situatie te komen.
  * Pure logica (geen native imports), zodat het goed te testen is.
@@ -79,9 +80,9 @@ export function callerNumberIssue(raw: string | null | undefined): string | null
   const trimmed = String(raw ?? '').trim();
   if (!trimmed) return null;
   const digits = trimmed.replace(/\D/g, '');
-  if (BLOCKED_NUMBERS.has(digits)) return 'Dit nummer wordt niet op het scherm gezet. SafeWalk belt geen hulpdiensten.';
-  if (digits.length < 3) return 'Gebruik minstens 3 cijfers, of laat het nummer leeg.';
-  if (digits.length > 15) return 'Dit nummer is te lang.';
+  if (BLOCKED_NUMBERS.has(digits)) return i18n.t('ui.fakeBlocked');
+  if (digits.length < 3) return i18n.t('ui.fakeShort');
+  if (digits.length > 15) return i18n.t('ui.fakeLong');
   return null;
 }
 

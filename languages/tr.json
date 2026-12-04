@@ -1,0 +1,20 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "SafeWalk konumunu, seçtiğin kişilerle yolculuğunu paylaşmak, haritada bir varış göstermek ve SOS ile son bilinen konumunu göndermek için kullanır.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Kendin başlattığın bir yolculukta SafeWalk, uygulama arkadayken veya ekran kapalıyken de konumunu paylaşır; seçtiğin kişiler takip edebilsin diye. Paylaşım, yolculuğu bitirince durur.",
+    "NSLocationAlwaysUsageDescription": "Kendin başlattığın bir yolculukta SafeWalk konumunu arka planda da paylaşır. Paylaşım, yolculuğu bitirince durur.",
+    "NSContactsUsageDescription": "SafeWalk kişilerini yalnızca birini seçebilmen için kullanır. Yalnızca o kişinin adını ve telefonunu okuruz, tüm rehberi asla.",
+    "NSCameraUsageDescription": "SafeWalk kamerayı yalnızca senin başlattığın bir tehlike alarmında el feneri için kullanır.",
+    "NSMicrophoneUsageDescription": "SafeWalk, «Kendimi güvende hissetmiyorum» dediğinde ses kaydeder. Kayıt, bunu ayrıca açarsan arka planda veya kilit ekranında (görünür bir bildirimle) sürer. Kaydı sen bitirince durur.",
+    "NSFaceIDUsageDescription": "SafeWalk Face ID’yi yalnızca unutulan bir güvenlik kodunu kurtarmak için kullanır. Telefonunun şifresi okunmaz ve saklanmaz."
+  },
+  "android": {
+    "safewalk_location_when_in_use": "SafeWalk konumunu, seçtiğin kişilerle yolculuğunu paylaşmak, haritada bir varış göstermek ve SOS ile son bilinen konumunu göndermek için kullanır.",
+    "safewalk_location_always_when_in_use": "Kendin başlattığın bir yolculukta SafeWalk, uygulama arkadayken veya ekran kapalıyken de konumunu paylaşır; seçtiğin kişiler takip edebilsin diye. Paylaşım, yolculuğu bitirince durur.",
+    "safewalk_location_always": "Kendin başlattığın bir yolculukta SafeWalk konumunu arka planda da paylaşır. Paylaşım, yolculuğu bitirince durur.",
+    "safewalk_contacts": "SafeWalk kişilerini yalnızca birini seçebilmen için kullanır. Yalnızca o kişinin adını ve telefonunu okuruz, tüm rehberi asla.",
+    "safewalk_camera": "SafeWalk kamerayı yalnızca senin başlattığın bir tehlike alarmında el feneri için kullanır.",
+    "safewalk_microphone": "SafeWalk, «Kendimi güvende hissetmiyorum» dediğinde ses kaydeder. Kayıt, bunu ayrıca açarsan arka planda veya kilit ekranında (görünür bir bildirimle) sürer. Kaydı sen bitirince durur.",
+    "safewalk_face_id": "SafeWalk Face ID’yi yalnızca unutulan bir güvenlik kodunu kurtarmak için kullanır. Telefonunun şifresi okunmaz ve saklanmaz."
+  }
+}

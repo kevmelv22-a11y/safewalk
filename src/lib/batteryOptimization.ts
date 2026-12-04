@@ -1,10 +1,11 @@
+import { i18n } from '../i18n';
 import { Linking, Platform } from 'react-native';
 
 export const BATTERY_HINT_ANDROID_NL =
-  'Sommige telefoons zetten SafeWalk stil als het scherm uit is, ook met een zichtbare melding. Zet accu-optimalisatie voor SafeWalk uit in de instellingen van je telefoon als je locatie wilt blijven delen. SafeWalk kan dit niet zelf afdwingen, en delen is daarmee niet gegarandeerd.';
+  i18n.t('ui.batteryAndroid');
 
 export const BATTERY_HINT_IOS_NL =
-  'Op iPhone kan een laagenergie-stand locatie-updates beperken. Laat SafeWalk open of in de app-wisselaar staan tijdens je reis. Delen met het scherm uit is niet gegarandeerd.';
+  i18n.t('ui.batteryIos');
 
 export const BATTERY_HINT_NL = Platform.OS === 'ios' ? BATTERY_HINT_IOS_NL : BATTERY_HINT_ANDROID_NL;
 

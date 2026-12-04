@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../i18n';
 import { useState } from 'react';
 import { Share } from 'react-native';
 import * as Linking from 'expo-linking';
@@ -7,10 +9,11 @@ import { api } from '../../convex/_generated/api';
 import { Button, Card, Field, Notice, P } from './ui';
 import { errorNl } from '../lib/convex';
 import { parseInviteToken } from '../lib/safety';
-import { inviteMessage, REFERRAL_COPY } from '../lib/referralCopy';
+import { inviteMessage } from '../lib/referralCopy';
 import { useProfile } from '../lib/queries';
 
 export function InvitePanel() {
+  useTranslation();
   const createInvitation = useMutation(api.contacts.createInvitation);
   const referral = useQuery(api.referrals.mine);
   const adult = useProfile()?.ageStatus === 'adult';
@@ -25,13 +28,13 @@ export function InvitePanel() {
   };
   return (
     <Card>
-      <P>Uitnodigen</P>
-      <P muted>De link is persoonlijk en 7 dagen geldig. Deel hem alleen met de persoon die je wilt uitnodigen.</P>
-      {reward && <Notice kind="ok">🎁 {REFERRAL_COPY.title}. {REFERRAL_COPY.explain}</Notice>}
-      <Button title="Uitnodigingslink delen" onPress={create} loading={busy} />
-      <Field label="Uitnodiging ontvangen? Plak de link of code" value={code} onChangeText={setCode} autoCapitalize="none" />
-      <Button title="Uitnodiging openen" variant="secondary" disabled={!code} onPress={() => {
-        const tok = parseInviteToken(code); if (!tok) return setErr('Ongeldige link of code.'); router.push(`/invite/${tok}`);
+      <P>{i18n.t('ui.inviteHead')}</P>
+      <P muted>{i18n.t('ui.inviteBody')}</P>
+      {reward && <Notice kind="ok">🎁 {i18n.t('ui.referralTitle')}. {i18n.t('ui.referralExplain')}</Notice>}
+      <Button title={i18n.t('ui.inviteShare')} onPress={create} loading={busy} />
+      <Field label={i18n.t('ui.invitePaste')} value={code} onChangeText={setCode} autoCapitalize="none" />
+      <Button title={i18n.t('ui.inviteOpen')} variant="secondary" disabled={!code} onPress={() => {
+        const tok = parseInviteToken(code); if (!tok) return setErr(i18n.t('ui.eINVITATION_INVALID')); router.push(`/invite/${tok}`);
       }} />
       {err && <Notice kind="danger">{err}</Notice>}
     </Card>

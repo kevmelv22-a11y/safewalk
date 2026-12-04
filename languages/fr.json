@@ -1,0 +1,20 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "SafeWalk utilise ta position pour partager ton trajet avec les contacts que tu choisis, pour montrer une destination sur la carte et pour joindre ta dernière position connue à un SOS.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Pendant un trajet que tu lances toi-même, SafeWalk partage aussi ta position quand l’app est en arrière-plan ou que l’écran est éteint, pour que les contacts choisis puissent suivre. Le partage s’arrête quand tu termines le trajet.",
+    "NSLocationAlwaysUsageDescription": "Pendant un trajet que tu lances toi-même, SafeWalk partage aussi ta position en arrière-plan. Le partage s’arrête quand tu termines le trajet.",
+    "NSContactsUsageDescription": "SafeWalk utilise tes contacts seulement pour que tu choisisses une personne. Nous lisons seulement le nom et le numéro de cette personne, jamais tout ton carnet.",
+    "NSCameraUsageDescription": "SafeWalk utilise la caméra seulement pour la lampe pendant une alarme de danger que tu lances.",
+    "NSMicrophoneUsageDescription": "SafeWalk enregistre le son quand tu actives « Je ne me sens pas en sécurité ». L’enregistrement ne continue en arrière-plan ou sur l’écran verrouillé (avec un avis visible) que si tu l’actives à part. Il s’arrête quand tu y mets fin.",
+    "NSFaceIDUsageDescription": "SafeWalk utilise Face ID seulement pour retrouver un code de sécurité oublié. Le code d’accès de ton téléphone n’est ni lu ni enregistré."
+  },
+  "android": {
+    "safewalk_location_when_in_use": "SafeWalk utilise ta position pour partager ton trajet avec les contacts que tu choisis, pour montrer une destination sur la carte et pour joindre ta dernière position connue à un SOS.",
+    "safewalk_location_always_when_in_use": "Pendant un trajet que tu lances toi-même, SafeWalk partage aussi ta position quand l’app est en arrière-plan ou que l’écran est éteint, pour que les contacts choisis puissent suivre. Le partage s’arrête quand tu termines le trajet.",
+    "safewalk_location_always": "Pendant un trajet que tu lances toi-même, SafeWalk partage aussi ta position en arrière-plan. Le partage s’arrête quand tu termines le trajet.",
+    "safewalk_contacts": "SafeWalk utilise tes contacts seulement pour que tu choisisses une personne. Nous lisons seulement le nom et le numéro de cette personne, jamais tout ton carnet.",
+    "safewalk_camera": "SafeWalk utilise la caméra seulement pour la lampe pendant une alarme de danger que tu lances.",
+    "safewalk_microphone": "SafeWalk enregistre le son quand tu actives « Je ne me sens pas en sécurité ». L’enregistrement ne continue en arrière-plan ou sur l’écran verrouillé (avec un avis visible) que si tu l’actives à part. Il s’arrête quand tu y mets fin.",
+    "safewalk_face_id": "SafeWalk utilise Face ID seulement pour retrouver un code de sécurité oublié. Le code d’accès de ton téléphone n’est ni lu ni enregistré."
+  }
+}

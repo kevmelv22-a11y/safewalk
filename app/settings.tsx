@@ -18,13 +18,12 @@ import { resetPurchases } from '../src/lib/purchases';
 import { ThemePicker } from '../src/components/ThemePicker';
 import { applyThemeSkinFromQuery } from '../src/store/theme';
 import { maybePromptQsTile } from '../src/lib/nativeEntryPoints';
-import { QUICK_LOCATION } from '../src/content/quickLocation';
 import { pushResultNl, tileResultNl } from '../src/lib/settingsCopy';
 import { registerPush } from '../src/lib/notifications';
 import { Toggle } from '../src/components/Choice';
 import { getShakeOptIn, setShakeOptIn } from '../src/lib/shake';
 import { getFallOptIn, setFallOptIn } from '../src/lib/fallDetect';
-import { BATTERY_HINT_NL, openBatteryOptimizationSettings } from '../src/lib/batteryOptimization';
+import { openBatteryOptimizationSettings } from '../src/lib/batteryOptimization';
 
 export default function Settings() {
   const params = useLocalSearchParams<{ theme?: string | string[] }>();
@@ -92,10 +91,10 @@ export default function Settings() {
       </Card>
       <Card>
         <P>{t('settings.shortcuts')}</P>
-        <P muted>{QUICK_LOCATION.shortcuts}</P>
-        {Platform.OS === 'android' && <P muted>{QUICK_LOCATION.volumeAndroid}</P>}
+        <P muted>{t('ui.quickShortcuts')}</P>
+        {Platform.OS === 'android' && <P muted>{t('ui.quickAndroid')}</P>}
         <P muted>{t('settings.torchNote')}</P>
-        <P muted>{BATTERY_HINT_NL}</P>
+        <P muted>{t(Platform.OS === 'ios' ? 'ui.batteryIos' : 'ui.batteryAndroid')}</P>
         {Platform.OS !== 'web' && <Button title={t('settings.openBattery')} variant="secondary" onPress={() => { void openBatteryOptimizationSettings(); }} />}
         <Button title={t('settings.openQuick', { title: t('nav.live') })} variant="secondary" onPress={() => router.push('/quick-ping')} />
         {Platform.OS === 'android' && (

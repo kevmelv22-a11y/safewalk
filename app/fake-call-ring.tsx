@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../src/i18n';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +12,7 @@ import { screenshotMode } from '../src/lib/screenshotMode';
 
 /** Belscherm van de nep-oproep: inkomend → opgenomen (met timer) → opgehangen. Geen echte oproep. */
 export default function FakeCallRing() {
+  useTranslation();
   const p = useLocalSearchParams<{ caller?: string; voice?: string; number?: string; staat?: string }>();
   const withVoice = p.voice === '1';
   const frozen = screenshotMode ? p.staat : undefined;
@@ -60,16 +63,16 @@ export default function FakeCallRing() {
       </View>
       {state.phase === 'ringing' ? (
         <View style={s.row}>
-          <CallButton label="Weigeren" color="#EF4444" glyph="✕" onPress={() => setState((s) => declineRing(s))} />
-          <CallButton label="Opnemen" color="#22C55E" glyph="✆" onPress={() => { const at = Date.now(); setNow(at); setState((s) => answerRing(s, at)); }} />
+          <CallButton label={i18n.t('ui.fakeDecline')} color="#EF4444" glyph="✕" onPress={() => setState((s) => declineRing(s))} />
+          <CallButton label={i18n.t('ui.fakeAnswer')} color="#22C55E" glyph="✆" onPress={() => { const at = Date.now(); setNow(at); setState((s) => answerRing(s, at)); }} />
         </View>
       ) : state.phase === 'talking' ? (
         <View style={s.row}>
-          <CallButton label="Ophangen" color="#EF4444" glyph="✕" onPress={() => setState((s) => hangUpRing(s))} />
+          <CallButton label={i18n.t('ui.fakeHang')} color="#EF4444" glyph="✕" onPress={() => setState((s) => hangUpRing(s))} />
         </View>
       ) : (
         <View style={s.row}>
-          <CallButton label="Sluiten" color="#64748B" glyph="✕" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }} />
+          <CallButton label={i18n.t('common.close')} color="#64748B" glyph="✕" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }} />
         </View>
       )}
     </SafeAreaView>

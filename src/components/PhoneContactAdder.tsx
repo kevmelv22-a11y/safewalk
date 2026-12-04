@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../i18n';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { useMutation } from 'convex/react';
@@ -18,6 +20,7 @@ type PickedDetails = {
 
 /** Eén contact uit de telefoon, of zelf invullen. Nooit het hele adresboek. */
 export function PhoneContactAdder() {
+  useTranslation();
   const profile = useProfile();
   const add = useMutation(api.deviceContacts.add);
   const [name, setName] = useState('');
@@ -28,20 +31,20 @@ export function PhoneContactAdder() {
   const [busy, setBusy] = useState(false);
 
   if (profile && profile.ageStatus !== 'adult') {
-    return <Notice kind="warn">Een telefoonnummer toevoegen kan pas vanaf 16 jaar.</Notice>;
+    return <Notice kind="warn">{i18n.t('ui.phoneAge')}</Notice>;
   }
 
   const pick = async () => {
     setErr(null); setMsg(null); setChoices(null);
     if (Platform.OS === 'web') {
-      setErr('Op deze browser kun je geen telefooncontacten openen. Vul naam en nummer hieronder zelf in.');
+      setErr(i18n.t('ui.phoneWeb'));
       return;
     }
     try {
       const { Contact, ContactField, requestPermissionsAsync } = await import('expo-contacts');
       const perm = await requestPermissionsAsync();
       if (!perm.granted) {
-        setErr('Geen toegang tot contacten. Vul naam en nummer zelf in. We lezen je adresboek niet.');
+        setErr(i18n.t('ui.phoneDenied'));
         return;
       }
       const contact = await Contact.presentPicker();
@@ -54,16 +57,16 @@ export function PhoneContactAdder() {
       if (pickedName) setName(pickedName);
       setPhone(nums.length === 1 ? nums[0].e164 : '');
       setChoices(nums.length > 1 ? nums : null);
-      if (nums.length === 0) setMsg('Dit contact heeft geen telefoonnummer. Vul er zelf een in.');
+      if (nums.length === 0) setMsg(i18n.t('ui.phoneNone'));
     } catch {
-      setErr('Contacten openen lukte niet. Vul naam en nummer zelf in. We lezen je adresboek niet.');
+      setErr(i18n.t('ui.phoneFail'));
     }
   };
 
   const save = async () => {
     setErr(null); setMsg(null);
     const e164 = normalizePhone(phone);
-    if (!name.trim() || !e164) { setErr('Vul een naam en een geldig telefoonnummer in.'); return; }
+    if (!name.trim() || !e164) { setErr(i18n.t('ui.phoneNeed')); return; }
     setBusy(true);
     try {
       const r = await add({ displayName: name.trim(), phone: e164 });
@@ -76,16 +79,16 @@ export function PhoneContactAdder() {
   return (
     <>
       <P muted>{CONTACTS_PURPOSE_NL}</P>
-      <Button title="Kies uit telefooncontacten" variant="secondary" onPress={() => { void pick(); }} />
+      <Button title={i18n.t('ui.phonePick')} variant="secondary" onPress={() => { void pick(); }} />
       {choices?.map((c) => (
         <Button key={c.e164} title={`${phone === c.e164 ? '✓ ' : ''}${c.label}: ${c.e164}`}
           variant={phone === c.e164 ? 'success' : 'secondary'} onPress={() => setPhone(c.e164)} />
       ))}
-      <Field label="Naam" value={name} onChangeText={setName} autoComplete="name" placeholder="Voornaam" />
-      <Field label="Telefoonnummer" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="06 12345678" />
+      <Field label={i18n.t('ui.name')} value={name} onChangeText={setName} autoComplete="name" placeholder={i18n.t('ui.firstName')} />
+      <Field label={i18n.t('ui.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="06 12345678" />
       {err && <Notice kind="danger">{err}</Notice>}
       {msg && <Notice kind="ok">{msg}</Notice>}
-      <Button title="Nummer opslaan" onPress={() => { void save(); }} loading={busy} disabled={!name.trim() || !phone.trim()} />
+      <Button title={i18n.t('ui.phoneSave')} onPress={() => { void save(); }} loading={busy} disabled={!name.trim() || !phone.trim()} />
     </>
   );
 }

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../i18n';
 import { useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { router } from 'expo-router';
@@ -15,6 +17,7 @@ const Choice = ({ options, value, onChange, unit, locked }: { options: number[];
 );
 
 export function SafetySettingsForm() {
+  useTranslation();
   const data = useProfile(); const update = useMutation(api.profiles.update);
   const [grace, setGrace] = useState(5); const [countdown, setCountdown] = useState(5); const [motion, setMotion] = useState(false);
   const [name, setName] = useState('');
@@ -24,29 +27,29 @@ export function SafetySettingsForm() {
   useEffect(() => { if (data) { setGrace(data.defaultGraceMinutes); setCountdown(data.sosCountdownSeconds); setMotion(!!data.motionDetection); setName(data.displayName ?? ''); } }, [data]);
   const save = async () => {
     const displayName = name.trim().slice(0, 80);
-    try { await update({ ...(displayName ? { displayName } : {}), defaultGraceMinutes: grace, sosCountdownSeconds: countdown, ...(premium ? { motionDetection: motion } : {}) }); setSaved('Opgeslagen'); }
+    try { await update({ ...(displayName ? { displayName } : {}), defaultGraceMinutes: grace, sosCountdownSeconds: countdown, ...(premium ? { motionDetection: motion } : {}) }); setSaved(i18n.t('ui.phoneSavedHead')); }
     catch (e) { setSaved(errorNl(e)); }
   };
   return (
     <Card>
-      <P>Naam</P>
-      <P muted>Optioneel. Alleen zichtbaar voor je vertrouwde contacten. Je kunt dit later invullen.</P>
-      <Field label="Naam" value={name} onChangeText={setName} autoComplete="name" placeholder="Voornaam" maxLength={80} />
-      <P>Respijtperiode na verwachte aankomst</P>
-      <P muted>Zoveel minuten na je verwachte aankomst waarschuwt de server je contacten als je niet hebt bevestigd dat alles goed is. Gratis: 5 minuten; aanpassen met Premium.</P>
+      <P>{i18n.t('ui.name')}</P>
+      <P muted>{i18n.t('ui.setNameHint')}</P>
+      <Field label={i18n.t('ui.name')} value={name} onChangeText={setName} autoComplete="name" placeholder={i18n.t('ui.firstName')} maxLength={80} />
+      <P>{i18n.t('ui.graceTitle')}</P>
+      <P muted>{i18n.t('ui.graceBody')}</P>
       <Choice options={[2, 5, 10, 15]} value={grace} onChange={setGrace} unit="min" locked={(o) => !premium && o !== 5} />
-      <P>SOS-aftelling</P>
-      <P muted>Tijd om een per ongeluk ingedrukte SOS te annuleren.</P>
+      <P>{i18n.t('ui.sosCountTitle')}</P>
+      <P muted>{i18n.t('ui.sosCountBody')}</P>
       <Choice options={[3, 5, 10]} value={countdown} onChange={setCountdown} unit="s" />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <P>Bewegingsdetectie {premium ? '' : '🔒'}</P>
-          <P muted>Bij lang stilstaan, afwijken van je bestemming of geen nieuwe locatie vragen we je extra of alles goed is. Dit waarschuwt nooit automatisch je contacten.</P>
+          <P muted>{i18n.t('ui.motionBody')}</P>
         </View>
-        <Switch accessibilityLabel="Bewegingsdetectie" value={motion} disabled={!premium} onValueChange={setMotion} trackColor={{ true: palette.purple, false: '#555' }} />
+        <Switch accessibilityLabel={i18n.t('ui.motionToggle')} value={motion} disabled={!premium} onValueChange={setMotion} trackColor={{ true: palette.purple, false: '#555' }} />
       </View>
-      {!premium && <Button title="Bekijk Premium" variant="secondary" onPress={() => router.push('/premium')} />}
-      <Button title="Opslaan" variant="success" onPress={save} disabled={!data} />
+      {!premium && <Button title={i18n.t('ui.seePremium')} variant="secondary" onPress={() => router.push('/premium')} />}
+      <Button title={i18n.t('common.save')} variant="success" onPress={save} disabled={!data} />
       {saved && <Notice kind="ok">{saved}</Notice>}
     </Card>
   );

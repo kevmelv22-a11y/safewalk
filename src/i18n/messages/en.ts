@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { uiByLang } from './ui';
 
 export const en: Catalog = {
   common: {
@@ -253,7 +254,7 @@ export const en: Catalog = {
     year: 'Birth year',
     month: 'Birth month (1-12)',
     save: 'Save age',
-    later: 'From 16, counted by year and month, the other features open. You cannot later enter an earlier birth date.',
+    later: 'From 16 the other features open. Without a month, your birthday this year is not counted yet. You cannot later enter an earlier birth year.',
   },
   connection: {
     onlineTitle: 'Connected',
@@ -399,7 +400,7 @@ export const en: Catalog = {
     pinFailed: 'Could not check the code: {{detail}}',
     AGE_UNDER_13: 'SafeWalk cannot be used under 13.',
     AGE_PARENT_REQUIRED: 'From 13 through 15 those features stay off until a parent or guardian links you in child mode. A tick or code from you does not count as a parent.',
-    AGE_REQUIRED: 'Enter your birth year and month first. Without an age, sharing, recordings, contacts, purchases and the assistant stay off.',
+    AGE_REQUIRED: 'Enter your birth year first. Without an age, sharing, recordings, contacts, purchases and the assistant stay off.',
     PREMIUM_REQUIRED: 'This feature is part of Premium.',
     CONTACT_LIMIT: 'Free account: at most 2 trusted contacts.',
   },
@@ -467,4 +468,5 @@ export const en: Catalog = {
     t8: 'Contact: support@vonkbyte.nl. You can always delete your account in the app.',
   },
   flow: flowByLang.en,
+  ui: uiByLang.en,
 };
