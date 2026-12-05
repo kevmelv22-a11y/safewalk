@@ -146,3 +146,30 @@ export function lowBatteryPush(lang: string, name: string, pct: number | undefin
   }[foreign(lang)];
   return { title, body };
 }
+
+/** In-app/push only. The new code is never included. Dutch is the source. */
+export function pinResetPush(lang: string, name: string): PushText {
+  if (L(lang) === 'nl') return {
+    title: 'Veiligheidscode gewijzigd',
+    body: `${name} heeft de veiligheidscode in SafeWalk opnieuw ingesteld. Was jij dit niet, neem contact op. Dit is alleen een melding in de app, geen sms.`,
+  };
+  const title = {
+    en: 'Safety code changed',
+    de: 'Sicherheitscode geändert',
+    fr: 'Code de sécurité modifié',
+    es: 'Código de seguridad cambiado',
+    tr: 'Güvenlik kodu değişti',
+    ar: 'تم تغيير رمز الأمان',
+    pl: 'Kod bezpieczeństwa zmieniony',
+  }[foreign(lang)];
+  const body = {
+    en: `${name} set a new SafeWalk safety code. If this was not you, get in touch. This is an in-app notice only, not a text message.`,
+    de: `${name} hat den SafeWalk-Sicherheitscode neu gesetzt. Wenn du das nicht warst, nimm Kontakt auf. Das ist nur eine Meldung in der App, keine SMS.`,
+    fr: `${name} a choisi un nouveau code SafeWalk. Si ce n’était pas toi, prends contact. Ceci est seulement une notification dans l’app, pas un SMS.`,
+    es: `${name} ha puesto un código nuevo en SafeWalk. Si no fuiste tú, ponte en contacto. Esto es solo un aviso en la app, no un SMS.`,
+    tr: `${name} SafeWalk güvenlik kodunu yeniden belirledi. Sen değilsen iletişime geç. Bu yalnızca uygulamadaki bir bildirimdir, SMS değil.`,
+    ar: `${name} أعاد ضبط رمز SafeWalk. إن لم تكن أنت، تواصل معه. هذا تنبيه داخل التطبيق فقط، وليس رسالة نصية.`,
+    pl: `${name} ustawił nowy kod SafeWalk. Jeśli to nie ty, skontaktuj się. To tylko powiadomienie w aplikacji, nie SMS.`,
+  }[foreign(lang)];
+  return { title, body };
+}

@@ -17,6 +17,8 @@ export default defineSchema({
     pinHash: v.optional(v.string()),
     pinSalt: v.optional(v.string()),
     pinSetAt: v.optional(v.number()),
+    // Verse accountbevestiging voor 'code vergeten' (alleen een tijdstip, geen geheim). Gewist na een geslaagde reset.
+    pinReauthAt: v.optional(v.number()),
     // Dwangcode: tweede code, alleen hash+salt. Bij gebruik lijkt de app gestopt; contacten krijgen stil een SOS.
     duressHash: v.optional(v.string()),
     duressSalt: v.optional(v.string()),
@@ -102,7 +104,7 @@ export default defineSchema({
       v.literal('unsafe'), v.literal('come_quick'), v.literal('arrived_safe'), v.literal('wrong_pin'),
       v.literal('low_battery'), v.literal('not_live'),
       v.literal('child_arrived'), v.literal('geofence_enter'), v.literal('geofence_leave'),
-      v.literal('home_checked_in')),
+      v.literal('home_checked_in'), v.literal('pin_reset')),
     alertId: v.optional(v.id('alerts')), sessionId: v.optional(v.id('sessions')),
     title: v.string(), body: v.string(), data: v.optional(v.any()),
     // queued → sent (ticket ok) → delivered (receipt ok: overgedragen aan Apple/Google) | failed | no_token | unknown

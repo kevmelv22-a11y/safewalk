@@ -158,7 +158,8 @@ export default function Dashboard() {
       {safeOpen && (
         <Card>
           <PinPad title={i18n.t('ui.safeConfirm')} hint={i18n.t('ui.safeHint')} error={err} busy={busy === 'safe'}
-            onSubmit={submitSafe} onCancel={() => { setSafeOpen(false); setErr(null); }} />
+            onSubmit={submitSafe} onCancel={() => { setSafeOpen(false); setErr(null); }}
+            onForgot={() => router.push('/settings/pin-herstel')} />
         </Card>
       )}
       {err && !safeOpen && <Notice kind="danger">{err}</Notice>}
