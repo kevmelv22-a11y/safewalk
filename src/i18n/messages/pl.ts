@@ -19,11 +19,14 @@ export const pl: Catalog = {
   },
   region: {
     title: 'Kraj dla numeru alarmowego',
-    system: 'Automatycznie (region tego urządzenia)',
+    system: 'Kraj niepotwierdzony',
+    choose: 'Wybierz kraj, w którym teraz jesteś',
+    suggestion: 'Sugestia z ustawień urządzenia: {{name}}.',
     hint: 'SafeWalk wybiera według tego numer alarmowy i linie pomocy. SafeWalk nigdy nie dzwoni sama.',
     search: 'Szukaj kraju', current: 'Teraz: {{name}}', unknown: 'Region nieznany',
   },
   emergency: {
+    localNumber: 'lokalny numer alarmowy',
     screenTitle: 'Linie pomocy',
     intro: 'SafeWalk nie jest służbą ratunkową i nigdy nie dzwoni automatycznie. Połączenie zatwierdzasz w aplikacji telefonu. Numery pochodzą ze źródeł oficjalnych (sprawdzone 21 listopada 2026).',
     openInPhone: 'Otwórz {{number}} w aplikacji telefonu',
@@ -71,7 +74,7 @@ export const pl: Catalog = {
       ae: 'W ZEA 999 to policja, 998 pogotowie, a 997 straż.',
       sa: 'W Arabii Saudyjskiej 911 to wspólny numer alarmowy. 999 to policja.',
       ke: 'W Kenii działają 999 i 112.',
-      unknown: 'SafeWalk nie rozpoznaje numeru alarmowego tego kraju. W wielu sieciach komórkowych 112 działa, ale nie wszędzie i nie z każdego telefonu. Użyj numeru lokalnego, jeśli go znasz. SafeWalk nie dzwoni automatycznie.',
+      unknown: 'SafeWalk nie ma zweryfikowanego numeru alarmowego dla tego kraju. W razie bezpośredniego zagrożenia skontaktuj się z lokalnymi służbami ratunkowymi.',
     },
   },
   dashboard: {

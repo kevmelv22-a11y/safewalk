@@ -23,13 +23,16 @@ export const de: Catalog = {
   },
   region: {
     title: 'Land für die Notrufnummer',
-    system: 'Automatisch (Region dieses Geräts)',
+    system: 'Land nicht bestätigt',
+    choose: 'Wähle das Land, in dem du gerade bist',
+    suggestion: 'Vorschlag aus den Geräteeinstellungen: {{name}}.',
     hint: 'Damit wählt SafeWalk die Notrufnummer und welche Hilfslinien du siehst. SafeWalk ruft nie selbst an.',
     search: 'Land suchen',
     current: 'Jetzt: {{name}}',
     unknown: 'Region unbekannt',
   },
   emergency: {
+    localNumber: 'die örtliche Notrufnummer',
     screenTitle: 'Hilfslinien',
     intro: 'SafeWalk ist kein Rettungsdienst und ruft nie automatisch an. Du tippst in der Telefon-App auf Anrufen. Die Nummern stammen aus offiziellen Quellen (geprüft am 21. November 2026).',
     openInPhone: '{{number}} in der Telefon-App öffnen',
@@ -84,7 +87,7 @@ export const de: Catalog = {
       ae: 'In den VAE ist 999 Polizei, 998 Rettung und 997 Feuerwehr.',
       sa: 'In Saudi-Arabien ist 911 die gemeinsame Notrufnummer. 999 ist die Polizei.',
       ke: 'In Kenia funktionieren 999 und 112.',
-      unknown: 'SafeWalk kennt die Notrufnummer dieses Landes nicht. In vielen Mobilfunknetzen funktioniert 112, aber nicht überall und nicht von jedem Telefon. Nutze die lokale Nummer, wenn du sie kennst. SafeWalk ruft nicht automatisch an.',
+      unknown: 'Für dieses Land hat SafeWalk keine verifizierte Notrufnummer. Wende dich bei unmittelbarer Gefahr selbst an den örtlichen Notdienst.',
     },
   },
   dashboard: {

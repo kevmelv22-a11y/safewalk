@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Screen, H1, P, Button, Card, Notice } from '../src/components/ui';
 import { onPressOpenTel } from '../src/lib/dial112';
 import { emergencyDirectory, type EmergencyLine } from '../src/i18n/emergency';
+import { countryName } from '../src/i18n/countries';
 import { useLocale } from '../src/i18n/provider';
 
 function lineDetail(line: EmergencyLine, t: (key: string) => string): string {
@@ -24,19 +25,21 @@ function lineCost(line: EmergencyLine, t: (key: string) => string): string {
 }
 
 export function HelplinesBody({ region }: { region: string | null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const directory = emergencyDirectory(region);
   return (
     <Screen>
       <H1>{t('emergency.screenTitle')}</H1>
       <Notice kind="info">{t('emergency.intro')}</Notice>
+      {region ? <P>{t('region.current', { name: countryName(region, i18n.language) })}</P> : null}
+      <Button title={t('region.choose')} variant="secondary" onPress={() => router.push('/settings/land')} />
       {directory.noteKey ? <Notice kind="warn">{t(directory.noteKey)}</Notice> : null}
       {directory.lines.map((h) => {
         const role = t(`emergency.roles.${h.role}`);
         const cost = lineCost(h, t);
         const canDial = /^\d{2,15}$/.test(h.digits);
         return (
-          <Card key={h.id} testID={h.id === directory.primary.id ? 'emergency-primary' : `emergency-${h.id}`}>
+          <Card key={h.id} testID={h.id === directory.primary?.id ? 'emergency-primary' : `emergency-${h.id}`}>
             <P>{role}</P>
             <P style={{ fontSize: 22, fontWeight: '800' }}>{h.number}</P>
             <P muted>{lineDetail(h, t)}</P>
@@ -44,7 +47,7 @@ export function HelplinesBody({ region }: { region: string | null }) {
             {canDial ? (
               <Button
                 title={t('emergency.openInPhone', { number: h.number })}
-                variant={h.id === directory.primary.id ? 'danger' : 'secondary'}
+                variant={h.id === directory.primary?.id ? 'danger' : 'secondary'}
                 hint={t('emergency.youConfirm')}
                 onPress={() => { void onPressOpenTel(`tel:${h.digits}`, role); }}
               />

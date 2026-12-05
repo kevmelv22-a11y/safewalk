@@ -32,12 +32,12 @@ async function setup() {
     return { id, as: t.withIdentity({ subject: `${id}|session-${name}` }) };
   };
   const a = await mk('anna'); const b = await mk('bram'); const minor = await mk('mini', new Date().getUTCFullYear() - 14);
-  const invite = async () => {
+  const invite = async (target = b) => {
     const token = await a.as.mutation(api.contacts.createInvitation, {});
-    await b.as.mutation(api.contacts.respondInvitation, { token, accept: true });
+    await target.as.mutation(api.contacts.respondInvitation, { token, accept: true });
   };
   const run = () => t.finishAllScheduledFunctions(vi.runAllTimers);
-  return { t, a, b, minor, invite, run };
+  return { t, a, b, minor, invite, run, mk };
 }
 
 beforeEach(() => {
@@ -94,6 +94,33 @@ describe('reis of timer starten met alleen een link (geen app-contact nodig)', (
     const id = await a.as.mutation(api.sessions.start, { destination: 'Thuis', expectedArrival: Date.now() + 30 * MIN, viewerIds: [b.id] });
     expect(typeof id).toBe('string');
     await expect(a.as.mutation(api.sessions.start, { destination: 'Thuis', expectedArrival: Date.now() + 30 * MIN, viewerIds: [] })).rejects.toThrow(/NO_VIEWERS/);
+  });
+});
+
+describe('huidig ontvangersbereik van reisalarmen', () => {
+  test('reisselectie geeft alleen A kijktoegang, maar beide reisalarmen melden A en B', async () => {
+    vi.useFakeTimers();
+    const { t, a, b, invite, mk } = await setup();
+    const c = await mk('carla');
+    await invite(b);
+    await invite(c);
+    // De test oefent alleen servermutaties uit, zonder native alarm, push-tokens of echte netwerkoproepen.
+    await t.run(async (ctx) => {
+      const profile = (await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', a.id)).first())!;
+      await ctx.db.patch(profile._id, { pinHash: 'synthetic-hash-not-used-for-verification' });
+    });
+    const { sessionId } = await a.as.mutation(api.sessions.begin, {
+      destination: 'Testreis', expectedArrival: Date.now() + 30 * MIN, viewerIds: [b.id],
+    });
+    const readRecipients = async (alertId: Id<'alerts'>) => t.run(async (ctx) =>
+      (await ctx.db.query('pushMessages').withIndex('by_alert', (q) => q.eq('alertId', alertId)).collect()).map((p) => p.recipientId).sort());
+    const viewers = await t.run(async (ctx) =>
+      (await ctx.db.query('sessionViewers').collect()).filter((v) => v.sessionId === sessionId).map((v) => v.viewerId));
+    expect(viewers).toEqual([b.id]);
+    const quick = await a.as.mutation(api.incidents.comeQuick, { clientRef: 'mock-quick', sessionId, locationConsent: false });
+    expect(await readRecipients(quick.alertId)).toEqual([b.id, c.id].sort());
+    const unsafe = await a.as.mutation(api.incidents.startUnsafe, { clientRef: 'mock-unsafe', sessionId, locationConsent: false, torchRequested: false });
+    expect(await readRecipients(unsafe.alertId)).toEqual([b.id, c.id].sort());
   });
 });
 
@@ -266,6 +293,11 @@ describe('meekijkpagina 2.0: route, bestemming, navigatie', () => {
     const ar = liveTrackHtml({ api: 'https://x.test/a', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL, leafletJsSri: 's', leafletCssSri: 'c', lang: 'ar' });
     expect(ar).toContain('dir="rtl"');
     expect(ar).toContain('lang="ar"');
+    for (const lang of ['nl', 'en', 'de', 'fr', 'es', 'tr', 'ar', 'pl'] as const) {
+      const page = liveTrackHtml({ api: 'https://x.test/a', player: 'p', token: 't', downloadUrl: DEFAULT_DOWNLOAD_URL, lang });
+      expect(page).not.toContain('tel:112');
+      expect(page).not.toMatch(/\b112\b/);
+    }
   });
 });
 
@@ -336,7 +368,8 @@ describe('e-mailmeldingen voor kijkers zonder app (dubbele opt-in)', () => {
     expect(missed.length).toBe(1);
     expect(missed[0].text).toContain('https://maps.google.com/?q=52.100000,5.100000');
     expect(missed[0].text).toContain('Batterij: 33%');
-    expect(missed[0].text).toContain('bel 112');
+    expect(missed[0].text).toContain('hulpdiensten voor de plek waar het gevaar is');
+    expect(missed[0].text).not.toMatch(/\b112\b/);
     expect(missed[0].headers!['List-Unsubscribe']).toMatch(/email-stop\?t=[0-9a-f]{64}/);
     expect(missed[0].headers!['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     // aankomst → laatste e-mail, dan status ended en bij opruimen weg
@@ -386,7 +419,8 @@ describe('e-mailmeldingen voor kijkers zonder app (dubbele opt-in)', () => {
     expect(m.text).toContain('Er is geen recente locatie bekend.');
     const en = viewerEmail('missed', { what: 'Reis naar Thuis', at: Date.now() }, 'https://site.test/track/email-stop?t=x', 'en');
     expect(en.subject).toContain('Missed check-in');
-    expect(en.text).toContain('call 112');
+    expect(en.text).toContain('emergency services for the place where the danger is');
+    expect(en.text).not.toMatch(/\b112\b/);
     expect(en.text).not.toContain('Check-in gemist');
     expect(viewerEmail('arrived', { what: 'Reis naar Thuis', at: Date.now() }, 'https://site.test/u', 'de').subject).toContain('Sicher angekommen');
     expect(m.text).not.toMatch(/gegarandeerd/i);

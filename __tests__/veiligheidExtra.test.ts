@@ -36,7 +36,8 @@ describe('sms als reserve', () => {
     const msg = reserveSmsMessage({ lat: 52.37, lng: 4.89, context: 'sos' });
     expect(msg).toMatch(/SOS via SafeWalk/);
     expect(msg).toContain('https://maps.google.com/?q=52.370000,4.890000');
-    expect(msg).toMatch(/belt niet 112/);
+    expect(msg).toMatch(/belt niet het lokale alarmnummer/);
+    expect(msg).not.toMatch(/\b112\b/);
     expect(msg).toMatch(/stuur dit bericht zelf/);
   });
   test('zonder locatie geen valse kaartlink', () => {

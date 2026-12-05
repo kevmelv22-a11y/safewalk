@@ -1,4 +1,6 @@
 import React from 'react';
+import { router } from 'expo-router';
+import { countryName } from '../../i18n/countries';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../lib/theme';
@@ -35,15 +37,19 @@ export function NavGrid({
 }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { emergencyDigits, region } = useLocale();
+  const { dialDigits, region, language } = useLocale();
   const icon = theme.text;
-  const helpHint = showsDutchHelplines(region) ? t('nav.helpHintNl') : t('nav.helpHint', { number: emergencyDigits });
+  const helpHint = showsDutchHelplines(region) ? t('nav.helpHintNl') : dialDigits ? t('nav.helpHint', { number: dialDigits }) : undefined;
 
   const items: Item[] = [
     { key: 'live', label: t('nav.live'), hint: t('nav.liveHint'), onPress: onLiveNow, icon: <IconPin size={20} color={theme.accent} />, wide: true },
     { key: 'checkin', label: t('nav.checkin'), hint: t('nav.checkinHint'), onPress: onCheckIn, icon: <IconClock size={20} color={theme.accent} />, wide: true },
     { key: 'fakecall', label: t('nav.fake'), hint: t('nav.fakeHint'), onPress: onFakeCall, icon: <IconPhone size={20} color={theme.accent} />, wide: true },
-    { key: '112', label: t('nav.emergency', { number: emergencyDigits }), hint: t('nav.emergencyHint'), onPress: onCall112, icon: <IconSos size={20} color={theme.red} />, wide: true },
+    ...(dialDigits && region ? [{
+      key: 'emergency', label: t('nav.emergency', { number: dialDigits }) + ' · ' + countryName(region, language),
+      hint: t('nav.emergencyHint'), onPress: onCall112, icon: <IconSos size={20} color={theme.red} />, wide: true,
+    }] : []),
+    { key: 'emergency-country', label: t('region.choose'), onPress: () => router.push('/settings/land'), icon: <IconPin size={20} color={theme.accent} />, wide: true },
     { key: 'help', label: t('nav.help'), hint: helpHint, onPress: onHulplijnen, icon: <IconPhone size={20} color={theme.red} />, wide: true },
     { key: 'places', label: t('nav.places'), hint: t('nav.placesHint'), onPress: onSafePlaces, icon: <IconPin size={20} color={theme.accent} />, wide: true },
     { key: 'contacts', label: t('nav.contacts'), onPress: onContacts, icon: <IconPeople size={20} color={icon} /> },
