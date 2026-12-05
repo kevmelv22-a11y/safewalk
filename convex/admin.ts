@@ -1,5 +1,6 @@
 import { internalMutation, mutation, query, QueryCtx } from './_generated/server';
 import { v } from 'convex/values';
+import { internal } from './_generated/api';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { audit, fail, isAdmin, isPremium, rateLimit, requireUser } from './lib';
 
@@ -106,4 +107,39 @@ export const grantAdmin = internalMutation({ args: { email: v.string(), revoke: 
   const ex = await ctx.db.query('admins').withIndex('by_user', (q) => q.eq('userId', u!._id)).first();
   if (revoke) { if (ex) await ctx.db.delete(ex._id); } else if (!ex) await ctx.db.insert('admins', { userId: u!._id });
   await audit(ctx, undefined, revoke ? 'admin.revoked' : 'admin.granted', u!._id);
+} });
+
+/**
+ * Noodherstel (alleen via CLI/dashboard, niet vanuit de app): stopt de actieve incidenten van één gebruiker
+ * zoals verifyPin dat doet, sluit diens open alarm-meldingen en wist de veiligheidscode zodat de gebruiker
+ * in de app een nieuwe code kan instellen. Verstuurt bewust GEEN push/SMS/berichten.
+ */
+export const resetUserSafety = internalMutation({ args: { userId: v.id('users') }, handler: async (ctx, { userId }) => {
+  const now = Date.now();
+  const open = await ctx.db.query('incidents').withIndex('by_user_status', (q) => q.eq('userId', userId).eq('status', 'active')).collect();
+  for (const inc of open) {
+    await ctx.db.patch(inc._id, { status: 'resolved', resolvedAt: now });
+  }
+  const alerts = await ctx.db.query('alerts').withIndex('by_user', (q) => q.eq('userId', userId)).collect();
+  const linked = new Set(open.map((i) => i.alertId).filter(Boolean) as string[]);
+  let alertsResolved = 0;
+  for (const al of alerts) {
+    if (al.status !== 'open') continue;
+    if (linked.has(al._id) || al.kind === 'wrong_pin' || al.kind === 'come_quick' || al.kind === 'unsafe') {
+      await ctx.db.patch(al._id, { status: 'resolved' });
+      alertsResolved++;
+    }
+  }
+  if (open.length) {
+    await ctx.scheduler.runAfter(0, internal.tracking.revokeForIncidents, { userId, incidentIds: open.map((i) => i._id) });
+  }
+  const p = await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', userId)).first();
+  if (p) {
+    await ctx.db.patch(p._id, {
+      pinHash: undefined, pinSalt: undefined, pinSetAt: undefined,
+      duressHash: undefined, duressSalt: undefined, duressSetAt: undefined,
+    });
+  }
+  await audit(ctx, undefined, 'admin.reset_user_safety', userId, { incidents: open.length, alerts: alertsResolved, pinCleared: !!p });
+  return { incidents: open.length, alerts: alertsResolved, pinCleared: !!p };
 } });
