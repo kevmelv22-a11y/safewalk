@@ -80,6 +80,7 @@ export default function Settings() {
       )}
       <Card><P>{t('settings.pinTitle')}</P><P muted>{t('settings.pinBody')}</P>
         <Button title={t('settings.pinButton')} variant="secondary" onPress={() => router.push('/settings/pin')} />
+        <Button title={t('flow.pinReset.link')} variant="secondary" onPress={() => router.push('/settings/pin-herstel')} />
         <Button title={t('settings.duress')} variant="secondary" onPress={() => router.push('/settings/dwangcode')} />
         <Button title={t('settings.children')} variant="secondary" onPress={() => router.push('/settings/kinderen')}
           hint={t('settings.childrenHint')} /></Card>

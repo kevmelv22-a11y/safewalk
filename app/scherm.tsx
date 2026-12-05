@@ -9,12 +9,17 @@ import { ActionButtons } from '../src/components/ActionButtons';
 import { NavGrid } from '../src/components/dashboard/NavGrid';
 import { HelplinesBody } from './hulplijnen';
 import { Card } from '../src/components/ui';
+import { PinRecoveryPreview } from '../src/components/PinRecoveryView';
 
 /** Static screens for language screenshots. Only rendered when EXPO_PUBLIC_SCREENSHOTS=1. */
 export default function Scherm() {
-  const params = useLocalSearchParams<{ view?: string; region?: string }>();
+  const params = useLocalSearchParams<{ view?: string; region?: string; variant?: string }>();
   if (!screenshotMode) return <Redirect href="/" />;
   const view = params.view ?? 'taal';
+  if (view === 'pinherstel') {
+    const variant = typeof params.variant === 'string' ? params.variant : 'password';
+    return <PinRecoveryPreview variant={variant} />;
+  }
   if (view === 'nood') {
     const region = typeof params.region === 'string' ? params.region : 'NL';
     return <HelplinesBody region={region} />;

@@ -60,17 +60,17 @@ export async function verifyLocalSafetyCode(code: string): Promise<boolean> {
 }
 
 /**
- * OS biometrics or the device passcode. The passcode never enters this app.
+ * Face ID, fingerprint, or the device passcode. The passcode never enters this app.
  * Returns false when the device has no lock or the person cancels.
+ * `prompt` is shown by the operating system; this app does not ask for the passcode itself.
  */
-export async function recoverWithDeviceAuth(): Promise<boolean> {
+export async function recoverWithDeviceAuth(prompt?: { message?: string; cancel?: string }): Promise<boolean> {
   try {
-    const has = await LocalAuthentication.hasHardwareAsync();
-    const enrolled = await LocalAuthentication.isEnrolledAsync();
-    if (!has && !enrolled) return false;
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    if (level === LocalAuthentication.SecurityLevel.NONE) return false;
     const res = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'SafeWalk',
-      cancelLabel: 'Cancel',
+      promptMessage: prompt?.message || 'SafeWalk',
+      cancelLabel: prompt?.cancel || 'Cancel',
       disableDeviceFallback: false,
     });
     return res.success === true;
