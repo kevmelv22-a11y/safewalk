@@ -101,7 +101,7 @@ export default function Sos() {
         </>
       )}
         <EmergencyButton />
-        <P muted>{tr('dial.hint')}. {tr('dial.title', { number: emergencyDigits })}</P>
+        <P muted>{tr('dial.hint')}</P>
         {(phase === 'sent' || phase === 'queued') && <Button title={tr('flow.sosx.falseAlarm')} variant="secondary" onPress={cancelAfter} />}
         <Button title={tr('flow.sosx.backDash')} variant="secondary" onPress={() => router.replace('/dashboard')} />
       </>)}

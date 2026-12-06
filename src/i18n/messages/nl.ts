@@ -23,13 +23,16 @@ export const nl = {
   },
   region: {
     title: 'Land voor alarmnummer',
-    system: 'Automatisch (regio van dit toestel)',
+    system: 'Land niet bevestigd',
+    choose: 'Kies het land waar je nu bent',
+    suggestion: 'Suggestie uit de instellingen van dit toestel: {{name}}.',
     hint: 'Hiermee kiest SafeWalk het alarmnummer en welke hulplijnen je ziet. SafeWalk belt nooit zelf.',
     search: 'Zoek een land',
     current: 'Nu: {{name}}',
     unknown: 'Regio onbekend',
   },
   emergency: {
+    localNumber: 'het lokale alarmnummer',
     screenTitle: 'Hulplijnen',
     intro: 'SafeWalk is geen hulpdienst en belt nooit automatisch. Jij tikt op bellen in de telefoon-app. Nummers komen uit officiële bronnen (gecontroleerd 21 november 2026).',
     openInPhone: 'Open {{number}} in de telefoon-app',
@@ -84,7 +87,7 @@ export const nl = {
       ae: 'In de VAE is 999 politie, 998 ambulance en 997 brandweer.',
       sa: 'In Saoedi-Arabië is 911 het gezamenlijke alarmnummer. 999 is politie.',
       ke: 'In Kenia werken 999 en 112.',
-      unknown: 'SafeWalk herkent het alarmnummer van dit land niet. Op veel mobiele netwerken werkt 112, maar niet overal en niet vanaf elke telefoon. Gebruik het lokale nummer als je dat kent. SafeWalk belt niet automatisch.',
+      unknown: 'SafeWalk heeft geen geverifieerd alarmnummer voor dit land. Neem bij direct gevaar zelf contact op met de plaatselijke hulpdiensten.',
     },
   },
   dashboard: {

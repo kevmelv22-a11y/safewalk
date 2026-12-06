@@ -106,7 +106,7 @@ describe('emergency number lookup', () => {
     const nl = emergencyDirectory('NL');
     expect(nl.known).toBe(true);
     expect(nl.fallback).toBe(false);
-    expect(nl.primary.digits).toBe('112');
+    expect(nl.primary?.digits).toBe('112');
     const ids = nl.lines.map((l) => l.id);
     expect(ids).toEqual(expect.arrayContaining(['112', 'politie', 'veilig-thuis', '113', 'kindertelefoon']));
     expect(showsDutchHelplines('nl')).toBe(true);
@@ -114,38 +114,39 @@ describe('emergency number lookup', () => {
 
   it('uses national numbers outside the EU and hides Dutch lines', () => {
     const us = emergencyDirectory('US');
-    expect(us.primary.digits).toBe('911');
+    expect(us.primary?.digits).toBe('911');
     expect(us.fallback).toBe(false);
     expect(us.lines.map((l) => l.id)).not.toContain('veilig-thuis');
     expect(showsDutchHelplines('US')).toBe(false);
-    expect(emergencyDirectory('CA').primary.digits).toBe('911');
-    expect(emergencyDirectory('GB').primary.digits).toBe('999');
+    expect(emergencyDirectory('CA').primary?.digits).toBe('911');
+    expect(emergencyDirectory('GB').primary?.digits).toBe('999');
     expect(emergencyDirectory('GB').lines.map((l) => l.digits)).toContain('112');
-    expect(emergencyDirectory('AU').primary.digits).toBe('000');
-    expect(emergencyDirectory('NZ').primary.digits).toBe('111');
-    expect(emergencyDirectory('DE').primary.digits).toBe('112');
+    expect(emergencyDirectory('AU').primary?.digits).toBe('000');
+    expect(emergencyDirectory('NZ').primary?.digits).toBe('111');
+    expect(emergencyDirectory('DE').primary?.digits).toBe('112');
     expect(emergencyDirectory('DE').lines.map((l) => l.digits)).toContain('110');
     expect(emergencyDirectory('DE').lines.map((l) => l.id)).not.toContain('veilig-thuis');
-    expect(emergencyDirectory('PL').primary.digits).toBe('112');
-    expect(emergencyDirectory('TR').primary.digits).toBe('112');
-    expect(emergencyDirectory('FR').primary.digits).toBe('112');
+    expect(emergencyDirectory('PL').primary?.digits).toBe('112');
+    expect(emergencyDirectory('TR').primary?.digits).toBe('112');
+    expect(emergencyDirectory('FR').primary?.digits).toBe('112');
   });
 
-  it('falls back to 112 with an explicit unknown-region note', () => {
+  it('shows no number until there is an explicitly selected and supported country', () => {
     const unknown = emergencyDirectory(null);
     expect(unknown.known).toBe(false);
     expect(unknown.fallback).toBe(true);
-    expect(unknown.primary.digits).toBe('112');
-    expect(unknown.noteKey).toBe('emergency.notes.unknown');
+    expect(unknown.primary).toBeNull();
+    expect(unknown.lines).toEqual([]);
     const mystery = emergencyDirectory('ZZ');
     expect(mystery.fallback).toBe(true);
-    expect(mystery.primary.digits).toBe('112');
-    // Not confirmed against a page that states the number: 112 plus the warning, never a guessed local number.
+    expect(mystery.primary).toBeNull();
+    // No official number confirmed: keep the warning without a fallback number.
     for (const code of ['CN', 'KR', 'BR', 'ZA', 'SG', 'KE', 'NG', 'UA']) {
       const d = emergencyDirectory(code);
       expect(d.known).toBe(false);
       expect(d.fallback).toBe(true);
-      expect(d.primary.digits).toBe('112');
+      expect(d.primary).toBeNull();
+      expect(d.lines).toEqual([]);
       expect(d.noteKey).toBe('emergency.notes.unknown');
     }
     for (const code of ['NL', 'DE', 'FR', 'US', 'GB', 'AU', 'NZ', 'JP', 'TR', 'IN']) {
@@ -154,6 +155,7 @@ describe('emergency number lookup', () => {
     for (const lang of APP_LANGS) {
       const note = String(i18n.t('emergency.notes.unknown', { lng: lang }));
       expect(note.length).toBeGreaterThan(40);
+      expect(note).not.toContain('112');
       expect(note.toLowerCase()).not.toMatch(/gegarandeerd veilig|guaranteed safe|garantiert sicher/);
     }
   });
@@ -167,12 +169,28 @@ describe('emergency number lookup', () => {
     expect(androidActionDial).not.toHaveBeenCalled();
   });
 
-  it('resolves a saved country over the device region', async () => {
-    expect(resolveRegion('system', 'US')).toBe('US');
-    expect(resolveRegion('DE', 'US')).toBe('DE');
-    expect(resolveRegion('system', null)).toBeNull();
+  it('requires a country choice regardless of the device-region suggestion', async () => {
+    expect(resolveRegion('system')).toBeNull();
+    expect(emergencyDirectory(resolveRegion('US')).primary?.digits).toBe('911');
+    expect(emergencyDirectory(resolveRegion('NL')).primary?.digits).toBe('112');
+    expect(emergencyDirectory(resolveRegion('BR')).primary).toBeNull();
     await saveRegionPreference('PL');
     expect(await AsyncStorage.getItem('safewalk.region.v1')).toBe('PL');
+  });
+});
+
+describe('trip action recipient copy', () => {
+  it('states the recipient scope and renders a separate arrival countdown in all eight languages', () => {
+    const dutch = i18n.t('flow.session.alertRecipients', { lng: 'nl' });
+    expect(dutch).toContain('alle geaccepteerde SafeWalk-contacten');
+    expect(dutch).toContain('niet voor deze reis');
+    for (const lng of APP_LANGS) {
+      expect(i18n.t('flow.session.alertRecipients', { lng })).not.toBe('flow.session.alertRecipients');
+      const arrival = i18n.t('flow.session.undoArrival', { lng, seconds: 5 });
+      expect(arrival).toContain('5');
+      expect(arrival).not.toContain('{{seconds}}');
+      expect(arrival).not.toBe(i18n.t('flow.session.undoBody', { lng, seconds: 5 }));
+    }
   });
 });
 

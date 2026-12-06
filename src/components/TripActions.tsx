@@ -47,21 +47,24 @@ export function TripActions({ onUnsafe, onCome, onSafe, disabled }: Props) {
     const title = pending === 'unsafe' ? t('flow.session.unsafe') : pending === 'come' ? t('flow.session.come') : t('flow.session.safe');
     return (
       <>
-        <Notice kind="warn">{t('flow.session.undoTitle')}</Notice>
+        {pending !== 'safe' && <Notice kind="warn">{t('flow.session.alertRecipients')}</Notice>}
         <P>{title}</P>
-        <P muted>{t('flow.session.undoBody', { seconds: left })}</P>
+        <P muted>{t(pending === 'safe' ? 'flow.session.undoArrival' : 'flow.session.undoBody', { seconds: left })}</P>
         <Button title={t('flow.session.undo')} variant="secondary" onPress={() => { fired.current = true; setPending(null); }} />
       </>
     );
   }
 
   return (
-    <ActionButtons
-      onUnsafe={() => arm('unsafe')}
-      onComeQuick={() => arm('come')}
-      onSafe={() => arm('safe')}
-      disabled={disabled || !!busy}
-      busy={busy}
-    />
+    <>
+      <P muted>{t('flow.session.alertRecipients')}</P>
+      <ActionButtons
+        onUnsafe={() => arm('unsafe')}
+        onComeQuick={() => arm('come')}
+        onSafe={() => arm('safe')}
+        disabled={disabled || !!busy}
+        busy={busy}
+      />
+    </>
   );
 }

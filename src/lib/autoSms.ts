@@ -32,13 +32,14 @@ export type AutoSmsRoundState = { key: string; rounds: number; lastAt: number };
 /** Korte GSM-vriendelijke sms (geen diakriet), coördinaten + kaartlink, max. 160 tekens. */
 export function autoSmsBody(lat: number, lng: number, emergency = emergencyDigitsNow()): string {
   const ll = `${lat.toFixed(5)},${lng.toFixed(5)}`;
-  const number = /^\d{2,6}$/.test(emergency) ? emergency : '112';
+  const short = `SafeWalk: ${ll} https://maps.google.com/?q=${ll}`;
+  if (!emergency || !/^\d{2,6}$/.test(emergency)) return short.slice(0, AUTO_SMS_MAX_BODY);
+  const number = emergency;
   const lang = i18n.resolvedLanguage || i18n.language || 'nl';
   const full = lang === 'nl'
     ? `SafeWalk locatie: ${ll} https://maps.google.com/?q=${ll} Geen internet. Bel zelf ${number} bij gevaar.`
     : String(i18n.t('sms.auto', { ll, number }));
   if (full.length <= AUTO_SMS_MAX_BODY) return full;
-  const short = `SafeWalk: ${ll} https://maps.google.com/?q=${ll}`;
   return short.slice(0, AUTO_SMS_MAX_BODY);
 }
 

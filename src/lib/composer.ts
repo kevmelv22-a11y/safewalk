@@ -17,14 +17,14 @@ export function e164Digits(phoneE164: string): string {
 
 export function locationMessage(url: string): string {
   if (!/^https:\/\/[^\s]+\/track\/live\?token=[0-9a-f]{64}$/.test(url)) throw new Error('BAD_LINK');
-  const number = emergencyDigitsNow();
+  const number = emergencyDigitsNow() ?? i18n.t('emergency.localNumber');
   return String(i18n.t('sms.live', { url, number }));
 }
 
 /** Meekijklink voor een reis: wie de link heeft ziet de reis tot aankomst, zonder app. */
 export function tripLinkMessage(url: string): string {
   if (!/^https:\/\/[^\s]+\/track\/live\?token=[0-9a-f]{64}$/.test(url)) throw new Error('BAD_LINK');
-  const number = emergencyDigitsNow();
+  const number = emergencyDigitsNow() ?? i18n.t('emergency.localNumber');
   return String(i18n.t('sms.trip', { url, number }));
 }
 
@@ -38,7 +38,7 @@ export function reserveSmsMessage(o: {
   link?: string;
 }): string {
   const loc = validCoords(o.lat, o.lng) ? mapsQueryUrl(o.lat!, o.lng!) : null;
-  const number = emergencyDigitsNow();
+  const number = emergencyDigitsNow() ?? i18n.t('emergency.localNumber');
   const where = loc ? String(i18n.t('sms.where', { url: loc })) : String(i18n.t('sms.whereNone'));
   const head = (o.context === 'trip' || o.context === 'share')
     ? String(i18n.t('sms.reserveShare', { what: o.what ? ` (${o.what})` : '' }))

@@ -246,7 +246,6 @@ function renderTrip(){
     if(trip.ride.vehicle) bits.push(trip.ride.vehicle);
     h+='<div class="info">'+esc(C.ridePrefix)+esc(bits.join(' · '))+'</div>';
   }
-  if(open&&(trip.state==='missed'||sig.sosAt)) h+='<div class="row"><a class="btn btn-d" href="tel:112">'+esc(C.call112)+'</a></div>';
   el.innerHTML=h;
 }
 function headers(){const h={};if(grant)h['x-safewalk-grant']=grant;return h;}

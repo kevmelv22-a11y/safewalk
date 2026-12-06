@@ -103,7 +103,7 @@ export function viewerEmail(ev: ViewerEvent, d: EventDetails, unsubUrl: string, 
     ? `Laatst bekende locatie${d.locationAt ? ` (${hhmm(d.locationAt)})` : ''}: https://maps.google.com/?q=${d.lat.toFixed(6)},${d.lng.toFixed(6)}` : 'Er is geen recente locatie bekend.';
   const batt = typeof d.batteryPct === 'number' ? ` Batterij: ${d.batteryPct}%.` : '';
   const ride = d.ride ? ` ${d.ride}` : '';
-  const urgent = 'Probeer direct contact op te nemen. Bij direct gevaar: bel 112. SafeWalk belt zelf geen 112.';
+  const urgent = 'Probeer direct contact op te nemen. Bij direct gevaar: neem contact op met de hulpdiensten voor de plek waar het gevaar is. SafeWalk belt zelf geen hulpdiensten.';
   const m: Record<ViewerEvent, [string, string]> = {
     sos: ['🆘 SOS via SafeWalk', `De persoon die deze SafeWalk-meekijklink met je deelde, heeft om ${hhmm(d.at)} SOS geactiveerd (${d.what}). ${loc}${batt}${ride} ${urgent}`],
     sos_cancelled: ['✅ SOS ingetrokken', `De SOS van ${hhmm(d.at)} is ingetrokken: volgens de gebruiker is alles goed (${d.what}).`],
@@ -127,13 +127,13 @@ export function viewerEmail(ev: ViewerEvent, d: EventDetails, unsubUrl: string, 
 
 function localizedViewer(lang: string, ev: ViewerEvent, d: EventDetails, loc: string, batt: string, ride: string, urgentNl: string): [string, string] {
   const when = hhmm(d.at);
-  const urgent = lang === 'en' ? 'Try to make contact now. In immediate danger: call 112. SafeWalk does not call 112 itself.'
-    : lang === 'de' ? 'Nimm jetzt Kontakt auf. Bei unmittelbarer Gefahr: 112 anrufen. SafeWalk ruft selbst keine 112 an.'
-    : lang === 'fr' ? 'Contacte tout de suite. En danger immédiat : appelle le 112. SafeWalk n’appelle pas le 112.'
-    : lang === 'es' ? 'Contacta ahora. Si hay peligro inmediato: llama al 112. SafeWalk no llama al 112.'
-    : lang === 'tr' ? 'Hemen iletişime geç. Yakın tehlike varsa 112’yi ara. SafeWalk 112’yi kendisi aramaz.'
-    : lang === 'ar' ? 'تواصل الآن. عند الخطر المباشر: اتصل بـ 112. SafeWalk لا تتصل بـ 112 بنفسها.'
-    : lang === 'pl' ? 'Skontaktuj się od razu. Przy bezpośrednim zagrożeniu zadzwoń pod 112. SafeWalk sam nie dzwoni pod 112.'
+  const urgent = lang === 'en' ? 'Try to make contact now. In immediate danger: contact the emergency services for the place where the danger is. SafeWalk does not call emergency services.'
+    : lang === 'de' ? 'Nimm jetzt Kontakt auf. Bei unmittelbarer Gefahr: kontaktiere den Notdienst am Ort der Gefahr. SafeWalk ruft selbst keinen Notdienst an.'
+    : lang === 'fr' ? 'Contacte tout de suite. En danger immédiat : contacte les secours du lieu où se trouve le danger. SafeWalk n’appelle pas les secours.'
+    : lang === 'es' ? 'Contacta ahora. Si hay peligro inmediato: contacta con los servicios de emergencia del lugar donde está el peligro. SafeWalk no llama a los servicios de emergencia.'
+    : lang === 'tr' ? 'Hemen iletişime geç. Yakın tehlike varsa tehlikenin bulunduğu bölgenin acil servislerine ulaş. SafeWalk acil servisleri kendisi aramaz.'
+    : lang === 'ar' ? 'تواصل الآن. عند الخطر المباشر: اتصل بخدمات الطوارئ في مكان الخطر. SafeWalk لا تتصل بخدمات الطوارئ بنفسها.'
+    : lang === 'pl' ? 'Skontaktuj się od razu. Przy bezpośrednim zagrożeniu skontaktuj się ze służbami ratunkowymi właściwymi dla miejsca zagrożenia. SafeWalk sam nie dzwoni do służb ratunkowych.'
     : urgentNl;
   const maps = d.lat !== undefined && d.lng !== undefined ? `https://maps.google.com/?q=${d.lat.toFixed(6)},${d.lng.toFixed(6)}` : null;
   const where = maps ? (

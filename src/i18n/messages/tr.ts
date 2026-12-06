@@ -19,11 +19,14 @@ export const tr: Catalog = {
   },
   region: {
     title: 'Acil numara için ülke',
-    system: 'Otomatik (bu cihazın bölgesi)',
+    system: 'Ülke onaylanmadı',
+    choose: 'Bulunduğun ülkeyi seç',
+    suggestion: 'Cihaz ayarlarından öneri: {{name}}.',
     hint: 'SafeWalk acil numarayı ve hangi yardım hatlarını göreceğini buna göre seçer. SafeWalk hiç kendi başına aramaz.',
     search: 'Ülke ara', current: 'Şimdi: {{name}}', unknown: 'Bölge bilinmiyor',
   },
   emergency: {
+    localNumber: 'yerel acil yardım hattını',
     screenTitle: 'Yardım hatları',
     intro: 'SafeWalk bir acil servis değildir ve hiç kendiliğinden aramaz. Telefon uygulamasında aramaya sen dokunursun. Numaralar resmi kaynaklardandır (21 Kasım 2026’da kontrol edildi).',
     openInPhone: '{{number}} numarasını telefon uygulamasında aç',
@@ -70,7 +73,7 @@ export const tr: Catalog = {
       ae: 'BAE’de 999 polis, 998 ambulans, 997 itfaiyedir.',
       sa: 'Suudi Arabistan’da 911 ortak acil numaradır. 999 polistir.',
       ke: 'Kenya’da hem 999 hem 112 çalışır.',
-      unknown: 'SafeWalk bu ülkenin acil numarasını tanımıyor. Birçok mobil ağda 112 çalışır, ama her yerde ve her telefondan değil. Biliyorsan yerel numarayı kullan. SafeWalk kendiliğinden aramaz.',
+      unknown: 'SafeWalk bu ülke için doğrulanmış bir acil numaraya sahip değil. Acil tehlike varsa yerel acil servise kendin ulaş.',
     },
   },
   dashboard: {

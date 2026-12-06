@@ -19,13 +19,16 @@ export const es: Catalog = {
   },
   region: {
     title: 'País para el número de emergencia',
-    system: 'Automático (región de este dispositivo)',
+    system: 'País sin confirmar',
+    choose: 'Elige el país en el que estás',
+    suggestion: 'Sugerencia de los ajustes del dispositivo: {{name}}.',
     hint: 'SafeWalk lo usa para el número de emergencia y las líneas de ayuda que ves. SafeWalk nunca llama por sí solo.',
     search: 'Buscar un país',
     current: 'Ahora: {{name}}',
     unknown: 'Región desconocida',
   },
   emergency: {
+    localNumber: 'el número local de emergencias',
     screenTitle: 'Líneas de ayuda',
     intro: 'SafeWalk no es un servicio de emergencias y nunca llama automáticamente. Tú pulsas llamar en la app de teléfono. Los números salen de fuentes oficiales (revisados el 21 de noviembre de 2026).',
     openInPhone: 'Abrir {{number}} en la app de teléfono',
@@ -75,7 +78,7 @@ export const es: Catalog = {
       ae: 'En Emiratos Árabes, el 999 es policía, el 998 ambulancia y el 997 bomberos.',
       sa: 'En Arabia Saudí, el 911 es el número unificado. El 999 es la policía.',
       ke: 'En Kenia funcionan el 999 y el 112.',
-      unknown: 'SafeWalk no reconoce el número de emergencia de este país. En muchas redes móviles el 112 funciona, pero no en todas partes ni desde todos los teléfonos. Usa el número local si lo conoces. SafeWalk no llama automáticamente.',
+      unknown: 'SafeWalk no tiene un número de emergencias verificado para este país. Si hay peligro inmediato, contacta tú con los servicios de emergencia locales.',
     },
   },
   dashboard: {
