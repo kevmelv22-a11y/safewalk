@@ -16,6 +16,17 @@ import { AUTO_SMS_COPY } from '../../src/content/longShare';
 import { e164Digits } from '../../src/lib/composer';
 
 export default function AutoSmsSettings() {
+  const { t } = useTranslation();
+  if (Platform.OS === 'android') return <AndroidAutoSmsSettings />;
+  return (
+    <Screen>
+      <Notice kind="info">{AUTO_SMS_COPY.notAndroid}</Notice>
+      <Button title={t('common.back')} variant="secondary" onPress={() => router.back()} />
+    </Screen>
+  );
+}
+
+function AndroidAutoSmsSettings() {
   useTranslation();
   const profile = useProfile();
   const childLink = useQuery(api.childLinks.myLink);
@@ -26,7 +37,6 @@ export default function AutoSmsSettings() {
   const [phones, setPhones] = useState<string[]>([]);
   const [perm, setPerm] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const android = Platform.OS === 'android';
 
   useEffect(() => { void getAutoSmsOptIn().then(setOptIn); }, []);
   useEffect(() => { void getAutoSmsPhones().then(setPhones); }, []);
@@ -44,7 +54,6 @@ export default function AutoSmsSettings() {
   const onToggle = async (v: boolean) => {
     setMsg(null);
     if (!v) { setOptIn(false); await setAutoSmsOptIn(false); return; }
-    if (!android) { setMsg(AUTO_SMS_COPY.notAndroid); return; }
     if (!ageOk) { setMsg(AUTO_SMS_COPY.ageBlocked); return; }
     const ok = perm || await requestSendSmsPermission();
     setPerm(ok);
@@ -60,17 +69,16 @@ export default function AutoSmsSettings() {
       <P muted>{AUTO_SMS_COPY.hint}</P>
       <Notice kind="warn">{AUTO_SMS_COPY.cost}</Notice>
       <Notice kind="info">{AUTO_SMS_COPY.playRisk}</Notice>
-      {!android && <Notice kind="info">{AUTO_SMS_COPY.notAndroid}</Notice>}
       {!ageOk && profile && <Notice kind="warn">{AUTO_SMS_COPY.ageBlocked}</Notice>}
       <Card>
         <Toggle
-          value={optIn && android && ageOk}
+          value={optIn && ageOk}
           onChange={(v) => { void onToggle(v); }}
           title={i18n.t('ui.smsToggle')}
           hint={i18n.t('ui.smsHint', { rounds: AUTO_SMS_MAX_ROUNDS, people: AUTO_SMS_MAX_RECIPIENTS })}
         />
-        {android && <P muted>Sms-toestemming: {perm ? 'gegeven' : i18n.t('ui.smsPending')}.</P>}
-        {android && !perm && (
+        <P muted>Sms-toestemming: {perm ? 'gegeven' : i18n.t('ui.smsPending')}.</P>
+        {!perm && (
           <Button title={i18n.t('ui.smsAsk')} variant="secondary" onPress={() => { void requestSendSmsPermission().then(setPerm); }} />
         )}
       </Card>

@@ -228,3 +228,14 @@ describe('meekijklink voor een reis (zonder app)', () => {
     expect(html).toContain('function esc(');
   });
 });
+
+
+test('meekijken verwijst iPhone en Android naar hun eigen winkel', () => {
+  const apple = 'https://apps.apple.com/app/id6840345427';
+  expect(downloadUrl('', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)')).toBe(apple);
+  expect(downloadUrl(DEFAULT_DOWNLOAD_URL, 'Mozilla/5.0 (iPad)')).toBe(apple);
+  expect(downloadUrl(apple, 'Mozilla/5.0 (Linux; Android 15)')).toBe(DEFAULT_DOWNLOAD_URL);
+  expect(downloadUrl('https://[', 'iPhone')).toBe(apple);
+  expect(downloadUrl('https://secret@example.test', 'Android')).toBe(DEFAULT_DOWNLOAD_URL);
+  expect(downloadUrl('https://example.test/download', 'iPhone')).toBe('https://example.test/download');
+});

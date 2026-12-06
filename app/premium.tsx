@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { i18n } from '../src/i18n';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
 import type { PurchasesPackage } from 'react-native-purchases';
@@ -121,7 +121,7 @@ export default function Premium() {
           {!status?.storePremium && (
             <Button title={pkg && chosen ? ctaLabel(chosen, pkg.product) : i18n.t('ui.premTitle')} disabled={!pkg} loading={busy || load?.state === 'loading'} onPress={() => run(() => buy(pkg!))} />
           )}
-          {pkg && chosen && <P muted style={{ fontSize: 13 }}>{renewalNote(chosen, pkg.product)}</P>}
+          {pkg && chosen && <P muted style={{ fontSize: 13 }}>{renewalNote(chosen, pkg.product, Platform.OS)}</P>}
           <Button title={i18n.t('ui.premRestore')} variant="secondary" disabled={!purchasesEnabled || !status?.userId} onPress={() => run(restore)} />
 
           <Card style={{ borderColor: t.purple, borderWidth: 2 }}>
