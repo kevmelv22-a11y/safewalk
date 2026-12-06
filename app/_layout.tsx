@@ -145,6 +145,7 @@ function RootNavigation() {
           <Stack.Screen name="device-contacts" options={{ title: t('screens.deviceContacts') }} />
           <Stack.Screen name="recordings" options={{ title: t('screens.recordings') }} />
           <Stack.Screen name="settings/pin" options={{ title: t('screens.pin') }} />
+          <Stack.Screen name="settings/pin-herstel" options={{ title: t('flow.pinReset.screenTitle') }} />
           <Stack.Screen name="settings/auto-sms" options={{ title: t('screens.autoSms') }} />
           <Stack.Screen name="settings/dwangcode" options={{ title: t('screens.duress') }} />
           <Stack.Screen name="hulplijnen" options={{ title: t('screens.helplines') }} />

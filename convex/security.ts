@@ -1,9 +1,11 @@
 import { mutation, query } from './_generated/server';
 import { internal } from './_generated/api';
 import { v } from 'convex/values';
-import { getAuthUserId } from '@convex-dev/auth/server';
+import { getAuthSessionId, getAuthUserId } from '@convex-dev/auth/server';
+import { Scrypt } from 'lucia';
 import { audit, displayName, fail, rateLimit, requireAdult, requireUser, sha256Hex } from './lib';
 import { queuePush, mapsLink } from './notify';
+import { pinResetPush } from './pushText';
 import { isValidSafetyCode } from './safetyCode';
 import { emitSos } from './sos';
 
@@ -77,7 +79,7 @@ export const setPin = mutation({
     }
     const salt = newSaltHex();
     const hash = await derivePinHash(a.pin, salt);
-    await ctx.db.patch(profile._id, { pinHash: hash, pinSalt: salt, pinSetAt: Date.now() });
+    await ctx.db.patch(profile._id, { pinHash: hash, pinSalt: salt, pinSetAt: Date.now(), pinReauthAt: undefined });
     await audit(ctx, uid, 'security.pin_set');
     return { ok: true as const };
   },
@@ -325,5 +327,188 @@ export const verifyPin = mutation({
   },
 });
 
+/** Hoe lang een verse accountbevestiging geldig is voor het kiezen van een nieuwe code. */
+export const PIN_REAUTH_MS = 5 * 60 * 1000;
+
+/**
+ * `at` is vers als het hooguit een paar minuten oud is.
+ * Een paar seconden in de toekomst mag (klokverschil), verder niet.
+ */
+export function reauthFresh(at: number | undefined, now: number, windowMs = PIN_REAUTH_MS): boolean {
+  if (typeof at !== 'number' || !Number.isFinite(at)) return false;
+  const age = now - at;
+  return age >= -5_000 && age <= windowMs;
+}
+
+async function passwordMatches(password: string, hash: string): Promise<boolean> {
+  try {
+    return await new Scrypt().verify(hash, password);
+  } catch {
+    return false;
+  }
+}
+
+async function ownProfile(ctx: Parameters<typeof requireUser>[0], uid: Awaited<ReturnType<typeof requireUser>>) {
+  const p = await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', uid)).first();
+  if (!p || p.restricted) fail('FORBIDDEN');
+  return p!;
+}
+
+type AccountMethod = 'password' | 'google' | 'apple' | 'none';
+
+async function accountMethod(ctx: Parameters<typeof requireUser>[0], uid: Awaited<ReturnType<typeof requireUser>>): Promise<AccountMethod> {
+  const accounts = await ctx.db.query('authAccounts').withIndex('userIdAndProvider', (q) => q.eq('userId', uid)).collect();
+  if (accounts.some((a) => a.provider === 'password')) return 'password';
+  if (accounts.some((a) => a.provider === 'google')) return 'google';
+  if (accounts.some((a) => a.provider === 'apple')) return 'apple';
+  return 'none';
+}
+
+/** Alarm of lopende reis: reset mag dan niet, zodat niemand een alarm kan laten stoppen door de code te wissen. */
+async function resetBlock(ctx: Parameters<typeof requireUser>[0], uid: Awaited<ReturnType<typeof requireUser>>): Promise<'incident' | 'trip' | null> {
+  const inc = await ctx.db.query('incidents').withIndex('by_user_status', (q) => q.eq('userId', uid).eq('status', 'active')).first();
+  if (inc) return 'incident';
+  const sessions = await ctx.db.query('sessions').withIndex('by_user', (q) => q.eq('userId', uid)).collect();
+  for (const s of sessions) {
+    if (s.endedAt === undefined && (s.status === 'active' || s.status === 'alert')) return 'trip';
+  }
+  return null;
+}
+
+/**
+ * Wat de app mag tonen vóór een reset. Geen hash, geen tijdstip, geen account-id.
+ * Los van internal admin.resetUserSafety: die wist de code via de CLI. Dit is de weg in de app.
+ */
+export const pinResetGate = query({
+  args: {},
+  handler: async (ctx) => {
+    const uid = await getAuthUserId(ctx);
+    if (!uid) return null;
+    const p = await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', uid)).first();
+    const method = await accountMethod(ctx, uid);
+    const blocked = await resetBlock(ctx, uid);
+    return {
+      pinSet: Boolean(p?.pinHash && p?.pinSalt),
+      method,
+      reauthFresh: reauthFresh(p?.pinReauthAt, Date.now()),
+      blocked,
+    };
+  },
+});
+
+/**
+ * E-mailaccount: wachtwoord opnieuw, gecontroleerd tegen dezelfde Scrypt-hash als inloggen.
+ * Het wachtwoord wordt niet opgeslagen en niet gelogd. Een fout telt mee voor de limiet (de mutatie commit).
+ */
+export const confirmPasswordReauth = mutation({
+  args: { password: v.string() },
+  handler: async (ctx, { password }) => {
+    const uid = await requireUser(ctx);
+    await requireAdult(ctx, uid);
+    const account = await ctx.db.query('authAccounts').withIndex('userIdAndProvider', (q) => q.eq('userId', uid).eq('provider', 'password')).first();
+    const secret = account?.secret;
+    if (!secret) fail('REAUTH_METHOD');
+    const stored = secret as string;
+    await rateLimit(ctx, `pin-reauth:${uid}`, 5, 15 * 60_000);
+    const ok = password.length >= 10 && password.length <= 200 && await passwordMatches(password, stored);
+    if (!ok) {
+      await audit(ctx, uid, 'security.pin_reauth_failed', undefined, { method: 'password' });
+      return { ok: false as const };
+    }
+    const profile = await ownProfile(ctx, uid);
+    await ctx.db.patch(profile._id, { pinReauthAt: Date.now() });
+    await audit(ctx, uid, 'security.pin_reauth', undefined, { method: 'password' });
+    return { ok: true as const };
+  },
+});
+
+/**
+ * Google- of Apple-account: alleen een aanmelding van de laatste paar minuten.
+ * Een e-mailaccount met wachtwoord moet het wachtwoord gebruiken, ook als Google eraan hangt.
+ */
+export const confirmSocialReauth = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const uid = await requireUser(ctx);
+    await requireAdult(ctx, uid);
+    const method = await accountMethod(ctx, uid);
+    if (method === 'password') fail('REAUTH_PASSWORD');
+    if (method !== 'google' && method !== 'apple') fail('REAUTH_METHOD');
+    const sessionId = await getAuthSessionId(ctx);
+    if (!sessionId) fail('REAUTH_REQUIRED');
+    let createdAt: number | undefined;
+    let sessionUser: typeof uid | null = null;
+    try {
+      const session = await ctx.db.get(sessionId!);
+      if (session) {
+        createdAt = session._creationTime;
+        sessionUser = session.userId;
+      }
+    } catch {
+      createdAt = undefined;
+    }
+    if (createdAt === undefined || sessionUser !== uid) fail('REAUTH_REQUIRED');
+    if (!reauthFresh(createdAt!, Date.now())) fail('REAUTH_STALE');
+    await rateLimit(ctx, `pin-reauth:${uid}`, 5, 15 * 60_000);
+    const profile = await ownProfile(ctx, uid);
+    await ctx.db.patch(profile._id, { pinReauthAt: Date.now() });
+    await audit(ctx, uid, 'security.pin_reauth', undefined, { method });
+    return { ok: true as const };
+  },
+});
+
+/**
+ * Nieuwe veiligheidscode nadat het account net opnieuw is bevestigd.
+ * Geweigerd tijdens een alarm of een lopende reis. Dwangcode wordt gewist.
+ * De code zelf wordt alleen gehasht. Optioneel een in-app melding, nooit sms.
+ */
+export const resetForgottenPin = mutation({
+  args: { pin: v.string(), confirmPin: v.string(), notifyContacts: v.optional(v.boolean()) },
+  handler: async (ctx, a) => {
+    const uid = await requireUser(ctx);
+    await requireAdult(ctx, uid);
+    const block = await resetBlock(ctx, uid);
+    if (block) fail('PIN_RESET_BLOCKED');
+    if (!isValidPin(a.pin) || a.pin !== a.confirmPin) fail('PIN_INVALID');
+    const profile = await ownProfile(ctx, uid);
+    if (!profile.pinHash || !profile.pinSalt) fail('PIN_NOT_SET');
+    if (profile.pinReauthAt === undefined) fail('REAUTH_REQUIRED');
+    if (!reauthFresh(profile.pinReauthAt, Date.now())) fail('REAUTH_STALE');
+    await rateLimit(ctx, `pin-reset:${uid}`, 3, 60 * 60_000);
+    const hadDuress = Boolean(profile.duressHash && profile.duressSalt);
+    const salt = newSaltHex();
+    const hash = await derivePinHash(a.pin, salt);
+    const notify = a.notifyContacts !== false;
+    await ctx.db.patch(profile._id, {
+      pinHash: hash,
+      pinSalt: salt,
+      pinSetAt: Date.now(),
+      pinReauthAt: undefined,
+      duressHash: undefined,
+      duressSalt: undefined,
+      duressSetAt: undefined,
+      duressCloakAt: undefined,
+    });
+    let notified = false;
+    if (notify) {
+      const contacts = await ctx.db.query('trustedContacts').withIndex('by_owner', (q) => q.eq('ownerId', uid).eq('status', 'accepted')).collect();
+      if (contacts.length) {
+        const name = await displayName(ctx, uid);
+        const text = pinResetPush('nl', name);
+        await queuePush(ctx, {
+          kind: 'pin_reset',
+          recipients: contacts.map((c) => c.contactId),
+          title: text.title,
+          body: text.body,
+          localize: (lang) => pinResetPush(lang, name),
+        });
+        notified = true;
+      }
+    }
+    await audit(ctx, uid, 'security.pin_reset', undefined, { notifyContacts: notify, duressCleared: hadDuress });
+    return { ok: true as const, duressCleared: hadDuress, notified };
+  },
+});
+
 // Exporteer helpers voor tests (niet via API)
-export const _test = { derivePinHash, timingSafeEqualHex, isValidPin, PBKDF2_ITERS, sha256Hex };
+export const _test = { derivePinHash, timingSafeEqualHex, isValidPin, PBKDF2_ITERS, sha256Hex, reauthFresh, PIN_REAUTH_MS };

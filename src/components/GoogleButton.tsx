@@ -21,7 +21,7 @@ const GoogleG = () => (
 );
 
 /** Renders Google CTA only when server reports google=true. Otherwise null (AuthCapabilityNotice covers copy). */
-export function GoogleButton() {
+export function GoogleButton({ after }: { after?: () => void } = {}) {
   const { t } = useTranslation();
   const { signIn } = useAuthActions();
   const providers = useQuery(api.auth.providers);
@@ -41,7 +41,8 @@ export function GoogleButton() {
         const code = new URL(result.url).searchParams.get('code');
         if (!code) throw new Error('NO_CODE');
         await signIn('google', { code });
-        router.replace('/');
+        if (after) after();
+        else router.replace('/');
       }
     } catch { setMsg(t('flow.auth.googleFail')); }
     finally { setBusy(false); }

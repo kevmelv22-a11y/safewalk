@@ -21,7 +21,7 @@ export function useAppleSignInAvailable(): boolean {
 }
 
 /** Officiële Apple-knop (HIG). Native flow: identity token + nonce gaan naar de server ter controle. */
-export function AppleButton({ mode = 'signIn' }: { mode?: 'signIn' | 'signUp' | 'continue' }) {
+export function AppleButton({ mode = 'signIn', after }: { mode?: 'signIn' | 'signUp' | 'continue'; after?: () => void }) {
   const { signIn } = useAuthActions();
   const available = useAppleSignInAvailable();
   const { isDark: dark } = useTheme();
@@ -39,7 +39,8 @@ export function AppleButton({ mode = 'signIn' }: { mode?: 'signIn' | 'signUp' | 
         nonce: hashedNonce,
       });
       await signIn('apple', appleSignInParams(cred, rawNonce));
-      router.replace('/');
+      if (after) after();
+      else router.replace('/');
     } catch (e) {
       setMsg(appleErrorMessage(e));
     } finally { setBusy(false); }
