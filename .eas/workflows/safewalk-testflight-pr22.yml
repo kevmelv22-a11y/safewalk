@@ -9,10 +9,9 @@ jobs:
       platform: ios
       profile: testflight-ios-pr22
   upload_testflight:
-    name: Upload to SafeWalk TestFlight
-    type: testflight
+    name: Upload binary to SafeWalk TestFlight only
+    type: submit
     needs: [build_ios]
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       profile: production
-      submit_beta_review: false
