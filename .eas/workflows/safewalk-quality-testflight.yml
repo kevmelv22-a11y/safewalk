@@ -1,0 +1,17 @@
+name: SafeWalk fixes TestFlight
+on:
+  workflow_dispatch: {}
+jobs:
+  build_ios:
+    name: Build SafeWalk iOS
+    type: build
+    params:
+      platform: ios
+      profile: testflight-ios-quality
+  upload_testflight:
+    name: Upload to SafeWalk TestFlight only
+    type: submit
+    needs: [build_ios]
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
