@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { i18n } from '../i18n';
 import { useState } from 'react';
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
@@ -23,7 +23,7 @@ export function InvitePanel() {
     setBusy(true); setErr(null);
     try {
       const token = await createInvitation();
-      await Share.share({ message: inviteMessage(Linking.createURL(`/invite/${token}`), reward) });
+      await Share.share({ message: inviteMessage(Linking.createURL(`/invite/${token}`), reward, Platform.OS) });
     } catch (e) { setErr(errorNl(e)); } finally { setBusy(false); }
   };
   return (
