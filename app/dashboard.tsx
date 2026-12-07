@@ -205,6 +205,8 @@ export default function Dashboard() {
         onSafePlaces={() => router.push('/veilige-plekken')}
       />
 
+      {!mine && <Button title={t('tripTools.practice')} variant="secondary" onPress={() => router.push('/oefenen')} disabled={!!busy} />}
+
       <Disclaimer />
     </DashboardShell>
   );

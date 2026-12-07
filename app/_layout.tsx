@@ -151,6 +151,7 @@ function RootNavigation() {
           <Stack.Screen name="hulplijnen" options={{ title: t('screens.helplines') }} />
           <Stack.Screen name="noodinfo" options={{ title: t('screens.ice') }} />
           <Stack.Screen name="veilige-plekken" options={{ title: t('screens.places') }} />
+          <Stack.Screen name="oefenen" options={{ title: t('tripTools.practice') }} />
           <Stack.Screen name="quick-ping" options={{ title: t('screens.quick') }} />
           <Stack.Screen name="danger" options={{ title: t('screens.danger'), headerShown: false, presentation: 'fullScreenModal' }} />
           <Stack.Screen name="sos" options={{ title: t('screens.sos'), presentation: 'fullScreenModal', headerShown: false }} />
