@@ -65,6 +65,14 @@
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_oguASbDRCUUMdrgHkcuGSmTVmRy",
         "EXPO_PUBLIC_CONVEX_SITE_URL": "https://agile-capybara-401.convex.site"
       }
+    },
+    "testflight-ios-reistools": {
+      "extends": "production",
+      "distribution": "store",
+      "environment": "production",
+      "ios": {
+        "credentialsSource": "remote"
+      }
     }
   },
   "submit": {
