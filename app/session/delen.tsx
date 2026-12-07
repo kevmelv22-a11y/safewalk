@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNow } from '../../src/lib/useLiveLocations';
 import { router } from 'expo-router';
 import { Platform, Share } from 'react-native';
@@ -8,6 +8,8 @@ import type { Id } from '../../convex/_generated/dataModel';
 import { useTranslation } from 'react-i18next';
 import { Screen, H1, P, Button, Notice, Card } from '../../src/components/ui';
 import { Choice, Toggle } from '../../src/components/Choice';
+import { ShareReviewPage } from '../../src/components/ShareReview';
+import { createShareReview, type ShareReview } from '../../src/lib/tripTools';
 import { LiveDisclosure } from '../../src/components/LiveDisclosure';
 import { useContacts, useProfile } from '../../src/lib/queries';
 import { errorNl } from '../../src/lib/convex';
@@ -17,7 +19,6 @@ import { sharingMode, startSharing, untilFor } from '../../src/lib/location';
 import { localNotify } from '../../src/lib/notifications';
 import { acceptDisclosure, disclosureAccepted } from '../../src/lib/liveDisclosure';
 import { tripLinkMessage } from '../../src/lib/composer';
-import { CODE_HINT, LINK_KEY_WARNING, LINK_ONLY_HINT, VIEWER_ALERTS_HINT } from '../../src/content/liveSharing';
 import { LINK_DURATIONS, type LinkDuration } from '../../convex/liveShare';
 import { SHARE_DURATIONS, type ShareDuration, shareExpiry } from '../../convex/longShare';
 import { useLocale } from '../../src/i18n/provider';
@@ -37,7 +38,9 @@ export default function Delen() {
   const [linkTouched, setLinkTouched] = useState(false);
   const [linkDuration, setLinkDuration] = useState<LinkDuration>('arrival');
   const [withCode, setWithCode] = useState(false);
-  const [disclose, setDisclose] = useState(false);
+  const [review, setReview] = useState<ShareReview<Id<'users'>> | null>(null);
+  const [disclose, setDisclose] = useState<ShareReview<Id<'users'>> | null>(null);
+  const committing = useRef(false);
   const now = useNow(15_000);
   const { endsAt, untilStop } = shareExpiry(duration, now);
 
@@ -49,30 +52,60 @@ export default function Delen() {
   const shareLabel = (d: ShareDuration) => t(d === '1h' ? 'flow.share.d1' : d === '4h' ? 'flow.share.d4' : d === '8h' ? 'flow.share.d8' : d === '24h' ? 'flow.share.d24' : 'flow.share.untilStop');
   const linkLabel = (d: LinkDuration) => t(d === '15m' ? 'flow.share.l15' : d === '1h' ? 'flow.share.l1' : d === 'arrival' ? 'flow.share.arrival' : 'flow.share.d8');
 
-  const ask = async () => {
+  const ask = () => {
     setErr(null);
     if (profile && profile.ageStatus !== 'adult') return setErr(t('flow.share.ageBlocked'));
-    const v = validateShareInput({ arrival: new Date(endsAt), viewerIds: sel, withLink });
+    const at = Date.now();
+    const planned = shareExpiry(duration, at);
+    const v = validateShareInput({ arrival: new Date(planned.endsAt), viewerIds: sel, withLink }, at);
     if (v) return setErr(v);
-    if (await disclosureAccepted()) return start();
-    setDisclose(true);
+    const preview = createShareReview({ contacts, selectedIds: sel, duration,
+      link: withLink ? { duration: linkDuration, withCode } : null, now: at });
+    if (!preview) return setErr(t('ui.eVIEWER_NOT_TRUSTED'));
+    setReview(preview);
   };
 
-  const start = async () => {
-    setBusy(true); setErr(null);
+  const confirmReview = async (choice: ShareReview<Id<'users'>>) => {
+    if (committing.current) return;
+    committing.current = true;
+    setReview(null); setBusy(true);
+    try {
+      if (await disclosureAccepted()) await start(choice);
+      else setDisclose(choice);
+    } catch (e) { setErr(errorNl(e)); }
+    finally { committing.current = false; setBusy(false); }
+  };
+
+  const acceptAndStart = async (choice: ShareReview<Id<'users'>>) => {
+    if (committing.current) return;
+    committing.current = true;
+    setDisclose(null); setBusy(true);
+    try { await acceptDisclosure(); await start(choice); }
+    catch (e) { setErr(errorNl(e)); }
+    finally { committing.current = false; setBusy(false); }
+  };
+
+  const start = async (choice: ShareReview<Id<'users'>>) => {
+    setErr(null);
+    if (profile && profile.ageStatus !== 'adult') return setErr(t('flow.share.ageBlocked'));
+    const { endsAt, untilStop } = choice;
+    const viewerIds = choice.viewers.map((viewer) => viewer.userId);
+    if (viewerIds.some((id) => !contacts.some((contact) => contact.userId === id))) return setErr(t('ui.eVIEWER_NOT_TRUSTED'));
+    const v = validateShareInput({ arrival: new Date(endsAt), viewerIds, withLink: !!choice.link });
+    if (v) return setErr(v);
     const label = untilStop ? `${t('flow.share.title')} (${t('flow.share.untilStop')})` : t('flow.share.title');
     let id: Id<'sessions'>; let link: Awaited<ReturnType<typeof begin>>['link'] = null;
     try {
       const r = await begin({
         kind: 'share',
         destination: label,
-        viewerIds: sel,
+        viewerIds,
         expectedArrival: endsAt,
         shareUntilStop: untilStop,
-        ...(withLink ? { link: { duration: linkDuration, withCode, locationConsent: true } } : {}),
+        ...(choice.link ? { link: { ...choice.link, locationConsent: true } } : {}),
       });
       id = r.sessionId; link = r.link;
-    } catch (e) { setBusy(false); return setErr(errorNl(e)); }
+    } catch (e) { return setErr(errorNl(e)); }
     if (link?.accessCode) putCode(link.id, link.accessCode);
     let shared = true;
     try { await startSharing(id, { until: untilFor(endsAt) }); }
@@ -90,10 +123,12 @@ export default function Delen() {
         else await Share.share({ message: text });
       } catch { /* later delen vanaf het sessiescherm */ }
     }
-    setBusy(false);
     router.replace(`/session/${id}`);
   };
 
+  if (review) {
+    return <ShareReviewPage review={review} onConfirm={() => { void confirmReview(review); }} onEdit={() => setReview(null)} />;
+  }
   return (
     <Screen>
       <H1>{t('flow.share.title')}</H1>
@@ -130,9 +165,10 @@ export default function Delen() {
       </Card>
 
       {err && <Notice kind="danger">{err}</Notice>}
-      <Button title={t('flow.share.start')} onPress={() => { void ask(); }} loading={busy} />
-      <Button title={t('common.cancel')} variant="secondary" onPress={() => router.back()} />
-      <LiveDisclosure visible={disclose} privacyMode={false} onAccept={() => { void acceptDisclosure().then(() => { setDisclose(false); void start(); }); }} onCancel={() => setDisclose(false)} />
+      <Button title={t('tripTools.reviewOpen')} onPress={ask} loading={busy} />
+      <Button title={t('common.cancel')} variant="secondary" disabled={busy} onPress={() => router.back()} />
+      <LiveDisclosure visible={!!disclose} privacyMode={false}
+        onAccept={() => { if (disclose) void acceptAndStart(disclose); }} onCancel={() => setDisclose(null)} />
     </Screen>
   );
 }

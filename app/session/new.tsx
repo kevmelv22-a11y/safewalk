@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { i18n } from '../../src/i18n';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNow } from '../../src/lib/useLiveLocations';
 import { router } from 'expo-router';
 import { Platform, Share } from 'react-native';
@@ -25,6 +25,9 @@ import { parseRideShare } from '../../src/lib/rideShare';
 import { openBatteryOptimizationSettings } from '../../src/lib/batteryOptimization';
 import { LINK_DURATIONS, type LinkDuration } from '../../convex/liveShare';
 
+import { loadTravelMinutes, saveTravelMinutes } from '../../src/lib/travelMinutes';
+import { DEFAULT_TRAVEL_MINUTES, parseTravelMinutes, TRAVEL_MINUTES, type TravelMinutes } from '../../src/lib/tripTools';
+
 type Kind = 'trip' | 'timer';
 
 /** Buiten de component: tijd pas bepalen op het moment van tikken. */
@@ -37,7 +40,11 @@ export default function NewSession() {
   const profile = useProfile();
   const putCode = useLinkCodes((s) => s.put);
   const [kind, setKind] = useState<Kind>('trip');
-  const [dest, setDest] = useState(i18n.t('ui.homeDest')); const [minutes, setMinutes] = useState(20);
+  const [dest, setDest] = useState(i18n.t('ui.homeDest')); const [minutes, setMinutes] = useState<number>(DEFAULT_TRAVEL_MINUTES);
+  const [favorite, setFavorite] = useState<TravelMinutes | null>(null);
+  const [savingFavorite, setSavingFavorite] = useState(false);
+  const [favoriteError, setFavoriteError] = useState(false);
+  const editedMinutes = useRef(false);
   const [timerLabel, setTimerLabel] = useState(() => i18n.t('ui.timerDate')); const [timerMinutes, setTimerMinutes] = useState(60);
   const [sel, setSel] = useState<Id<'users'>[]>([]); const [phoneSel, setPhoneSel] = useState<string[]>([]);
   const phoneBook = useQuery(api.deviceContacts.list) ?? [];
@@ -49,6 +56,15 @@ export default function NewSession() {
   const [disclose, setDisclose] = useState(false);
   const destination = useTripDraft((s) => s.destination); const setDestination = useTripDraft((s) => s.setDestination);
   const [eta, setEta] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadTravelMinutes().then((stored) => {
+      if (!live || stored === null) return;
+      setFavorite(stored);
+      if (!editedMinutes.current && !useTripDraft.getState().destination) setMinutes(stored);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
   const now = useNow(15_000);
   // Geen contacten met de app? Dan staat de meekijklink standaard aan (tot je hem zelf uitzet).
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standaardkeuze volgt de (later geladen) contactenlijst
@@ -57,15 +73,28 @@ export default function NewSession() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- formulier volgt de gekozen bestemming
     if (!destination) return setEta(null);
     setDest(destination.label);
+    let live = true;
     Location.getLastKnownPositionAsync().then((l) => {
-      if (!l) return; const e = roughEtaMs({ lat: l.coords.latitude, lng: l.coords.longitude }, destination);
-      setEta(e); setMinutes(suggestMinutes(e));
+      if (!live || !l) return; const e = roughEtaMs({ lat: l.coords.latitude, lng: l.coords.longitude }, destination);
+      setEta(e);
+      if (!editedMinutes.current) setMinutes(suggestMinutes(e));
     }).catch(() => {});
+    return () => { live = false; };
   }, [destination]);
   const toggle = (id: Id<'users'>) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const mins = kind === 'timer' ? timerMinutes : minutes;
   const label = kind === 'timer' ? timerLabel : dest;
   const timerChoices = (['timerDate', 'timerWalk', 'timerRun', 'timerTaxi', 'timerMeet', 'timerOut'] as const).map((k) => ({ value: i18n.t(`ui.${k}`), label: i18n.t(`ui.${k}`) }));
+
+  const rememberMinutes = async () => {
+    const selected = parseTravelMinutes(minutes);
+    if (selected === null || savingFavorite) return;
+    editedMinutes.current = true;
+    setSavingFavorite(true); setFavoriteError(false);
+    try { await saveTravelMinutes(selected); setFavorite(selected); }
+    catch { setFavoriteError(true); }
+    finally { setSavingFavorite(false); }
+  };
 
   const ask = async () => {
     setErr(null);
@@ -121,7 +150,14 @@ export default function NewSession() {
         <Button title={destination ? i18n.t('ui.changeDest', { label: destination.label }) : i18n.t('ui.pickDest')} variant="secondary" onPress={() => router.push('/session/destination')} />
         {eta !== null && <P muted>{i18n.t('ui.eta', { eta: etaLabel(eta) })}</P>}
         <P>{i18n.t('ui.expectIn')}</P>
-        <Choice label={i18n.t('ui.travelTime')} value={minutes} onChange={setMinutes} options={[10, 20, 30, 45, 60, 90].map((m) => ({ value: m, label: i18n.t('ui.minutes', { n: m }) }))} />
+        <Choice<number> label={i18n.t('ui.travelTime')} value={minutes}
+          onChange={(value) => { editedMinutes.current = true; setFavoriteError(false); setMinutes(value); }}
+          options={TRAVEL_MINUTES.map((m) => ({ value: m, label: i18n.t('ui.minutes', { n: m }) }))} />
+        {favorite === minutes && !favoriteError
+          ? <P muted>{i18n.t('tripTools.favoriteSaved', { minutes })}</P>
+          : <Button title={i18n.t('tripTools.favoriteSave', { minutes })} variant="secondary"
+            loading={savingFavorite} onPress={() => { void rememberMinutes(); }} />}
+        {favoriteError && <Notice kind="warn">{i18n.t('tripTools.favoriteError')}</Notice>}
       </>) : (<>
         <P muted>{i18n.t('ui.timerBody')}</P>
         <Choice label={i18n.t('ui.purpose')} value={timerChoices.some((c) => c.value === timerLabel) ? timerLabel : ''} onChange={setTimerLabel} options={timerChoices} />

@@ -8,17 +8,18 @@ import { fr } from './messages/fr';
 import { nl } from './messages/nl';
 import { pl } from './messages/pl';
 import { tr } from './messages/tr';
+import { tripTools } from './messages/tripTools';
 import { isAppLang, type AppLang } from './languages';
 
 export const resources = {
-  nl: { translation: nl },
-  en: { translation: en },
-  de: { translation: de },
-  fr: { translation: fr },
-  es: { translation: es },
-  tr: { translation: tr },
-  ar: { translation: ar },
-  pl: { translation: pl },
+  nl: { translation: { ...nl, tripTools: tripTools.nl } },
+  en: { translation: { ...en, tripTools: tripTools.en } },
+  de: { translation: { ...de, tripTools: tripTools.de } },
+  fr: { translation: { ...fr, tripTools: tripTools.fr } },
+  es: { translation: { ...es, tripTools: tripTools.es } },
+  tr: { translation: { ...tr, tripTools: tripTools.tr } },
+  ar: { translation: { ...ar, tripTools: tripTools.ar } },
+  pl: { translation: { ...pl, tripTools: tripTools.pl } },
 } as const;
 
 // i18next's default export is the instance; `.use` is the plugin API, not the named `use` export.
