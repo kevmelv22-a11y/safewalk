@@ -8,6 +8,13 @@ import { lastKnown } from './location';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
 
+/** Val wacht minstens 10 s, schudden minstens 5 s. Zonder profiel blijft de ondergrens gelden. */
+export function sosCountdownSeconds(trigger: string | undefined, profileSeconds: number | null | undefined): number {
+  const min = trigger === 'fall' ? 10 : trigger === 'shake' ? 5 : 0;
+  const chosen = typeof profileSeconds === 'number' && Number.isFinite(profileSeconds) && profileSeconds > 0 ? profileSeconds : 5;
+  return Math.max(min, chosen);
+}
+
 export type SosPayload = { clientRef: string; sessionId?: Id<'sessions'>; lat?: number; lng?: number; accuracyM?: number; locationAt?: number };
 export const sosQueue = new PersistentQueue<SosPayload>(AsyncStorage, 'safewalk.sosQueue');
 

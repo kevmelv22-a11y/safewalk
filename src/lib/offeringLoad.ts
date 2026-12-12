@@ -2,6 +2,15 @@
 
 export const OFFERING_TIMEOUT_MS = 12_000;
 
+/** Na de eerste configure blijft de SDK klaar. Uitloggen mag geen tweede configure worden. */
+export function purchaseConfigureAction(
+  state: { sdkReady: boolean; userId: string | null },
+  userId: string,
+): 'ready' | 'configure' | 'login' {
+  if (state.userId === userId) return 'ready';
+  return state.sdkReady ? 'login' : 'configure';
+}
+
 export type OfferingShape<P> = {
   current: null | {
     monthly: P | null;

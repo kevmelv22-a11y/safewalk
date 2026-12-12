@@ -19,6 +19,11 @@ export function TripActions({ onUnsafe, onCome, onSafe, disabled }: Props) {
   const [left, setLeft] = useState(5);
   const [busy, setBusy] = useState<Kind | null>(null);
   const fired = useRef(false);
+  // Het reisscherm rendert elke seconde opnieuw. Nieuwe callbacks mogen de aftel-timer niet resetten.
+  const actions = useRef({ onUnsafe, onCome, onSafe });
+  useEffect(() => {
+    actions.current = { onUnsafe, onCome, onSafe };
+  });
 
   useEffect(() => {
     if (!pending) return;
@@ -28,13 +33,13 @@ export function TripActions({ onUnsafe, onCome, onSafe, disabled }: Props) {
       const kind = pending;
       setPending(null);
       setBusy(kind);
-      const run = kind === 'unsafe' ? onUnsafe : kind === 'come' ? onCome : onSafe;
-      void Promise.resolve(run()).finally(() => setBusy(null));
+      const run = kind === 'unsafe' ? actions.current.onUnsafe : kind === 'come' ? actions.current.onCome : actions.current.onSafe;
+      void Promise.resolve(run()).catch(() => {}).finally(() => setBusy(null));
       return;
     }
     const timer = setTimeout(() => setLeft((n) => n - 1), 1000);
     return () => clearTimeout(timer);
-  }, [pending, left, onUnsafe, onCome, onSafe]);
+  }, [pending, left]);
 
   const arm = (kind: Kind) => {
     if (disabled || busy) return;

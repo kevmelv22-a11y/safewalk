@@ -1,4 +1,5 @@
-import { internalMutation } from './_generated/server';
+import { internalMutation, type MutationCtx } from './_generated/server';
+import type { Id } from './_generated/dataModel';
 import { queuePush, mapsLink } from './notify';
 import { checkInAsk, missedOwner, missedViewers, notLivePush } from './pushText';
 import { closeSession } from './sessions';
@@ -9,6 +10,12 @@ import { notifyLinkViewers, purgeViewerData } from './viewerAlerts';
 import { sessionWhat, shouldSignalNotLive } from './liveShare';
 import { sweepHomeCheckIns } from './homeCheckIn';
 
+/** Dwangcode verbergt de reis voor de eigenaar. Een herinnering "je contacten zijn gewaarschuwd" zou die dekmantel breken. */
+async function duressHidesSession(ctx: MutationCtx, userId: Id<'users'>, createdAt: number): Promise<boolean> {
+  const p = await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', userId)).first();
+  return p?.duressCloakAt !== undefined && createdAt <= p.duressCloakAt;
+}
+
 /** Elke minuut (cron): verlopen sessies sluiten en gemiste check-ins escaleren — onafhankelijk van de app. */
 export const checkDeadlines = internalMutation({ args: {}, handler: async (ctx) => {
   const now = Date.now();
@@ -18,7 +25,10 @@ export const checkDeadlines = internalMutation({ args: {}, handler: async (ctx) 
   // Check-in vereist: herinnering aan de gebruiker zelf zodra de verwachte aankomst verstreken is
   for (const c of await ctx.db.query('checkIns').withIndex('by_status_due', (q) => q.eq('status', 'pending').lt('dueAt', now)).collect()) {
     if (c.reminderSentAt !== undefined) continue;
+    const session = await ctx.db.get(c.sessionId);
+    const hidden = !session || session.endedAt !== undefined || await duressHidesSession(ctx, c.userId, session!._creationTime);
     await ctx.db.patch(c._id, { reminderSentAt: now });
+    if (hidden) continue;
     await queuePush(ctx, { kind: 'check_in_required', sessionId: c.sessionId, recipients: [c.userId], title: 'Alles goed?',
       body: `Je verwachte aankomsttijd is verstreken. Bevestig binnen ${c.graceMinutes} min dat je veilig bent, of verleng.`,
       localize: (lang) => checkInAsk(lang, c.graceMinutes) });
@@ -26,6 +36,7 @@ export const checkDeadlines = internalMutation({ args: {}, handler: async (ctx) 
 
   // Optionele bewegingsdetectie (premium, opt-in): alleen een extra check-in aan de gebruiker zelf
   for (const s of await ctx.db.query('sessions').withIndex('by_open', (q) => q.eq('endedAt', undefined)).collect()) {
+    if (await duressHidesSession(ctx, s.userId, s._creationTime)) continue;
     const p = await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', s.userId)).first();
     if (!p?.motionDetection || !(await isPremium(ctx, s.userId))) continue;
     const locations = (await ctx.db.query('locations').withIndex('by_session', (q) => q.eq('sessionId', s._id)).order('desc').take(120)).reverse();
@@ -59,9 +70,11 @@ export const checkDeadlines = internalMutation({ args: {}, handler: async (ctx) 
       localize: (lang) => missedViewers(lang, name, link, deviceLine),
       data: { batteryPct: device.batteryPct ?? null, lastSeenAt: device.lastSeenAt ?? null } });
     await notifyLinkViewers(ctx, s._id, 'missed', { what: sessionWhat(s), at: now, lat: last?.lat, lng: last?.lng, locationAt: last?.recordedAt, batteryPct: s.batteryPct });
-    await queuePush(ctx, { kind: 'check_in_required', sessionId: s._id, recipients: [s.userId], title: 'Check-in gemist',
-      body: 'Je contacten zijn gewaarschuwd. Open SafeWalk om te bevestigen dat alles goed is.',
-      localize: (lang) => missedOwner(lang) });
+    if (!(await duressHidesSession(ctx, s.userId, s._creationTime))) {
+      await queuePush(ctx, { kind: 'check_in_required', sessionId: s._id, recipients: [s.userId], title: 'Check-in gemist',
+        body: 'Je contacten zijn gewaarschuwd. Open SafeWalk om te bevestigen dat alles goed is.',
+        localize: (lang) => missedOwner(lang) });
+    }
     await audit(ctx, undefined, 'check_in.escalated', s._id);
     escalated++;
   }

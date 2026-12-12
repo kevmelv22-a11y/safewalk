@@ -151,6 +151,7 @@ export const pl: Catalog = {
     deleteAccount: 'Usuń konto', deleteTitle: 'Usuń konto',
     deleteBody: 'To trwale usuwa konto, kontakty, podróże i dane lokalizacji.',
     deleteConfirm: 'Usuń trwale', deleteFailed: 'Nie udało się usunąć: {{error}}',
+    signOutFailed: 'Nie udało się wylogować: {{error}}',
     premiumTitle: 'Premium', premiumBody: 'SOS, 2 kontakty, tymczasowe udostępnianie i podstawowe check-iny zostają darmowe.',
     seePremium: 'Zobacz Premium',
   },

@@ -201,6 +201,7 @@ export const nl = {
     deleteBody: 'Dit verwijdert je account, contacten, reizen en locatiegegevens definitief.',
     deleteConfirm: 'Definitief verwijderen',
     deleteFailed: 'Verwijderen mislukt: {{error}}',
+    signOutFailed: 'Uitloggen mislukt: {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'SOS, 2 contacten, tijdelijk delen en basis-check-ins blijven altijd gratis.',
     seePremium: 'Bekijk Premium',
