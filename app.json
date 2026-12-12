@@ -53,6 +53,7 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_LOCATION",
         "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
@@ -70,7 +71,6 @@
         "backgroundColor": "#040B1A"
       },
       "blockedPermissions": [
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.ACTIVITY_RECOGNITION",
         "com.google.android.gms.permission.ACTIVITY_RECOGNITION"
       ]
@@ -89,7 +89,7 @@
       [
         "expo-location",
         {
-          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true,
           "locationWhenInUsePermission": "SafeWalk gebruikt je locatie om je reis te delen met contacten die jij kiest, om een bestemming op de kaart te tonen en om je laatst bekende locatie mee te sturen bij SOS.",
           "isIosBackgroundLocationEnabled": true,

@@ -8,11 +8,14 @@ import { StatusPanel } from '../src/components/dashboard/StatusPanel';
 import { ActionButtons } from '../src/components/ActionButtons';
 import { NavGrid } from '../src/components/dashboard/NavGrid';
 import { HelplinesBody } from './hulplijnen';
-import { Card } from '../src/components/ui';
+import { Card, H1, Notice, P } from '../src/components/ui';
+import { LocationAccessBody } from '../src/components/LocationAccessCard';
+import { useTranslation } from 'react-i18next';
 import { PinRecoveryPreview } from '../src/components/PinRecoveryView';
 
 /** Static screens for language screenshots. Only rendered when EXPO_PUBLIC_SCREENSHOTS=1. */
 export default function Scherm() {
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ view?: string; region?: string; variant?: string }>();
   if (!screenshotMode) return <Redirect href="/" />;
   const view = params.view ?? 'taal';
@@ -24,6 +27,30 @@ export default function Scherm() {
     const region = typeof params.region === 'string' ? params.region : 'NL';
     return <HelplinesBody region={region} />;
   }
+  if (view === 'locatie') {
+    const noop = () => undefined;
+    return (
+      <View testID="location-preview" style={{ flex: 1 }}>
+        <DashboardShell>
+          <H1>{t('flow.onboard.locTitle')}</H1>
+          <P>{t('flow.onboard.locBody')}</P>
+          <P muted>{t('flow.onboard.locBullets')}</P>
+          <Notice kind="info">{t('flow.onboard.locInfo')}</Notice>
+          <LocationAccessBody
+            variant="dash"
+            access="blocked"
+            note={null}
+            busy={false}
+            showAlways={false}
+            showSettings
+            onWhileUsing={noop}
+            onAlways={noop}
+            onOpenSettings={noop}
+          />
+        </DashboardShell>
+      </View>
+    );
+  }
   if (view === 'dashboard' || view === 'trip') {
     const noop = () => undefined;
     const active = view === 'trip';
@@ -31,6 +58,17 @@ export default function Scherm() {
       <View testID={active ? 'trip-preview' : 'dashboard-preview'} style={{ flex: 1 }}>
         <DashboardShell>
           <DashboardHeader />
+          <LocationAccessBody
+            variant="dash"
+            access="when_in_use"
+            note={null}
+            busy={false}
+            showAlways
+            showSettings={false}
+            onWhileUsing={noop}
+            onAlways={noop}
+            onOpenSettings={noop}
+          />
           <StatusPanel sharing={active} contactCount={2} />
           {active && <ActionButtons onUnsafe={noop} onComeQuick={noop} onSafe={noop} />}
           <NavGrid

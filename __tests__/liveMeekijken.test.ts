@@ -180,12 +180,19 @@ describe('teksten', () => {
 describe('app.json: minimale rechten', () => {
   const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app.json'), 'utf8')).expo;
   const loc = app.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-location')[1];
-  test('voorgronddienst aan, achtergrondlocatie uit', () => {
+  test('voorgronddienst en optionele achtergrondlocatie aan', () => {
     expect(loc.isAndroidForegroundServiceEnabled).toBe(true);
-    expect(loc.isAndroidBackgroundLocationEnabled).toBe(false);
+    expect(loc.isAndroidBackgroundLocationEnabled).toBe(true);
+    expect(app.android.permissions).toContain('ACCESS_FINE_LOCATION');
+    expect(app.android.permissions).toContain('ACCESS_COARSE_LOCATION');
+    expect(app.android.permissions).toContain('ACCESS_BACKGROUND_LOCATION');
     expect(app.android.permissions).toContain('FOREGROUND_SERVICE_LOCATION');
-    expect(app.android.blockedPermissions).toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
+    expect(app.android.blockedPermissions).not.toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
     expect(app.android.blockedPermissions).not.toContain('android.permission.FOREGROUND_SERVICE_LOCATION');
+    expect(app.ios.infoPlist.NSLocationWhenInUseUsageDescription).toMatch(/locatie/i);
+    expect(app.ios.infoPlist.NSLocationAlwaysAndWhenInUseUsageDescription).toMatch(/achtergrond/i);
+    expect(app.ios.infoPlist.NSLocationAlwaysUsageDescription).toMatch(/achtergrond/i);
+    expect(JSON.stringify(app.ios.infoPlist)).not.toMatch(/gegarandeerd veilig/i);
   });
   test('sensoren zonder bewegingsherkenning-recht', () => {
     expect(app.android.blockedPermissions).toContain('android.permission.ACTIVITY_RECOGNITION');

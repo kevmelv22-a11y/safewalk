@@ -7,7 +7,7 @@ import { api } from '../convex/_generated/api';
 import { Screen, H1, P, Button, Card, Notice } from '../src/components/ui';
 import { useProfile, useSessions } from '../src/lib/queries';
 import { errorNl } from '../src/lib/convex';
-import * as Location from 'expo-location';
+import { locationStatusKey, openLocationSettings, readLocationAccess, requestWhileUsing } from '../src/lib/locationAccess';
 import { ContactComposer } from '../src/components/ContactComposer';
 import { locationMessage } from '../src/lib/composer';
 import { Choice, Toggle } from '../src/components/Choice';
@@ -28,6 +28,7 @@ export default function ShareLinkScreen() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [needSettings, setNeedSettings] = useState(false);
   const [composerText, setComposerText] = useState<string | null>(null);
   const site = process.env.EXPO_PUBLIC_CONVEX_SITE_URL?.replace(/\/$/, '') ?? '';
   const profile = useProfile();
@@ -37,13 +38,16 @@ export default function ShareLinkScreen() {
   const hasTrip = !!sessions?.mine?._id;
 
   const make = async () => {
-    setBusy(true); setErr(null); setMsg(null);
+    setBusy(true); setErr(null); setMsg(null); setNeedSettings(false);
     try {
       if (profile?.ageStatus !== 'adult') { setErr(i18n.t('ui.ageShort')); return; }
-      // Explicit consent: the user pressed this button AND granted location permission (asked here if needed).
-      let perm = await Location.getForegroundPermissionsAsync();
-      if (perm.status !== 'granted') perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') { setErr(i18n.t('ui.eLOCATION_CONSENT_REQUIRED')); return; }
+      let access = await readLocationAccess();
+      if (access === 'undetermined' || access === 'denied') access = await requestWhileUsing();
+      if (access !== 'when_in_use' && access !== 'always') {
+        setNeedSettings(access === 'blocked' || access === 'restricted' || access === 'services_off');
+        setErr(i18n.t(locationStatusKey(access)));
+        return;
+      }
       const locOk = true;
       const r = await create({
         sessionId: sessions?.mine?._id,
@@ -81,6 +85,9 @@ export default function ShareLinkScreen() {
       {msg && <Notice kind="ok">{msg}</Notice>}
       {composerText && <ContactComposer message={composerText} />}
       {err && <Notice kind="danger">{err}</Notice>}
+      {needSettings && Platform.OS !== 'web' && (
+        <Button title={i18n.t('flow.location.openSettings')} variant="secondary" onPress={() => { void openLocationSettings().catch(() => setErr(i18n.t('flow.location.settingsFail'))); }} />
+      )}
       <H1>{i18n.t('ui.shareActive')}</H1>
       {links.length === 0 && <P muted>{i18n.t('ui.shareNone')}</P>}
       {links.map((l) => (

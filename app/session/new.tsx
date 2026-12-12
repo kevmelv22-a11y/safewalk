@@ -17,6 +17,7 @@ import { useTripDraft } from '../../src/store/trip';
 import { useLinkCodes } from '../../src/store/linkCodes';
 import * as Location from 'expo-location';
 import { sharingMode, startSharing, untilFor } from '../../src/lib/location';
+import { LocationAccessCard } from '../../src/components/LocationAccessCard';
 import { localNotify, scheduleCheckInReminder } from '../../src/lib/notifications';
 import { acceptDisclosure, disclosureAccepted } from '../../src/lib/liveDisclosure';
 import { tripLinkMessage } from '../../src/lib/composer';
@@ -115,6 +116,7 @@ export default function NewSession() {
   return (
     <Screen>
       <H1>{kind === 'timer' ? i18n.t('ui.tripTimer') : i18n.t('ui.tripStart')}</H1>
+      <LocationAccessCard variant="trip" />
       <Choice label={i18n.t('ui.tripKind')} value={kind} onChange={setKind} options={[{ value: 'trip', label: i18n.t('ui.tripOpt') }, { value: 'timer', label: i18n.t('ui.timerOpt') }]} />
       {kind === 'trip' ? (<>
         <Field label={i18n.t('ui.dest')} value={dest} onChangeText={setDest} />

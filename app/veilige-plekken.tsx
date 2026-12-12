@@ -1,99 +1,125 @@
 import { useTranslation } from 'react-i18next';
-import { i18n } from '../src/i18n';
-import { useEffect, useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Linking, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, H1, P, Button, Card, Notice } from '../src/components/ui';
 import { useProfile } from '../src/lib/queries';
-import { getConsentedLocation } from '../src/lib/locationOnce';
+import { fetchNearbyPlaces, locateForPlaces } from '../src/lib/nearbyPlaceSearch';
 import { formatDistance } from '../src/lib/safety';
-import {
-  OVERPASS_URL, SAFE_PLACES_DISCLAIMER_NL, PLACE_KIND_NL, overpassQuery, parseOverpass, placeNavigateUrl,
-  type NearbyPlace, type PlaceKind,
-} from '../src/lib/safePlaces';
-import { loadPlacesCache, savePlacesCache } from '../src/lib/offlinePlaces';
+import { PLACE_KIND_KEYS, PLACE_KIND_ORDER, placeNavigateUrl, type NearbyPlace } from '../src/lib/safePlaces';
+import { loadPlacesCache, savePlacesCache, type PlacesCache } from '../src/lib/offlinePlaces';
 
-const KIND_ORDER: PlaceKind[] = ['police', 'hospital', 'clinic', 'pharmacy', 'supermarket', 'fuel'];
+type Issue = 'placesPerm' | 'placesSettingsNeeded' | 'placesServicesOff' | 'placesLocationUnavailable'
+  | 'placesFail' | 'placesFailCached' | 'placesOpenFailed' | 'placesSettingsFailed' | 'placesStale';
 
 export default function VeiligePlekken() {
-  useTranslation();
+  const { t, i18n } = useTranslation();
   const profile = useProfile();
-  const [places, setPlaces] = useState<NearbyPlace[] | null>(null);
-  const [cachedAt, setCachedAt] = useState<number | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const canSearch = profile?.ageStatus === 'adult';
+  const [results, setResults] = useState<{ list: NearbyPlace[]; cachedAt?: number } | null>(null);
+  const [issue, setIssue] = useState<Issue | null>(null);
   const [busy, setBusy] = useState(false);
-  const blocked = profile && profile.ageStatus !== 'adult';
+  const inFlight = useRef(false);
+  const canStillSearch = useRef(false);
+  const started = useRef(0);
 
   useEffect(() => {
+    canStillSearch.current = canSearch;
+    if (!canSearch) return;
+    let active = true;
+    const atStart = started.current;
     void loadPlacesCache().then((c) => {
-      if (c) { setPlaces(c.places); setCachedAt(c.savedAt); }
+      if (c && active && started.current === atStart) {
+        setResults((current) => current ?? { list: c.places, cachedAt: c.savedAt });
+      }
     }).catch(() => {});
-  }, []);
+    return () => { active = false; canStillSearch.current = false; };
+  }, [canSearch]);
+
+  const showCachedResults = (cache: PlacesCache | null) => setResults(cache ? { list: cache.places, cachedAt: cache.savedAt } : null);
 
   const search = async () => {
-    if (blocked) return setErr(i18n.t('ui.placesAgeErr'));
-    setBusy(true); setErr(null);
+    if (!canSearch || inFlight.current) return;
+    inFlight.current = true;
+    started.current += 1;
+    setBusy(true);
+    setIssue(null);
     try {
-      const loc = await getConsentedLocation();
-      if (!loc.locationConsent || loc.lat === undefined || loc.lng === undefined) {
-        setErr(i18n.t('ui.placesPerm'));
+      const loc = await locateForPlaces();
+      if (!canStillSearch.current) return;
+      if (loc.kind !== 'located') {
+        showCachedResults(await loadPlacesCache());
+        setIssue(loc.kind === 'settings' ? 'placesSettingsNeeded' : loc.kind === 'permission' ? 'placesPerm'
+          : loc.kind === 'services' ? 'placesServicesOff' : 'placesLocationUnavailable');
         return;
       }
-      const body = overpassQuery(loc.lat, loc.lng);
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 20_000);
-      const res = await fetch(OVERPASS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, signal: ctrl.signal });
-      clearTimeout(t);
-      if (!res.ok) throw new Error('OVERPASS');
-      const data = await res.json() as { elements?: [] };
-      const parsed = parseOverpass(data, { lat: loc.lat, lng: loc.lng });
-      setPlaces(parsed);
-      setCachedAt(null);
-      await savePlacesCache({ lat: loc.lat, lng: loc.lng, savedAt: Date.now(), places: parsed });
+      const list = await fetchNearbyPlaces(loc.lat, loc.lng);
+      if (!canStillSearch.current) return;
+      setResults({ list });
+      setIssue(loc.stale ? 'placesStale' : null);
+      void savePlacesCache({ savedAt: Date.now(), places: list }).catch(() => {});
     } catch {
       const cached = await loadPlacesCache();
-      if (cached) {
-        setPlaces(cached.places);
-        setCachedAt(cached.savedAt);
-        setErr(i18n.t('ui.placesFailCached'));
-      } else {
-        setErr(i18n.t('ui.placesFail'));
-      }
-    } finally { setBusy(false); }
+      showCachedResults(cached);
+      setIssue(cached?.places.length ? 'placesFailCached' : 'placesFail');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
   };
 
-  const openNav = (p: NearbyPlace) => {
-    const url = placeNavigateUrl(p.lat, p.lng, Platform.OS);
-    if (url) void Linking.openURL(url);
+  const openSettings = async () => {
+    try { await Linking.openSettings(); }
+    catch { setIssue('placesSettingsFailed'); }
   };
+
+  const openNav = async (p: NearbyPlace) => {
+    const url = placeNavigateUrl(p.lat, p.lng, Platform.OS);
+    if (!url) return;
+    try { await Linking.openURL(url); }
+    catch { setIssue('placesOpenFailed'); }
+  };
+
+  const cachedAt = results?.cachedAt;
 
   return (
     <Screen>
-      <H1>{i18n.t('ui.placesTitle')}</H1>
-      <Notice kind="info">{i18n.t('ui.placesDisclaimer')}</Notice>
-      {blocked && <Notice kind="warn">{i18n.t('ui.placesAge')}</Notice>}
-      <Button title={i18n.t('ui.placesSearch')} onPress={search} loading={busy} disabled={!!blocked} />
-      <P muted>{i18n.t('ui.placesOverpass')}</P>
-      {cachedAt && <Notice kind="info">{i18n.t('ui.placesCache')} {i18n.t('ui.placesFetched', { when: new Date(cachedAt).toLocaleString(i18n.language) })}</Notice>}
-      {err && <Notice kind="warn">{err}</Notice>}
-      {places && places.length === 0 && <Notice kind="info">{i18n.t('ui.placesNone')}</Notice>}
-      {KIND_ORDER.map((kind) => {
-        const group = (places ?? []).filter((p) => p.kind === kind);
+      <H1>{t('ui.placesTitle')}</H1>
+      <Notice kind="info">{t('ui.placesDisclaimer')}</Notice>
+      <P muted>{t('ui.placesOverpass')}</P>
+      {canSearch ? <Button title={t('ui.placesSearch')} onPress={() => { void search(); }} loading={busy} /> : (
+        <Notice kind="warn">{t(profile?.ageStatus && profile.ageStatus !== 'unknown' ? 'ui.placesAge' : 'ui.placesProfilePending')}</Notice>
+      )}
+      {canSearch && issue && (
+        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ gap: 8 }}>
+          <Notice kind={issue === 'placesStale' ? 'info' : 'warn'}>{t(`ui.${issue}`)}</Notice>
+          {Platform.OS !== 'web' && (issue === 'placesSettingsNeeded' || issue === 'placesSettingsFailed') && (
+            <Button title={t('ui.placesOpenSettings')} variant="secondary" onPress={() => { void openSettings(); }} />
+          )}
+        </View>
+      )}
+      {canSearch && cachedAt !== undefined && !!results?.list.length && (
+        <Notice kind="info">{t('ui.placesCache')} {t('ui.placesFetched', { when: new Date(cachedAt).toLocaleString(i18n.language) })}</Notice>
+      )}
+      {canSearch && results?.list.length === 0 && cachedAt === undefined && <Notice kind="info">{t('ui.placesNone')}</Notice>}
+      {canSearch && PLACE_KIND_ORDER.map((kind) => {
+        const group = results?.list.filter((p) => p.kind === kind) ?? [];
         if (!group.length) return null;
         return (
-          <Card key={kind}>
-            <P>{i18n.t(kind === 'police' ? 'ui.placePolice' : kind === 'hospital' ? 'ui.placeHospital' : kind === 'clinic' ? 'ui.placeClinic' : kind === 'pharmacy' ? 'ui.placePharmacy' : kind === 'supermarket' ? 'ui.placeShop' : 'ui.placeFuel')}</P>
+          <View key={kind} style={{ gap: 8 }}>
+            <P style={{ fontWeight: '700' }}>{t(PLACE_KIND_KEYS[kind])}</P>
             {group.map((p) => (
               <Card key={p.id}>
-                <P>{p.name}</P>
-                <P muted>{formatDistance(p.distanceM)}{' · '}{p.maybeOpen24h ? i18n.t('ui.placesOpen24') : p.openingHours ? i18n.t('ui.placesHours', { hours: p.openingHours }) : i18n.t('ui.placesHoursUnknown')}</P>
-                <Button title={i18n.t('ui.placesNav')} variant="secondary" onPress={() => openNav(p)} />
+                <P style={{ fontWeight: '600' }}>{p.name}</P>
+                <P muted>{formatDistance(p.distanceM)}{' · '}{p.openingHours === '24/7' ? t('ui.placesOpen24')
+                  : p.openingHours ? t('ui.placesHours', { hours: p.openingHours }) : t('ui.placesHoursUnknown')}</P>
+                <Button title={t('ui.placesNav')} hint={p.name} variant="secondary" onPress={() => { void openNav(p); }} />
               </Card>
             ))}
-          </Card>
+          </View>
         );
       })}
-      <Button title={i18n.t('ui.placesHelplines')} variant="secondary" onPress={() => router.push('/hulplijnen')} />
+      <Button title={t('ui.placesHelplines')} variant="secondary" onPress={() => router.push('/hulplijnen')} />
     </Screen>
   );
 }

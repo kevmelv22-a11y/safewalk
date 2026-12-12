@@ -24,6 +24,7 @@ import { Toggle } from '../src/components/Choice';
 import { getShakeOptIn, setShakeOptIn } from '../src/lib/shake';
 import { getFallOptIn, setFallOptIn } from '../src/lib/fallDetect';
 import { openBatteryOptimizationSettings } from '../src/lib/batteryOptimization';
+import { LocationAccessCard } from '../src/components/LocationAccessCard';
 
 export default function Settings() {
   const params = useLocalSearchParams<{ theme?: string | string[] }>();
@@ -50,6 +51,7 @@ export default function Settings() {
   return (
     <Screen>
       <H1>{t('settings.title')}</H1>
+      <LocationAccessCard variant="settings" />
       <Card>
         <LanguagePicker />
       </Card>

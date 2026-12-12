@@ -18,7 +18,8 @@ import { HomeCheckInBoundary } from '../src/lib/homeCheckInKeeper';
 import { useContacts, useSessions } from '../src/lib/queries';
 import { formatCountdown, pinErrorNl } from '../src/lib/safety';
 import { useNow } from '../src/lib/useLiveLocations';
-import { getConsentedLocation } from '../src/lib/locationOnce';
+import { readConsentedFix } from '../src/lib/locationOnce';
+import { LocationAccessCard } from '../src/components/LocationAccessCard';
 import { errorCode, errorNl } from '../src/lib/convex';
 import { useTranslation } from 'react-i18next';
 import { onPressOpenEmergency } from '../src/lib/dial112';
@@ -61,13 +62,25 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- alleen doorsturen wanneer pinSet van undefined→false gaat
   }, [pinStatus?.pinSet]);
 
-  const withLoc = async () => getConsentedLocation();
+  const locationProblemText = (problem: 'permission' | 'blocked' | 'services' | 'timeout' | 'unavailable') => {
+    if (problem === 'timeout') return t('flow.location.gpsTimeout');
+    if (problem === 'services') return t('flow.location.statusServices');
+    if (problem === 'blocked') return t('flow.location.statusBlocked');
+    if (problem === 'permission') return t('dashboard.needLocation');
+    return t('flow.location.gpsUnavailable');
+  };
+  const withLoc = async (report: boolean) => {
+    const read = await readConsentedFix();
+    if (report && read.stale) setMsg(t('flow.location.gpsStale'));
+    if (report && read.problem) setErr(locationProblemText(read.problem));
+    return read.fix;
+  };
 
   const startDanger = async (opts: { silent: boolean; busy: 'unsafe' | 'silent' }) => {
     if (!pinStatus?.pinSet) return router.push('/onboarding/pin');
     setBusy(opts.busy); setErr(null); setMsg(null);
     try {
-      const loc = await withLoc();
+      const loc = await withLoc(false);
       const r = await startUnsafe({
         clientRef: clientRef(opts.silent ? 'silent' : 'unsafe'),
         sessionId: mine?._id,
@@ -94,7 +107,7 @@ export default function Dashboard() {
   const onCome = async () => {
     setBusy('come'); setErr(null); setMsg(null);
     try {
-      const loc = await withLoc();
+      const loc = await withLoc(false);
       await comeQuick({ clientRef: clientRef('come'), sessionId: mine?._id, ...loc });
       setMsg(myContacts.length ? t('dashboard.comeSent') : t('dashboard.comeNone'));
     } catch (e) { setErr(errorNl(e)); }
@@ -109,8 +122,8 @@ export default function Dashboard() {
   const onLiveNow = async () => {
     setBusy('live'); setErr(null); setMsg(null);
     try {
-      const loc = await withLoc();
-      if (!loc.locationConsent) { setErr(t('dashboard.needLocation')); return; }
+      const loc = await withLoc(true);
+      if (!loc.locationConsent) return;
       const r = await sendLiveNow({ ...loc, sessionId: mine?._id });
       setMsg(r.recipients
         ? t(r.recipients === 1 ? 'dashboard.liveSentOne' : 'dashboard.liveSentOther', { count: r.recipients })
@@ -122,7 +135,7 @@ export default function Dashboard() {
   const submitSafe = async (pin: string) => {
     setBusy('safe'); setErr(null);
     try {
-      const loc = await withLoc();
+      const loc = await withLoc(false);
       const res = await verifyPin({ pin, purpose: 'arrived_safe', sessionId: mine?._id, ...loc });
       if (!res.ok) { setErr(t('dashboard.pinWrong')); return; }
       await stopSharing().catch(() => {});
@@ -141,6 +154,7 @@ export default function Dashboard() {
   return (
     <DashboardShell>
       <DashboardHeader />
+      <LocationAccessCard variant="dash" />
       <StatusPanel
         sharing={sharing}
         destinationLabel={mine?.destinationLabel}

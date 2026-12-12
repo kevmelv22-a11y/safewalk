@@ -19,6 +19,17 @@ export type NearbyPlace = {
   maybeOpen24h: boolean;
 };
 
+export const PLACE_KIND_KEYS = {
+  police: 'ui.placePolice',
+  hospital: 'ui.placeHospital',
+  clinic: 'ui.placeClinic',
+  pharmacy: 'ui.placePharmacy',
+  supermarket: 'ui.placeShop',
+  fuel: 'ui.placeFuel',
+} as const satisfies Record<PlaceKind, string>;
+export const PLACE_KIND_ORDER = Object.keys(PLACE_KIND_KEYS) as PlaceKind[];
+
+/** @deprecated Use PLACE_KIND_KEYS with i18n.t so the label follows the active language. */
 export const PLACE_KIND_NL: Record<PlaceKind, string> = {
   police: i18n.t('ui.placePolice'),
   hospital: i18n.t('ui.placeHospital'),
@@ -42,7 +53,7 @@ export function overpassQuery(lat: number, lng: number, radiusM = OVERPASS_RADIU
   nwr["amenity"="pharmacy"]${around};
   nwr["shop"="supermarket"]${around};
   nwr["amenity"="fuel"]${around};
-);out center tags;`;
+);out body center;`;
 }
 
 export function classifyTags(tags: Record<string, string> | undefined): PlaceKind | null {
@@ -78,6 +89,7 @@ export function parseOverpass(data: { elements?: OverpassEl[] } | null | undefin
   const out: NearbyPlace[] = [];
   const seen = new Set<string>();
   for (const el of data?.elements ?? []) {
+    if (!el || typeof el !== 'object') continue;
     const kind = classifyTags(el.tags);
     const lat = el.lat ?? el.center?.lat;
     const lng = el.lon ?? el.center?.lon;
@@ -87,8 +99,10 @@ export function parseOverpass(data: { elements?: OverpassEl[] } | null | undefin
     const id = `${el.type ?? 'n'}/${el.id ?? `${plat},${plng}`}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    const hours = el.tags?.opening_hours?.trim();
-    const name = (el.tags?.name || el.tags?.['name:nl'] || PLACE_KIND_NL[kind]).trim();
+    const rawHours = el.tags?.opening_hours;
+    const hours = typeof rawHours === 'string' ? rawHours.trim() : '';
+    const named = [el.tags?.name, el.tags?.['name:nl']].find((candidate) => typeof candidate === 'string' && candidate.trim());
+    const name = (named?.trim() || i18n.t(PLACE_KIND_KEYS[kind])).trim();
     out.push({
       id,
       kind,
@@ -97,12 +111,12 @@ export function parseOverpass(data: { elements?: OverpassEl[] } | null | undefin
       lng: plng,
       distanceM: Math.round(haversineM(origin.lat, origin.lng, plat, plng)),
       openingHours: hours || undefined,
-      maybeOpen24h: !!hours && /24\/7/i.test(hours),
+      maybeOpen24h: hours === '24/7',
     });
   }
-  const order: PlaceKind[] = ['police', 'hospital', 'clinic', 'pharmacy', 'supermarket', 'fuel'];
-  out.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.distanceM - b.distanceM);
-  return out.slice(0, 40);
+  out.sort((a, b) => a.distanceM - b.distanceM);
+  // Een drukke categorie verdringt de andere categorieën niet.
+  return PLACE_KIND_ORDER.flatMap((kind) => out.filter((p) => p.kind === kind).slice(0, 6));
 }
 
 export function placeNavigateUrl(lat: number, lng: number, os: string): string | null {
