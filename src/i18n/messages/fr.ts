@@ -201,6 +201,7 @@ export const fr: Catalog = {
     deleteBody: 'Cela supprime définitivement ton compte, tes contacts, tes trajets et tes données de position.',
     deleteConfirm: 'Supprimer définitivement',
     deleteFailed: 'Échec de la suppression : {{error}}',
+    signOutFailed: 'Déconnexion impossible : {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'Le SOS, 2 contacts, le partage temporaire et les check-ins de base restent gratuits.',
     seePremium: 'Voir Premium',

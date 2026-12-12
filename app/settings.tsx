@@ -37,6 +37,21 @@ export default function Settings() {
   const deleteHistory = useMutation(api.sessions.deleteMyHistory);
   const deleteAccount = useMutation(api.account.deleteAccount);
   const [msg, setMsg] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const signOutNow = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setMsg(null);
+    try {
+      await stopSharing();
+      await resetPurchases();
+      await signOut();
+      router.replace('/welcome');
+    } catch (e) {
+      setMsg(t('settings.signOutFailed', { error: errorNl(e) }));
+      setSigningOut(false);
+    }
+  };
   const [shake, setShake] = useState(false);
   const [fall, setFall] = useState(false);
   useEffect(() => { void getShakeOptIn().then(setShake); }, []);
@@ -123,7 +138,7 @@ export default function Settings() {
         <Button title={t('settings.privacyPolicy')} variant="secondary" onPress={() => router.push('/privacy')} />
         <Button title={t('settings.terms')} variant="secondary" onPress={() => router.push('/terms')} />
         <Button title={t('common.support')} variant="secondary" onPress={() => Linking.openURL('mailto:support@vonkbyte.nl?subject=SafeWalk')} />
-        <Button title={t('settings.signOut')} variant="secondary" onPress={async () => { await stopSharing(); await resetPurchases(); await signOut(); router.replace('/welcome'); }} />
+        <Button title={t('settings.signOut')} variant="secondary" loading={signingOut} onPress={() => { void signOutNow(); }} />
         <Button title={t('settings.deleteAccount')} variant="danger" onPress={confirmDelete} />
       </Card>
       <Card><P>{t('settings.premiumTitle')}</P><P muted>{t('settings.premiumBody')}</P>

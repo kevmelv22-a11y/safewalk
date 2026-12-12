@@ -201,6 +201,7 @@ export const de: Catalog = {
     deleteBody: 'Das löscht dein Konto, Kontakte, Fahrten und Standortdaten endgültig.',
     deleteConfirm: 'Endgültig löschen',
     deleteFailed: 'Löschen fehlgeschlagen: {{error}}',
+    signOutFailed: 'Abmelden fehlgeschlagen: {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'SOS, 2 Kontakte, zeitweiliges Teilen und einfache Check-ins bleiben kostenlos.',
     seePremium: 'Premium ansehen',

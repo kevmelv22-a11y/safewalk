@@ -150,6 +150,7 @@ export const tr: Catalog = {
     deleteAccount: 'Hesabı sil', deleteTitle: 'Hesabı sil',
     deleteBody: 'Bu, hesabını, kişilerini, yolculuklarını ve konum verini kalıcı olarak siler.',
     deleteConfirm: 'Kalıcı olarak sil', deleteFailed: 'Silinemedi: {{error}}',
+    signOutFailed: 'Çıkış yapılamadı: {{error}}',
     premiumTitle: 'Premium', premiumBody: 'SOS, 2 kişi, geçici paylaşım ve temel check-in’ler her zaman ücretsiz kalır.',
     seePremium: 'Premium’a bak',
   },

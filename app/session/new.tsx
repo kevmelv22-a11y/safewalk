@@ -3,7 +3,7 @@ import { i18n } from '../../src/i18n';
 import { useState, useEffect } from 'react';
 import { useNow } from '../../src/lib/useLiveLocations';
 import { router } from 'expo-router';
-import { Platform, Share } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
@@ -20,7 +20,7 @@ import { sharingMode, startSharing, untilFor } from '../../src/lib/location';
 import { LocationAccessCard } from '../../src/components/LocationAccessCard';
 import { localNotify, scheduleCheckInReminder } from '../../src/lib/notifications';
 import { acceptDisclosure, disclosureAccepted } from '../../src/lib/liveDisclosure';
-import { tripLinkMessage } from '../../src/lib/composer';
+import { MAX_SMS_RECIPIENTS, reserveSmsMessage, smsUrl, tripLinkMessage } from '../../src/lib/composer';
 import { TIMER_MINUTES } from '../../src/content/liveSharing';
 import { parseRideShare } from '../../src/lib/rideShare';
 import { openBatteryOptimizationSettings } from '../../src/lib/batteryOptimization';
@@ -101,13 +101,22 @@ export default function NewSession() {
       : sharingMode() === 'background'
         ? i18n.t('ui.notifyBg')
         : i18n.t('ui.notifyFg')).catch(() => {});
+    const site = process.env.EXPO_PUBLIC_CONVEX_SITE_URL?.replace(/\/$/, '') ?? '';
     if (link) {
-      const site = process.env.EXPO_PUBLIC_CONVEX_SITE_URL?.replace(/\/$/, '') ?? '';
       const text = tripLinkMessage(`${site}${link.path}`);
       try {
         if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) await navigator.clipboard.writeText(text);
         else await Share.share({ message: text });
       } catch { /* delen kan ook later vanaf het reisscherm */ }
+    }
+    const picked = phoneBook.filter((c) => phoneSel.includes(c._id)).slice(0, MAX_SMS_RECIPIENTS);
+    if (picked.length) {
+      let text = reserveSmsMessage({ context: 'trip', what: label.trim() });
+      if (link) {
+        try { text = tripLinkMessage(`${site}${link.path}`); } catch { /* reserve-tekst blijft */ }
+      }
+      try { await Linking.openURL(smsUrl(Platform.OS, picked.map((c) => c.phoneE164), text)); }
+      catch { /* de reis is al gestart; het bericht kan ook later */ }
     }
     setBusy(false);
     router.replace(`/session/${id}`);

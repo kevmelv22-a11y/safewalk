@@ -151,6 +151,7 @@ export const ar: Catalog = {
     deleteAccount: 'حذف الحساب', deleteTitle: 'حذف الحساب',
     deleteBody: 'يحذف هذا حسابك وجهات اتصالك ورحلاتك وبيانات الموقع نهائيًا.',
     deleteConfirm: 'حذف نهائي', deleteFailed: 'تعذّر الحذف: {{error}}',
+    signOutFailed: 'تعذّر تسجيل الخروج: {{error}}',
     premiumTitle: 'بريميوم', premiumBody: 'نداء الاستغاثة، وجهتا اتصال، والمشاركة المؤقتة وتسجيلات الوصول الأساسية تبقى مجانية دائمًا.',
     seePremium: 'عرض بريميوم',
   },
