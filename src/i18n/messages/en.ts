@@ -201,6 +201,7 @@ export const en: Catalog = {
     deleteBody: 'This permanently deletes your account, contacts, trips and location data.',
     deleteConfirm: 'Delete permanently',
     deleteFailed: 'Could not delete: {{error}}',
+    signOutFailed: 'Could not sign out: {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'SOS, 2 contacts, temporary sharing and basic check-ins stay free.',
     seePremium: 'See Premium',

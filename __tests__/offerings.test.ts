@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import { classifyOfferings, classifyStoreError, sanitizeStoreError, selectCurrentPackage, withTimeout } from '../src/lib/offeringLoad';
+import { classifyOfferings, classifyStoreError, purchaseConfigureAction, sanitizeStoreError, selectCurrentPackage, withTimeout } from '../src/lib/offeringLoad';
 import { resolvePurchaseKey } from '../src/lib/purchaseKey';
 import { uiByLang } from '../src/i18n/messages/ui';
 
@@ -22,6 +22,12 @@ describe('aanbod laden', () => {
     expect(unconfigured.state === 'error' && unconfigured.reason).toBe('not_configured');
     expect(sanitizeStoreError(new Error('bad key goog_abc123 appl_zzz test_secret'))).not.toMatch(/goog_|appl_|test_/);
     await expect(withTimeout(new Promise(() => {}), 5)).rejects.toThrow('OFFERING_TIMEOUT');
+  });
+
+  test('na uitloggen blijft de SDK geconfigureerd en volgt logIn', () => {
+    expect(purchaseConfigureAction({ sdkReady: false, userId: null }, 'user-a')).toBe('configure');
+    expect(purchaseConfigureAction({ sdkReady: true, userId: null }, 'user-b')).toBe('login');
+    expect(purchaseConfigureAction({ sdkReady: true, userId: 'user-b' }, 'user-b')).toBe('ready');
   });
 
   test('premiumscherm toont geen verzonnen prijs', () => {

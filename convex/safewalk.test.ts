@@ -283,6 +283,23 @@ describe('meldingen en receipts', () => {
     const own = await owner.as.query(api.sessions.get, { sessionId: sid });
     expect(own!.notifications.every((x) => x.status === 'delivered')).toBe(true);
   });
+  test('batchpunten zetten de startafstand en waarschuwen één keer bijna aangekomen', async () => {
+    vi.useFakeTimers();
+    const { t, owner, friend, connect } = await setup();
+    await connect(owner, friend);
+    await friend.as.mutation(api.profiles.registerPushToken, { token: 'ExponentPushToken[friend]' });
+    const sid = await owner.as.mutation(api.sessions.start, { destination: 'Thuis', destLat: 52.37, destLng: 4.9, expectedArrival: Date.now() + 30 * MIN, viewerIds: [friend.id] });
+    await owner.as.mutation(api.sessions.addLocations, { points: [
+      { sessionId: sid, clientId: 'far', lat: 52.30, lng: 4.9, recordedAt: Date.now() },
+      { sessionId: sid, clientId: 'near', lat: 52.3690, lng: 4.9, recordedAt: Date.now() },
+      { sessionId: sid, clientId: 'nearer', lat: 52.3695, lng: 4.9, recordedAt: Date.now() },
+    ]});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const kinds = (await t.run((ctx) => ctx.db.query('pushMessages').collect())).map((m) => m.kind);
+    expect(kinds.filter((k) => k === 'almost_arrived')).toEqual(['almost_arrived']);
+    const row = await t.run(async (ctx) => ctx.db.get(sid));
+    expect(row?.startDistanceM).toBeGreaterThan(1000);
+  });
   test('receipt met fout → mislukt; geen receipt → onbekend', async () => {
     vi.useFakeTimers();
     for (const [mode, expected] of [['error', 'failed'], ['missing', 'unknown']] as const) {

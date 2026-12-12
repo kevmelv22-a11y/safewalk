@@ -2,7 +2,8 @@
 import { convexTest } from 'convex-test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import schema from './schema';
-import { api } from './_generated/api';
+import { api, internal } from './_generated/api';
+import { tripState } from './trackPage';
 import { isValidSafetyCode } from './safetyCode';
 import { _test } from './security';
 
@@ -211,5 +212,58 @@ describe('dwangcode', () => {
     const alerts = await t.run((ctx) => ctx.db.query('alerts').collect());
     expect(alerts.some((x) => x.kind === 'sos')).toBe(true);
     expect(alerts.some((x) => x.kind === 'arrived_safe')).toBe(false);
+  });
+
+  test('juiste PIN bevestigt de check-in en toont veilig aangekomen', async () => {
+    const t = convexTest(schema, modules);
+    const a = await user(t, 'anna');
+    const b = await user(t, 'bram');
+    const token = await a.as.mutation(api.contacts.createInvitation, {});
+    await b.as.mutation(api.contacts.respondInvitation, { token, accept: true });
+    await a.as.mutation(api.security.setPin, { pin: 'Safe12', confirmPin: 'Safe12' });
+    const sessionId = await a.as.mutation(api.sessions.start, {
+      destination: 'Huis', expectedArrival: Date.now() + 20 * 60_000, viewerIds: [b.id],
+    });
+    expect(await a.as.mutation(api.security.verifyPin, {
+      pin: 'Safe12', purpose: 'arrived_safe', sessionId, locationConsent: false,
+    })).toEqual({ ok: true });
+    const row = await t.run(async (ctx) => ctx.db.get(sessionId));
+    const check = await t.run(async (ctx) => (await ctx.db.query('checkIns').collect()).find((c) => c.sessionId === sessionId));
+    expect(row?.endedAt).toEqual(expect.any(Number));
+    expect(check?.status).toBe('confirmed');
+    expect(tripState(
+      { status: row!.status, endedAt: row!.endedAt, expectedArrival: row!.expectedArrival, expiresAt: row!.expiresAt },
+      { status: check!.status, dueAt: check!.dueAt, graceMinutes: check!.graceMinutes },
+      Date.now(),
+    ).state).toBe('arrived');
+    await t.mutation(internal.monitor.checkDeadlines, {});
+    const pushes = await t.run((ctx) => ctx.db.query('pushMessages').collect());
+    expect(pushes.filter((p) => p.recipientId === a.id && p.kind === 'check_in_required')).toHaveLength(0);
+  });
+
+  test('dwangcode: cron waarschuwt de eigenaar niet dat contacten zijn gewaarschuwd', async () => {
+    const t = convexTest(schema, modules);
+    const a = await user(t, 'anna');
+    const b = await user(t, 'bram');
+    const token = await a.as.mutation(api.contacts.createInvitation, {});
+    await b.as.mutation(api.contacts.respondInvitation, { token, accept: true });
+    await a.as.mutation(api.security.setPin, { pin: 'Abcd1', confirmPin: 'Abcd1' });
+    await a.as.mutation(api.security.setDuress, { currentPin: 'Abcd1', duressPin: 'XyZ9', confirmPin: 'XyZ9' });
+    const sessionId = await a.as.mutation(api.sessions.start, {
+      destination: 'Huis', expectedArrival: Date.now() + 20 * 60_000, viewerIds: [b.id],
+    });
+    await a.as.mutation(api.security.verifyPin, {
+      pin: 'XyZ9', purpose: 'arrived_safe', sessionId, locationConsent: false,
+    });
+    await t.run(async (ctx) => {
+      const c = (await ctx.db.query('checkIns').collect()).find((x) => x.sessionId === sessionId);
+      if (!c) throw new Error('missing check-in');
+      await ctx.db.patch(c._id, { dueAt: Date.now() - 10 * 60_000, graceMinutes: 1 });
+    });
+    await t.mutation(internal.monitor.checkDeadlines, {});
+    const pushes = await t.run((ctx) => ctx.db.query('pushMessages').collect());
+    expect(pushes.filter((p) => p.recipientId === a.id && p.kind === 'check_in_required')).toHaveLength(0);
+    const overviewB = await b.as.query(api.sessions.overview, {});
+    expect(overviewB.watching.some((s) => s._id === sessionId && s.endedAt === undefined)).toBe(true);
   });
 });

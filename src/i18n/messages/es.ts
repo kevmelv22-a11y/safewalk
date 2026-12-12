@@ -160,6 +160,7 @@ export const es: Catalog = {
     deleteAccount: 'Eliminar cuenta', deleteTitle: 'Eliminar cuenta',
     deleteBody: 'Esto elimina de forma permanente tu cuenta, contactos, viajes y datos de ubicación.',
     deleteConfirm: 'Eliminar de forma permanente', deleteFailed: 'No se pudo eliminar: {{error}}',
+    signOutFailed: 'No se pudo cerrar la sesión: {{error}}',
     premiumTitle: 'Premium', premiumBody: 'El SOS, 2 contactos, compartir un rato y los check-ins básicos siguen siendo gratis.',
     seePremium: 'Ver Premium',
   },

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import Purchases, { LOG_LEVEL, PurchasesPackage } from 'react-native-purchases';
-import { classifyOfferings, classifyStoreError, OFFERING_TIMEOUT_MS, selectPlans, withTimeout } from './offeringLoad';
+import { classifyOfferings, classifyStoreError, OFFERING_TIMEOUT_MS, purchaseConfigureAction, selectPlans, withTimeout } from './offeringLoad';
 import { resolvePurchaseKey } from './purchaseKey';
 
 const decision = resolvePurchaseKey({
@@ -20,17 +20,22 @@ export const purchaseBlockReason = decision.mode === 'disabled' ? decision.reaso
 export const ENTITLEMENT = 'premium';
 
 let configuredFor: string | null = null;
+/** RevenueCat mag maar één keer per proces `configure` zien. Na logOut blijft de SDK klaar en volgt `logIn`. */
+let sdkReady = false;
 let inflight: Promise<void> | null = null;
 
 /** appUserID = Convex user-id. Configure vóór getOfferings; fouten blijven bij de aanroeper. */
 export function configurePurchases(userId: string): Promise<void> {
   if (!purchasesEnabled || !apiKey) return Promise.resolve();
-  if (configuredFor === userId) return Promise.resolve();
+  if (purchaseConfigureAction({ sdkReady, userId: configuredFor }, userId) === 'ready') return Promise.resolve();
   if (inflight) return inflight.then(() => configurePurchases(userId));
   inflight = (async () => {
     if (__DEV__) Purchases.setLogLevel(LOG_LEVEL.WARN);
-    if (configuredFor === null) Purchases.configure({ apiKey, appUserID: userId });
-    else await Purchases.logIn(userId);
+    const action = purchaseConfigureAction({ sdkReady, userId: configuredFor }, userId);
+    if (action === 'configure') {
+      Purchases.configure({ apiKey, appUserID: userId });
+      sdkReady = true;
+    } else if (action === 'login') await Purchases.logIn(userId);
     configuredFor = userId;
   })().finally(() => { inflight = null; });
   return inflight;

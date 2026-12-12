@@ -4,13 +4,14 @@ import { Linking, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, H1, P, Button, Card, Notice } from '../src/components/ui';
 import { useProfile } from '../src/lib/queries';
-import { fetchNearbyPlaces, locateForPlaces } from '../src/lib/nearbyPlaceSearch';
+import { fetchNearbyPlaces, locateForPlaces, PlacesSearchError } from '../src/lib/nearbyPlaceSearch';
 import { formatDistance } from '../src/lib/safety';
 import { PLACE_KIND_KEYS, PLACE_KIND_ORDER, placeNavigateUrl, type NearbyPlace } from '../src/lib/safePlaces';
 import { loadPlacesCache, savePlacesCache, type PlacesCache } from '../src/lib/offlinePlaces';
 
 type Issue = 'placesPerm' | 'placesSettingsNeeded' | 'placesServicesOff' | 'placesLocationUnavailable'
-  | 'placesFail' | 'placesFailCached' | 'placesOpenFailed' | 'placesSettingsFailed' | 'placesStale';
+  | 'placesFail' | 'placesFailCached' | 'placesOffline' | 'placesOfflineCached'
+  | 'placesOpenFailed' | 'placesSettingsFailed' | 'placesStale';
 
 export default function VeiligePlekken() {
   const { t, i18n } = useTranslation();
@@ -58,10 +59,14 @@ export default function VeiligePlekken() {
       setResults({ list });
       setIssue(loc.stale ? 'placesStale' : null);
       void savePlacesCache({ savedAt: Date.now(), places: list }).catch(() => {});
-    } catch {
+    } catch (e) {
       const cached = await loadPlacesCache();
       showCachedResults(cached);
-      setIssue(cached?.places.length ? 'placesFailCached' : 'placesFail');
+      const offline = e instanceof PlacesSearchError && e.code === 'OFFLINE';
+      const hasCache = !!cached?.places.length;
+      setIssue(offline
+        ? (hasCache ? 'placesOfflineCached' : 'placesOffline')
+        : (hasCache ? 'placesFailCached' : 'placesFail'));
     } finally {
       inFlight.current = false;
       setBusy(false);
