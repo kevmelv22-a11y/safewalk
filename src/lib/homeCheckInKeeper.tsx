@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { AppState } from 'react-native';
-import * as Location from 'expo-location';
 import { useMutation, useQuery } from 'convex/react';
+import { readDeviceFix } from './locationFix';
 import { api } from '../../convex/_generated/api';
 import { syncHomeCheckInReminders } from './notifications';
 
@@ -40,20 +40,21 @@ export function HomeCheckInKeeper() {
   useEffect(() => {
     if (!active) return;
     let stop = false;
+    let running = false;
     const tick = async () => {
-      if (stop || AppState.currentState !== 'active') return;
-      const perm = await Location.getForegroundPermissionsAsync().catch(() => null);
-      if (!perm || perm.status !== 'granted') return;
+      if (stop || running || AppState.currentState !== 'active') return;
+      running = true;
       try {
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-        if (stop) return;
+        const fix = await readDeviceFix({ timeoutMs: 8_000, shortMs: 4_000 });
+        if (stop || !fix.ok) return;
         await update({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          ...(pos.coords.accuracy != null ? { accuracyM: pos.coords.accuracy } : {}),
-          locationAt: pos.timestamp || Date.now(),
+          lat: fix.point.lat,
+          lng: fix.point.lng,
+          ...(fix.point.accuracyM !== undefined ? { accuracyM: fix.point.accuracyM } : {}),
+          locationAt: fix.point.timestamp || Date.now(),
         });
       } catch { /* geen punt: de melding zegt dan dat de locatie onbekend is */ }
+      finally { running = false; }
     };
     void tick();
     const id = setInterval(() => { void tick(); }, 60_000);

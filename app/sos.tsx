@@ -34,7 +34,17 @@ export default function Sos() {
   const fired = useRef(false); const clientRef = useRef<string | null>(null);
   const alert = useQuery(api.sos.get, alertId ? { alertId } : 'skip');
   const [smsLoc, setSmsLoc] = useState<{ lat?: number; lng?: number }>({});
-  useEffect(() => { void lastKnown().then((l) => { if (l) setSmsLoc({ lat: l.lat, lng: l.lng }); }).catch(() => {}); }, []);
+  const [locState, setLocState] = useState<'wait' | 'ok' | 'miss'>('wait');
+  const [locTick, setLocTick] = useState(0);
+  useEffect(() => {
+    let stop = false;
+    void lastKnown().then((l) => {
+      if (stop) return;
+      if (l) { setSmsLoc({ lat: l.lat, lng: l.lng }); setLocState('ok'); }
+      else setLocState('miss');
+    }).catch(() => { if (!stop) setLocState('miss'); });
+    return () => { stop = true; };
+  }, [locTick]);
 
   const fire = async () => {
     if (fired.current) return; fired.current = true; setPhase('sending');
@@ -73,6 +83,12 @@ export default function Sos() {
           <H1>{trigger === 'fall' ? tr('flow.sosx.allGood') : tr('flow.sosx.sendingIn')}</H1>
           <Text accessibilityLiveRegion="assertive" style={{ fontSize: 120, fontWeight: '900', color: t.red }}>{left ?? '…'}</Text>
           <P muted>{tr('flow.sosx.contactsPush')}</P>
+          {locState === 'miss' && (
+            <View style={{ alignSelf: 'stretch', gap: 8 }}>
+              <Notice kind="warn">{tr('flow.location.gpsUnavailable')}</Notice>
+              <Button title={tr('flow.location.retry')} variant="secondary" onPress={() => { setLocState('wait'); setLocTick((n) => n + 1); }} />
+            </View>
+          )}
           <View style={{ alignSelf: 'stretch', gap: 12 }}>
             <Button title={tr('flow.sosx.cancel')} variant="secondary" onPress={() => { setPhase('cancelled'); if (router.canGoBack()) router.back(); else router.replace('/dashboard'); }} />
             <Button title={tr('flow.sosx.sendNow')} variant="danger" onPress={() => setLeft(0)} />
