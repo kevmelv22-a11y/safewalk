@@ -111,6 +111,11 @@ export const purge = internalMutation({ args: {}, handler: async (ctx) => {
   // Uitnodigingsbeloningen: na 365 dagen weg (dan telt de jaarlimiet ze niet meer); verlopen giften ook.
   for (const r of await ctx.db.query('referrals').collect()) if (r.createdAt < now - 365 * 24 * 3600_000) await ctx.db.delete(r._id);
   for (const g of await ctx.db.query('premiumGrants').collect()) if (g.expiresAt < now - 365 * 24 * 3600_000) await ctx.db.delete(g._id);
+  for (const g of await ctx.db.query('staffGrants').collect()) {
+    const ended = g.revokedAt ?? (g.lifetime ? undefined : g.expiresAt);
+    if (ended !== undefined && ended < now - 365 * 24 * 3600_000) await ctx.db.delete(g._id);
+  }
+  for (const row of await ctx.db.query('staffAudit').collect()) if (row.at < now - 365 * 24 * 3600_000) await ctx.db.delete(row._id);
   // sessie-metadata maximaal 90 dagen bewaren
   for (const s of await ctx.db.query('sessions').collect()) {
     if (s.endedAt === undefined || s.endedAt > now - 90 * 24 * 3600_000) continue;

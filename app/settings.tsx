@@ -25,6 +25,7 @@ import { getShakeOptIn, setShakeOptIn } from '../src/lib/shake';
 import { getFallOptIn, setFallOptIn } from '../src/lib/fallDetect';
 import { openBatteryOptimizationSettings } from '../src/lib/batteryOptimization';
 import { LocationAccessCard } from '../src/components/LocationAccessCard';
+import { subscriptionNotices } from '../src/lib/subscriptionAccess';
 
 export default function Settings() {
   const params = useLocalSearchParams<{ theme?: string | string[] }>();
@@ -32,6 +33,8 @@ export default function Settings() {
     void applyThemeSkinFromQuery(params.theme);
   }, [params.theme]);
   const { t } = useTranslation();
+  const billing = useQuery(api.billing.status);
+  const staffGift = subscriptionNotices(billing).find((notice) => notice.kind === 'staff');
   const locale = useLocale();
   const { signOut } = useAuthActions();
   const deleteHistory = useMutation(api.sessions.deleteMyHistory);
@@ -142,6 +145,8 @@ export default function Settings() {
         <Button title={t('settings.deleteAccount')} variant="danger" onPress={confirmDelete} />
       </Card>
       <Card><P>{t('settings.premiumTitle')}</P><P muted>{t('settings.premiumBody')}</P>
+        {staffGift?.lifetime === true && <P>{t('ui.premStaffLifetime')}</P>}
+        {staffGift && staffGift.lifetime === false && <P>{t('ui.premStaff', { date: new Date(staffGift.expiresAt).toLocaleDateString(locale.language) })}</P>}
         <Button title={t('settings.seePremium')} variant="secondary" onPress={() => router.push('/premium')} /></Card>
       {msg && <Notice kind="info">{msg}</Notice>}
     </Screen>

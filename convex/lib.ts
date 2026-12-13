@@ -3,6 +3,7 @@ import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
 import { ageStatus } from './age';
+import { staffGrantActive } from './staffDuration';
 
 export const FREE_CONTACT_LIMIT = 2;
 export const PREMIUM_CONTACT_LIMIT = 20;
@@ -49,6 +50,23 @@ export async function requireAdultOrLinkedChild(ctx: QueryCtx, uid: Id<'users'>)
 export async function isAdmin(ctx: QueryCtx, uid: Id<'users'>) {
   return !!(await ctx.db.query('admins').withIndex('by_user', (q) => q.eq('userId', uid)).first());
 }
+/** Rol in de stafftabel. Beheerders hoeven hier niet in te staan. */
+export async function isStaffMember(ctx: QueryCtx, uid: Id<'users'>) {
+  return !!(await ctx.db.query('staff').withIndex('by_user', (q) => q.eq('userId', uid)).first());
+}
+/** Staffpaneel: staff of beheerder. Admin-rechten (beperken, meldingen) blijven alleen voor beheerders. */
+export async function isStaffOrAdmin(ctx: QueryCtx, uid: Id<'users'>) {
+  if (await isAdmin(ctx, uid)) return true;
+  return await isStaffMember(ctx, uid);
+}
+/** Lopende staff-gift met de langste looptijd (levenslang wint). Ingetrokken of verlopen telt niet. */
+export async function activeStaffGrant(ctx: QueryCtx, uid: Id<'users'>, now = Date.now()) {
+  const rows = await ctx.db.query('staffGrants').withIndex('by_user', (q) => q.eq('userId', uid)).collect();
+  const active = rows.filter((g) => staffGrantActive(g, now));
+  const lifetime = active.find((g) => g.lifetime);
+  if (lifetime) return lifetime;
+  return active.reduce<(typeof active)[number] | null>((best, g) => ((g.expiresAt ?? 0) > (best?.expiresAt ?? 0) ? g : best), null);
+}
 /**
  * Nog lopende Premium-gift met de laatste einddatum (bv. uitnodigingsbeloning); null als er geen is.
  * Giften worden aaneengesloten gestapeld, dus "een gift loopt nog" = Premium tot de laatste einddatum.
@@ -60,10 +78,11 @@ export async function isStorePremium(ctx: QueryCtx, uid: Id<'users'>) {
   const s = await ctx.db.query('subscriptions').withIndex('by_user', (q) => q.eq('userId', uid)).first();
   return !!s && s.tier === 'premium' && (s.expiresAt === undefined || s.expiresAt > Date.now());
 }
-/** Premium = actief winkelabonnement (RevenueCat-webhook) óf een lopende gift. */
+/** Premium = winkelabonnement (RevenueCat) óf uitnodigingsbeloning óf actieve staff-gift. */
 export async function isPremium(ctx: QueryCtx, uid: Id<'users'>) {
   if (await isStorePremium(ctx, uid)) return true;
-  return !!(await activeGrant(ctx, uid));
+  if (await activeGrant(ctx, uid)) return true;
+  return !!(await activeStaffGrant(ctx, uid));
 }
 export async function isBlockedBetween(ctx: QueryCtx, a: Id<'users'>, b: Id<'users'>) {
   const x = await ctx.db.query('blocks').withIndex('by_pair', (q) => q.eq('blockerId', a).eq('blockedId', b)).first();

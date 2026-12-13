@@ -38,8 +38,10 @@ import type * as monitor from "../monitor.js";
 import type * as motion from "../motion.js";
 import type * as motionText from "../motionText.js";
 import type * as notify from "../notify.js";
+import type * as phone from "../phone.js";
 import type * as profiles from "../profiles.js";
 import type * as push from "../push.js";
+import type * as pushText from "../pushText.js";
 import type * as recordings from "../recordings.js";
 import type * as referrals from "../referrals.js";
 import type * as rideShare from "../rideShare.js";
@@ -48,8 +50,13 @@ import type * as security from "../security.js";
 import type * as sessions from "../sessions.js";
 import type * as socialAuth from "../socialAuth.js";
 import type * as sos from "../sos.js";
+import type * as staff from "../staff.js";
+import type * as staffDuration from "../staffDuration.js";
+import type * as trackCopy from "../trackCopy.js";
+import type * as trackExtra from "../trackExtra.js";
 import type * as trackPage from "../trackPage.js";
 import type * as tracking from "../tracking.js";
+import type * as uiLang from "../uiLang.js";
 import type * as viewerAlerts from "../viewerAlerts.js";
 
 import type {
@@ -89,8 +96,10 @@ declare const fullApi: ApiFromModules<{
   motion: typeof motion;
   motionText: typeof motionText;
   notify: typeof notify;
+  phone: typeof phone;
   profiles: typeof profiles;
   push: typeof push;
+  pushText: typeof pushText;
   recordings: typeof recordings;
   referrals: typeof referrals;
   rideShare: typeof rideShare;
@@ -99,8 +108,13 @@ declare const fullApi: ApiFromModules<{
   sessions: typeof sessions;
   socialAuth: typeof socialAuth;
   sos: typeof sos;
+  staff: typeof staff;
+  staffDuration: typeof staffDuration;
+  trackCopy: typeof trackCopy;
+  trackExtra: typeof trackExtra;
   trackPage: typeof trackPage;
   tracking: typeof tracking;
+  uiLang: typeof uiLang;
   viewerAlerts: typeof viewerAlerts;
 }>;
 

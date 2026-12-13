@@ -1,7 +1,7 @@
 # Privacybeleid SafeWalk
 
 **Verwerkingsverantwoordelijke:** Vonk Byte · KvK-nummer volgt (inschrijving januari 2027) · support@vonkbyte.nl
-**Laatst bijgewerkt:** 4 december 2026
+**Laatst bijgewerkt:** 13 december 2026
 
 ## 1. Wat SafeWalk is
 SafeWalk is een persoonlijke veiligheidsapp waarmee je je reis tijdelijk deelt met vertrouwde contacten. SafeWalk is **geen hulpdienst**, belt nooit automatisch 112 en kan niet garanderen dat meldingen aankomen.
@@ -28,6 +28,7 @@ SafeWalk is een persoonlijke veiligheidsapp waarmee je je reis tijdelijk deelt m
 | Ritgegevens die jij zelf invult (kenteken, naam chauffeur, voertuig) | Delen met de kijkers die jij kiest, en in SOS- of startmeldingen, zodat zij de rit herkennen | Toestemming (je vult ze zelf in en start de reis) | Gewist zodra de reis eindigt. In een al verstuurde melding kunnen ze nog zichtbaar blijven bij de ontvanger |
 | Pushtoken en afleverstatus | Meldingen sturen en status tonen | Overeenkomst | Tot verwijdering of ongeldig token |
 | Abonnementsstatus via RevenueCat en Google Play | Premium | Overeenkomst | De status in onze database tot accountverwijdering. Play en RevenueCat bewaren hun eigen administratie |
+| Cadeau-abonnement van staff (plan Premium, einddatum of zonder einddatum, wie het gaf, notitie, tijdstip van geven, verlengen en intrekken) | Staff kan Premium weggeven zonder App Store of Google Play. Een betaald abonnement blijft apart staan | Gerechtvaardigd belang | Tot accountverwijdering. Een ingetrokken of verlopen cadeau en het bijbehorende logboek gaan na 12 maanden weg |
 | Vragen aan de AI-assistent | Alleen als Premium aan staat en de sleutel van OpenAI is gezet. Wij slaan het gesprek niet op | Toestemming | Niet door SafeWalk opgeslagen. OpenAI ontvangt de berichten wel |
 | Ouder-kindkoppeling (accounts van ouder en kind, tijdstip en versie van de toestemming, gekozen SOS-contacten, zones thuis/school) | Kindermodus: locatie en SOS van een kind van 13–15 alleen na toestemming in het ouderaccount | Toestemming van de ouder of voogd (eigen verklaring in een account van 16+, geen identiteitscontrole) | Tot de koppeling of het account wordt verwijderd |
 | Locatie van een gekoppeld kind tijdens kindermodus | De ouder ziet live of laatst bekende locatie, batterij en of de verbinding is verbroken; bij thuis/school-zones een melding bij aankomen of vertrekken; bij lage batterij een melding | Toestemming van de ouder, zichtbaar voor het kind | Zelfde termijnen als reispunten. Zones blijven tot de ouder ze wist of de koppeling eindigt |
@@ -64,7 +65,7 @@ Kijkers kunnen **browsermeldingen** aanzetten. Die blijven in hun eigen browser 
 
 **Kindermodus.** Een ouder of voogd met een eigen SafeWalk-account van 16 jaar of ouder kan een kind van 13 tot en met 15 koppelen, na het accepteren van een toestemmingstekst. Dat is geen identiteitscontrole: SafeWalk kan niet nagaan of iemand echt de ouder of voogd is. Een vinkje, e-mail of code van het kind telt niet als toestemming. Het kind ziet altijd met wie de locatie wordt gedeeld, kan SOS niet uitzetten, en de ouder kiest de contacten en zones. Locatie loopt alleen terwijl de app open is of de zichtbare locatiemelding aanstaat. Er is geen “Altijd”-achtergrondlocatie.
 
-**Beheerders van SafeWalk kunnen je locatie niet inzien.**
+**Beheerders van SafeWalk kunnen je locatie niet inzien.** Staff die een cadeau-abonnement geeft, kan je locatie, je reizen, je veiligheidscode en je dwangcode ook niet inzien.
 
 ## 4. Verwerkers
 - Convex, Inc. (database en serverfuncties; servers in de Verenigde Staten)
