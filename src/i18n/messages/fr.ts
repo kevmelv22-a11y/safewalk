@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const fr: Catalog = {
@@ -406,7 +407,7 @@ export const fr: Catalog = {
     CONTACT_LIMIT: 'Compte gratuit : 2 contacts de confiance au maximum.',
   },
   screens: {
-    age: 'Âge', dashboard: 'SafeWalk', login: 'Connexion', signup: 'Créer un compte', forgot: 'Mot de passe oublié', reset: 'Nouveau mot de passe', verify: 'Confirmer l’e-mail', alert: 'Alerte', assistant: 'Assistant sécurité', contacts: 'Contacts de confiance', history: 'Historique', invite: 'Invitation', onContacts: 'Contacts', onLocation: 'Position', onNotifications: 'Notifications', onPin: 'Code de sécurité', onSettings: 'Sécurité', premium: 'Premium', report: 'Signaler un abus', session: 'Trajet', destination: 'Destination', newTrip: 'Trajet ou minuteur', share: 'Partager la position', settings: 'Réglages', watch: 'Suivi', privacy: 'Confidentialité', terms: 'Conditions', shareLink: 'Lien de suivi', deviceContacts: 'Contacts du téléphone', recordings: 'Enregistrements', pin: 'Modifier le code', autoSms: 'SMS automatique', duress: 'Code de contrainte', helplines: 'Lignes d’aide', ice: 'Infos d’urgence', places: 'Lieux à proximité', quick: 'Envoyer la position', danger: 'Mode danger', sos: 'SOS', checkin: 'Check-in maison', checkinNew: 'Régler le check-in', checkinOne: 'Check-in', fake: 'Faux appel', fakeRing: 'Appel', child: 'Mode enfant', childLink: 'Lier à un parent', children: 'Enfants', parent: 'Suivre l’enfant', country: 'Pays',
+    age: 'Âge', dashboard: 'SafeWalk', login: 'Connexion', signup: 'Créer un compte', forgot: 'Mot de passe oublié', reset: 'Nouveau mot de passe', verify: 'Confirmer l’e-mail', alert: 'Alerte', assistant: 'Assistant sécurité', contacts: 'Contacts de confiance', history: 'Historique', invite: 'Invitation', onContacts: 'Contacts', onLocation: 'Position', onNotifications: 'Notifications', onPin: 'Code de sécurité', onSettings: 'Sécurité', premium: 'Premium', report: 'Signaler un abus', session: 'Trajet', destination: 'Destination', newTrip: 'Trajet ou minuteur', share: 'Partager la position', settings: 'Réglages', watch: 'Suivi', privacy: 'Confidentialité', terms: 'Conditions', shareLink: 'Lien de suivi', deviceContacts: 'Contacts du téléphone', recordings: 'Enregistrements', pin: 'Modifier le code', autoSms: 'SMS automatique', duress: 'Code de contrainte', helplines: 'Lignes d’aide', ice: 'Infos d’urgence', places: 'Lieux à proximité', quick: 'Envoyer la position', danger: 'Mode danger', sos: 'SOS', checkin: 'Check-in maison', checkinNew: 'Régler le check-in', checkinOne: 'Check-in', fake: 'Faux appel', fakeRing: 'Appel', child: 'Mode enfant', childLink: 'Lier à un parent', children: 'Enfants', parent: 'Suivre l’enfant', country: 'Pays', staff: 'Espace équipe',
   },
   legal: {
     banner: 'Le texte néerlandais est la version officielle de ce document. Une traduction est ci-dessous pour t’aider à le lire. Cette traduction n’est pas un document juridique distinct.',
@@ -420,6 +421,7 @@ export const fr: Catalog = {
     t7: 'Âge. SafeWalk est à partir de 13 ans. Avant 13 ans, l’accès est refusé. De 13 à 15 ans inclus, les enregistrements, achats, contacts personnels et l’assistant restent fermés. La position et le SOS ne passent alors que par le mode enfant, après l’accord d’un parent ou tuteur dans un compte de 16 ans ou plus. SafeWalk ne vérifie pas si cette personne est vraiment le parent ou le tuteur.',
     t8: 'Contact : support@vonkbyte.nl. Tu peux toujours supprimer ton compte dans l’app.',
   },
+  staff: staffByLang.fr,
   flow: flowByLang.fr,
   ui: uiByLang.fr,
 };
