@@ -8,17 +8,32 @@ import { StatusPanel } from '../src/components/dashboard/StatusPanel';
 import { ActionButtons } from '../src/components/ActionButtons';
 import { NavGrid } from '../src/components/dashboard/NavGrid';
 import { HelplinesBody } from './hulplijnen';
-import { Card, H1, Notice, P } from '../src/components/ui';
+import { Card, H1, Notice, P, Screen } from '../src/components/ui';
 import { LocationAccessBody } from '../src/components/LocationAccessCard';
 import { useTranslation } from 'react-i18next';
 import { PinRecoveryPreview } from '../src/components/PinRecoveryView';
+import { StaffDenied, StaffPanelPreview, StaffSettingsEntry } from '../src/components/StaffPanel';
 
 /** Static screens for language screenshots. Only rendered when EXPO_PUBLIC_SCREENSHOTS=1. */
 export default function Scherm() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ view?: string; region?: string; variant?: string }>();
+  const params = useLocalSearchParams<{ view?: string; region?: string; variant?: string; shot?: string }>();
   if (!screenshotMode) return <Redirect href="/" />;
   const view = params.view ?? 'taal';
+  if (view === 'staff') {
+    const shot = typeof params.shot === 'string' ? params.shot : 'users';
+    if (shot === 'denied') return <StaffDenied />;
+    if (shot === 'entry') {
+      return (
+        <Screen>
+          <H1>{t('settings.title')}</H1>
+          <StaffSettingsEntry onOpen={() => undefined} />
+        </Screen>
+      );
+    }
+    const panel = shot === 'confirm' || shot === 'gifts' || shot === 'log' ? shot : 'users';
+    return <StaffPanelPreview shot={panel} />;
+  }
   if (view === 'pinherstel') {
     const variant = typeof params.variant === 'string' ? params.variant : 'password';
     return <PinRecoveryPreview variant={variant} />;

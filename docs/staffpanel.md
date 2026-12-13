@@ -42,6 +42,14 @@ Tab **Weggegeven** toont actieve en recente cadeaus, met einddatum, wie het gaf 
 
 Tab **Logboek** toont wie wat deed, voor wie, welk plan, de duur of het einde, de notitie en het tijdstip.
 
+## In de SafeWalk-app
+
+Staff en beheerders zien in **Instellingen**, bovenaan, een kaart **Staffpanel**. Een gewoon account ziet die kaart niet: geen knop, geen link en geen hint. Het scherm `Instellingen → Staffpanel` gebruikt dezelfde serverfuncties als dit webpaneel (`staff.whoami`, `staff.users`, `staff.grant`, `staff.grants`, `staff.extend`, `staff.revoke`, `staff.log`, en voor beheerders `admin.setStaff`).
+
+Komt iemand zonder die rol toch op het scherm, dan staat er alleen een melding dat er geen toegang is. De lijsten met gebruikers, cadeaus en het logboek worden dan niet opgevraagd.
+
+De kaart zit in de app-build. Daar is een nieuwe build voor nodig voordat hij in de geïnstalleerde app staat. De Convex-functies zelf zijn dezelfde als van dit paneel; voor alleen deze app-schermen is geen nieuwe Convex-deploy nodig.
+
 ## Wat de app doet
 
 De server telt een actief, niet ingetrokken en niet verlopen cadeau als Premium, naast een aankoop. Verlopen of intrekken gebeurt vanzelf bij de volgende controle: er is geen aparte taak nodig. De app toont op Premium en in Instellingen een zin als het Premium van het team komt. Die zin zit in het Nederlands, Engels, Duits, Frans, Spaans, Turks, Arabisch en Pools.

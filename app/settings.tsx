@@ -26,6 +26,8 @@ import { getFallOptIn, setFallOptIn } from '../src/lib/fallDetect';
 import { openBatteryOptimizationSettings } from '../src/lib/batteryOptimization';
 import { LocationAccessCard } from '../src/components/LocationAccessCard';
 import { subscriptionNotices } from '../src/lib/subscriptionAccess';
+import { StaffSettingsEntry } from '../src/components/StaffPanel';
+import { showStaffEntry } from '../src/lib/staffPanel';
 
 export default function Settings() {
   const params = useLocalSearchParams<{ theme?: string | string[] }>();
@@ -34,6 +36,7 @@ export default function Settings() {
   }, [params.theme]);
   const { t } = useTranslation();
   const billing = useQuery(api.billing.status);
+  const staffWho = useQuery(api.staff.whoami);
   const staffGift = subscriptionNotices(billing).find((notice) => notice.kind === 'staff');
   const locale = useLocale();
   const { signOut } = useAuthActions();
@@ -69,6 +72,7 @@ export default function Settings() {
   return (
     <Screen>
       <H1>{t('settings.title')}</H1>
+      {showStaffEntry(staffWho) && <StaffSettingsEntry onOpen={() => router.push('/settings/staff')} />}
       <LocationAccessCard variant="settings" />
       <Card>
         <LanguagePicker />
