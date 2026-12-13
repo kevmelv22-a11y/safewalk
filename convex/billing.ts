@@ -2,7 +2,7 @@ import { httpAction, internalMutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { internal } from './_generated/api';
 import { getAuthUserId } from '@convex-dev/auth/server';
-import { activeGrant, audit, isPremium, isStorePremium } from './lib';
+import { activeGrant, activeStaffGrant, audit, isPremium, isStorePremium } from './lib';
 
 export const ENTITLEMENT = 'premium';
 const GRANT = new Set(['INITIAL_PURCHASE', 'RENEWAL', 'UNCANCELLATION', 'PRODUCT_CHANGE', 'NON_RENEWING_PURCHASE', 'SUBSCRIPTION_EXTENDED', 'TEMPORARY_ENTITLEMENT_GRANT', 'CANCELLATION', 'BILLING_ISSUE']);
@@ -46,9 +46,14 @@ export const status = query({ args: {}, handler: async (ctx) => {
   const uid = await getAuthUserId(ctx); if (!uid) return null;
   const s = await ctx.db.query('subscriptions').withIndex('by_user', (q) => q.eq('userId', uid)).first();
   const grant = await activeGrant(ctx, uid);
+  const staffGift = await activeStaffGrant(ctx, uid);
   return {
     userId: uid, premium: await isPremium(ctx, uid), expiresAt: s?.expiresAt ?? null, tier: s?.tier ?? 'free',
-    // storePremium: betaald via App Store/Google Play. grantUntil: gratis Premium (uitnodigingsbeloning) tot deze datum.
+    // storePremium: betaald via App Store/Google Play. grantUntil: uitnodigingsbeloning.
+    // staffGranted: Premium weggegeven door staff. Verloopt of intrekken valt terug op winkel of gratis.
     storePremium: await isStorePremium(ctx, uid), grantUntil: grant?.expiresAt ?? null,
+    staffGranted: !!staffGift,
+    staffGrantLifetime: staffGift?.lifetime ?? false,
+    staffGrantUntil: staffGift && !staffGift.lifetime ? staffGift.expiresAt ?? null : null,
   };
 } });

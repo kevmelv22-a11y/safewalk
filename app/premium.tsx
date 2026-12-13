@@ -13,6 +13,7 @@ import type { PremiumOfferingResult } from '../src/lib/purchases';
 import { buy, loadPremiumOffering, purchaseBlockReason, purchasesEnabled, restore, testStoreActive } from '../src/lib/purchases';
 import { annualSavingsPct, ctaLabel, defaultPlan, freeTrialDays, renewalNote, trialLabel, type Plan } from '../src/lib/paywall';
 import { offeringCopy } from '../src/lib/offeringCopy';
+import { subscriptionNotices } from '../src/lib/subscriptionAccess';
 
 const FREE_KEYS = ['ui.premFree1', 'ui.premFree2', 'ui.premFree3', 'ui.premFree4', 'ui.premFree5'] as const;
 const PREMIUM: [string, string][] = [
@@ -103,8 +104,16 @@ export default function Premium() {
       <H1>{i18n.t('ui.premTitle')}</H1>
       <P muted>{i18n.t('ui.premLead')}</P>
       {testStoreActive && <Notice kind="warn">{i18n.t('ui.premTest')}</Notice>}
-      {status?.storePremium && <Notice kind="ok">{i18n.t('ui.premActive', { until: status.expiresAt ? i18n.t('ui.premUntil', { date: new Date(status.expiresAt).toLocaleDateString(i18n.language) }) : '' })}</Notice>}
-      {!status?.storePremium && status?.grantUntil ? <Notice kind="ok">{i18n.t('ui.premGrant', { date: new Date(status.grantUntil).toLocaleDateString(i18n.language) })}</Notice> : null}
+      {subscriptionNotices(status).map((notice) => {
+        const date = (ms: number) => new Date(ms).toLocaleDateString(i18n.language);
+        if (notice.kind === 'store') {
+          return <Notice key="store" kind="ok">{i18n.t('ui.premActive', { until: notice.expiresAt ? i18n.t('ui.premUntil', { date: date(notice.expiresAt) }) : '' })}</Notice>;
+        }
+        if (notice.kind === 'staff') {
+          return <Notice key="staff" kind="ok">{notice.lifetime ? i18n.t('ui.premStaffLifetime') : i18n.t('ui.premStaff', { date: date(notice.expiresAt) })}</Notice>;
+        }
+        return <Notice key="referral" kind="ok">{i18n.t('ui.premGrant', { date: date(notice.expiresAt) })}</Notice>;
+      })}
 
       <Card>
         {PREMIUM.map(([icon, key]) => <P key={key}>{icon}  {i18n.t(key)}</P>)}

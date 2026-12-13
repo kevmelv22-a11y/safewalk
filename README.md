@@ -22,7 +22,7 @@ Expo SDK 58 · Expo Router · TypeScript · **Convex** (database, reactieve quer
 | Bewegingsdetectie (opt-in, Premium): lang stilstaan, afwijking van bestemming, geen nieuwe locatie → **alleen** extra check-in voor de gebruiker zelf, nooit automatisch alarm | `convex/motion.ts` |
 | Premium €2,99/maand via RevenueCat (entitlement `premium`), paywall, webhook | `app/premium.tsx`, `convex/billing.ts`, `src/lib/purchases.ts` |
 | AI-veiligheidsassistent (optioneel, Premium) | `convex/assistant.ts`, `app/assistant.tsx` |
-| Adminpaneel: gebruikers, misbruikmeldingen, beperkingen, geanonimiseerde statistieken, foutlogs, abonnementen, auditlog – **geen locaties** | `admin/`, `convex/admin.ts` |
+| Staffpanel: gebruikers opzoeken, Premium weggeven, intrekken, logboek. Beheer (beperken, meldingen, statistieken) blijft alleen voor beheerders – **geen locaties of codes** | `admin/`, `convex/staff.ts`, `convex/admin.ts` |
 | Instellingen: donker/licht/systeem, respijt, SOS-aftelling, bewegingsdetectie, geblokkeerde personen, geschiedenis, locatiegeschiedenis/account verwijderen | `app/settings.tsx` |
 | Rate limiting, auditlog, bewaarbeleid (locaties 24 u na einde, max 3 dagen; reismetadata 90 dagen; alert-coördinaten 30 dagen) | `convex/lib.ts`, `monitor.purge` |
 
@@ -61,6 +61,7 @@ Extra omgevingsvariabelen (per deployment, `npx convex env set NAAM waarde`):
 | `SITE_URL`, `JWT_PRIVATE_KEY`, `JWKS` | Convex Auth (zie `npx @convex-dev/auth`); `SITE_URL` moet een geldige URL zijn. |
 
 Beheerder aanwijzen: `npx convex run admin:grantAdmin '{"email":"jij@…"}'` (met `--prod` voor productie).
+Staff aanwijzen (mag Premium weggeven, geen beheer): `npx convex run admin:grantStaff '{"email":"jij@…"}'`. Een beheerder is al staff. Intrekken: voeg `"revoke":true` toe. Zie [`docs/staffpanel.md`](docs/staffpanel.md).
 
 ## App (development build vereist)
 Achtergrondlocatie is in deze versie uitgeschakeld. Push en aankopen werken **niet** in Expo Go.
@@ -83,11 +84,14 @@ en `safewalk_premium_monthly_test` (Test Store). Webhook *SafeWalk Convex prod* 
 Publieke SDK-sleutels staan in `eas.json` en `.env.example`. `REVENUECAT_WEBHOOK_SECRET` staat op dev en prod (waarde alleen in het lokale, niet-gecommitte `.env.cloud`).
 Nog handmatig: de Authorization-header van de webhook in het RC-dashboard op `Bearer <secret>` zetten, de producten in App Store Connect / Play Console aanmaken (€2,99/maand) en de store-credentials in RevenueCat koppelen.
 
-### Adminpaneel
+### Staffpanel
+Zelfde webapp als het beheer. Inloggen met het SafeWalk-account (e-mail en wachtwoord). Staff ziet gebruikers, cadeaus en het logboek. Een beheerder ziet dat én de bestaande beheerpagina's.
 ```bash
-cd admin && cp .env.example .env   # VITE_CONVEX_URL
-npm run dev                        # of npm run build → dist/ (statisch hosten, bv. achter toegangsbeveiliging)
+cd admin && cp .env.example .env   # VITE_CONVEX_URL=https://agile-capybara-401.convex.cloud
+npm run dev                        # of npm run build → dist/ (statisch hosten, niet openbaar indexeren)
 ```
+Lokaal voorbeeld zonder backend: `npm run dev` en open `http://localhost:5173/?demo=1`. Die voorbeeldstand zit niet in de productiebuild.
+Uitleg voor Kevin: [`docs/staffpanel.md`](docs/staffpanel.md).
 
 ## Engineering
 Zie [`docs/engineering.md`](docs/engineering.md) voor techstack, datamodel, feature-index en **platformbeperkingen** (torch, volume-knoppen, tracking-links, opname).

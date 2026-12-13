@@ -387,6 +387,8 @@ export type UiStrings = {
   premNone: string;
   premBuyFail: string;
   premGrant: string;
+  premStaff: string;
+  premStaffLifetime: string;
   premLeft: string;
   premMax: string;
   trialWeek: string;
@@ -985,6 +987,8 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     premNone: 'Geen actief Premium-abonnement gevonden.',
     premBuyFail: 'Aankoop mislukt. Er is niets afgeschreven als de betaling niet is voltooid.',
     premGrant: 'Je hebt gratis Premium via een uitnodiging, tot {{date}}.',
+    premStaff: 'Je hebt Premium cadeau gekregen van het SafeWalk-team, tot {{date}}.',
+    premStaffLifetime: 'Je hebt Premium cadeau gekregen van het SafeWalk-team, zonder einddatum.',
     premLeft: 'Je kunt dit jaar nog {{count}} keer een maand verdienen.',
     premMax: 'Je hebt dit jaar het maximum van 3 beloningen bereikt. Uitnodigen kan nog steeds.',
     trialWeek: 'Eerste week gratis',
@@ -1581,6 +1585,8 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     premNone: 'No active Premium subscription found.',
     premBuyFail: 'Purchase failed. Nothing was charged if the payment was not completed.',
     premGrant: 'You have free Premium through an invitation, until {{date}}.',
+    premStaff: 'You have Premium as a gift from the SafeWalk team, until {{date}}.',
+    premStaffLifetime: 'You have Premium as a gift from the SafeWalk team, with no end date.',
     premLeft: 'You can still earn a month {{count}} more times this year.',
     premMax: 'You have reached this year’s maximum of 3 rewards. You can still send invitations.',
     trialWeek: 'First week free',
@@ -2177,6 +2183,8 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     premNone: 'Kein aktives Premium-Abo gefunden.',
     premBuyFail: 'Kauf fehlgeschlagen. Es wurde nichts abgebucht, wenn die Zahlung nicht abgeschlossen wurde.',
     premGrant: 'Du hast kostenloses Premium über eine Einladung, bis {{date}}.',
+    premStaff: 'Du hast Premium als Geschenk vom SafeWalk-Team, bis {{date}}.',
+    premStaffLifetime: 'Du hast Premium als Geschenk vom SafeWalk-Team, ohne Enddatum.',
     premLeft: 'Du kannst dieses Jahr noch {{count}} Mal einen Monat verdienen.',
     premMax: 'Du hast dieses Jahr das Maximum von 3 Belohnungen erreicht. Einladen geht weiterhin.',
     trialWeek: 'Erste Woche kostenlos',
@@ -2773,6 +2781,8 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     premNone: 'Aucun abonnement Premium actif trouvé.',
     premBuyFail: 'L’achat a échoué. Rien n’a été débité si le paiement n’a pas été terminé.',
     premGrant: 'Tu as Premium gratuit via une invitation, jusqu’au {{date}}.',
+    premStaff: 'Tu as Premium offert par l’équipe SafeWalk, jusqu’au {{date}}.',
+    premStaffLifetime: 'Tu as Premium offert par l’équipe SafeWalk, sans date de fin.',
     premLeft: 'Tu peux encore gagner un mois {{count}} fois cette année.',
     premMax: 'Tu as atteint le maximum de 3 récompenses cette année. Tu peux encore inviter.',
     trialWeek: 'Première semaine gratuite',
@@ -3369,6 +3379,8 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     premNone: 'No se ha encontrado una suscripción Premium activa.',
     premBuyFail: 'La compra ha fallado. No se ha cobrado nada si el pago no se completó.',
     premGrant: 'Tienes Premium gratis por una invitación, hasta el {{date}}.',
+    premStaff: 'Tienes Premium de regalo del equipo de SafeWalk, hasta el {{date}}.',
+    premStaffLifetime: 'Tienes Premium de regalo del equipo de SafeWalk, sin fecha de fin.',
     premLeft: 'Este año aún puedes ganar un mes {{count}} veces.',
     premMax: 'Este año has llegado al máximo de 3 recompensas. Aún puedes invitar.',
     trialWeek: 'Primera semana gratis',
@@ -3965,6 +3977,8 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     premNone: 'Etkin Premium aboneliği bulunamadı.',
     premBuyFail: 'Satın alma olmadı. Ödeme tamamlanmadıysa bir şey çekilmedi.',
     premGrant: 'Bir davetle {{date}} tarihine kadar ücretsiz Premium’un var.',
+    premStaff: 'SafeWalk ekibinden {{date}} tarihine kadar hediye Premium’un var.',
+    premStaffLifetime: 'SafeWalk ekibinden bitiş tarihi olmayan hediye Premium’un var.',
     premLeft: 'Bu yıl bir ayı {{count}} kez daha kazanabilirsin.',
     premMax: 'Bu yıl 3 ödüllük üst sınıra ulaştın. Davet etmeye devam edebilirsin.',
     trialWeek: 'İlk hafta ücretsiz',
@@ -4561,6 +4575,8 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     premNone: 'لم يُعثر على اشتراك بريميوم نشط.',
     premBuyFail: 'فشل الشراء. لم يُخصم شيء إن لم يكتمل الدفع.',
     premGrant: 'لديك بريميوم مجاني عبر دعوة، حتى {{date}}.',
+    premStaff: 'لديك بريميوم هدية من فريق SafeWalk حتى {{date}}.',
+    premStaffLifetime: 'لديك بريميوم هدية من فريق SafeWalk بلا تاريخ انتهاء.',
     premLeft: 'يمكنك هذا العام أن تربح شهرًا {{count}} مرات أخرى.',
     premMax: 'بلغت هذا العام الحد الأقصى وهو 3 مكافآت. ما زال بإمكانك الدعوة.',
     trialWeek: 'الأسبوع الأول مجانًا',
@@ -5157,6 +5173,8 @@ export const uiByLang: Record<AppLang, UiStrings> = {
     premNone: 'Nie znaleziono aktywnej subskrypcji Premium.',
     premBuyFail: 'Zakup nieudany. Nic nie zostało pobrane, jeśli płatność się nie dokończyła.',
     premGrant: 'Masz darmowe Premium z zaproszenia, do {{date}}.',
+    premStaff: 'Masz Premium w prezencie od zespołu SafeWalk, do {{date}}.',
+    premStaffLifetime: 'Masz Premium w prezencie od zespołu SafeWalk, bez daty końcowej.',
     premLeft: 'W tym roku możesz jeszcze {{count}} razy zdobyć miesiąc.',
     premMax: 'W tym roku osiągnąłeś maksimum 3 nagród. Nadal możesz zapraszać.',
     trialWeek: 'Pierwszy tydzień za darmo',
