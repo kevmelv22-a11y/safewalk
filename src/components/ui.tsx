@@ -9,20 +9,19 @@ import { useLocale } from '../i18n/provider';
 import { keyboardDoneAccessoryProps } from './KeyboardDoneBar';
 
 export function Screen({
-  children, scroll = true, ambient = true, backgroundColor, connectionBanner = true,
+  children, scroll = true, ambient = true, backgroundColor,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
   ambient?: boolean;
   backgroundColor?: string;
-  connectionBanner?: boolean;
 }) {
   const t = useTheme();
   const bg = backgroundColor ?? t.bg;
   // Tik buiten een veld: toetsenbord weg. Pressable vangt alleen lege ruimte; knoppen en velden blijven werken.
   const inner = (
     <Pressable accessible={false} onPress={Keyboard.dismiss} style={{ padding: 20, gap: 14, flexGrow: 1 }}>
-      {connectionBanner && <ConnectionBanner />}
+      <ConnectionBanner />
       {children}
     </Pressable>
   );

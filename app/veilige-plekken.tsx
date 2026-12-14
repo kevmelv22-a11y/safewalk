@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { router } from 'expo-router';
-import { Screen, P, Button, Card, Notice } from '../src/components/ui';
+import { Screen, H1, P, Button, Card, Notice } from '../src/components/ui';
 import { useProfile } from '../src/lib/queries';
 import { fetchNearbyPlaces, locateForPlaces, PlacesSearchError } from '../src/lib/nearbyPlaceSearch';
 import { formatDistance } from '../src/lib/safety';

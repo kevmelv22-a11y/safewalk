@@ -8,6 +8,7 @@ import type { Id } from './_generated/dataModel';
 import { MAX_REWARDS_PER_YEAR, REFERRAL_MS } from './referrals';
 import { deviceStatusHint, deviceStatusLine, normalizeBatteryPct } from './deviceStatus';
 import { downloadUrl, DEFAULT_DOWNLOAD_URL, liveTrackHtml, tripState } from './trackPage';
+import { APP_STORE_URL } from '../src/lib/storefront';
 
 const modules = import.meta.glob('./**/*.ts');
 const MIN = 60_000;
@@ -231,11 +232,10 @@ describe('meekijklink voor een reis (zonder app)', () => {
 
 
 test('meekijken verwijst iPhone en Android naar hun eigen winkel', () => {
-  const apple = 'https://apps.apple.com/app/id6840345427';
-  expect(downloadUrl('', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)')).toBe(apple);
-  expect(downloadUrl(DEFAULT_DOWNLOAD_URL, 'Mozilla/5.0 (iPad)')).toBe(apple);
-  expect(downloadUrl(apple, 'Mozilla/5.0 (Linux; Android 15)')).toBe(DEFAULT_DOWNLOAD_URL);
-  expect(downloadUrl('https://[', 'iPhone')).toBe(apple);
+  expect(downloadUrl('', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)')).toBe(APP_STORE_URL);
+  expect(downloadUrl(DEFAULT_DOWNLOAD_URL, 'Mozilla/5.0 (iPad)')).toBe(APP_STORE_URL);
+  expect(downloadUrl(APP_STORE_URL, 'Mozilla/5.0 (Linux; Android 15)')).toBe(DEFAULT_DOWNLOAD_URL);
+  expect(downloadUrl('https://[', 'iPhone')).toBe(APP_STORE_URL);
   expect(downloadUrl('https://secret@example.test', 'Android')).toBe(DEFAULT_DOWNLOAD_URL);
   expect(downloadUrl('https://example.test/download', 'iPhone')).toBe('https://example.test/download');
 });

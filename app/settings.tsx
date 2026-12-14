@@ -91,10 +91,8 @@ export default function Settings() {
       <Card>
         <P>{t('settings.sharing')}</P>
         <Button title={t('settings.shareLink')} variant="secondary" onPress={() => router.push('/share-link')} />
-        {Platform.OS === 'android' && (
-          <Button title={t('settings.autoSms')} variant="secondary" onPress={() => router.push('/settings/auto-sms')}
-            hint={t('settings.autoSmsHint')} />
-        )}
+        <Button title={t('settings.autoSms')} variant="secondary" onPress={() => router.push('/settings/auto-sms')}
+          hint={t('settings.autoSmsHint')} />
         <Button title={t('settings.deviceContacts')} variant="secondary" onPress={() => router.push('/device-contacts')} />
         <Button title={t('settings.recordings')} variant="secondary" onPress={() => router.push('/recordings')} />
       </Card>
