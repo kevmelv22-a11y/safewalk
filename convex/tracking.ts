@@ -518,6 +518,7 @@ export const publicPage = httpAction(async (ctx, req) => {
   const htmlHeaders = securityHeaders({
     'Content-Type': 'text/html; charset=utf-8',
     'Content-Security-Policy': trackPageCsp(site),
+    'Vary': 'User-Agent',
   });
   if (!data) {
     return new Response('<!doctype html><meta charset=utf-8><meta name="robots" content="noindex"/><meta name="referrer" content="no-referrer"/><title>Link ongeldig</title><p>Deze SafeWalk-link is ongeldig, verlopen of ingetrokken.</p>', {
@@ -529,7 +530,7 @@ export const publicPage = httpAction(async (ctx, req) => {
     api: `${site}/track/location?token=${encodeURIComponent(token)}`,
     player: `${site}/track/recording-play`,
     token,
-    downloadUrl: downloadUrl(),
+    downloadUrl: downloadUrl(undefined, req.headers.get('user-agent') ?? ''),
     unlock: `${site}/track/unlock`,
     subscribe: `${site}/track/subscribe`,
   });

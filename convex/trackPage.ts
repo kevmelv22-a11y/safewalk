@@ -1,6 +1,7 @@
 // Publieke meekijkpagina (/track/live) voor contacten zonder app. Pure functies: geen database, makkelijk te testen.
 import { trackCopy } from './trackCopy';
 import { trackExtra } from './trackExtra';
+import { APP_STORE_URL, GOOGLE_PLAY_URL, storeForUserAgent } from '../src/lib/storefront';
 
 export type TripStateKind = 'underway' | 'grace' | 'missed' | 'arrived' | 'ended';
 export type PublicTrip = {
@@ -26,11 +27,22 @@ export type PublicTrip = {
   ride: { plate?: string; driverName?: string; vehicle?: string } | null;
 };
 
-export const DEFAULT_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=nl.safewalk.app';
+export const DEFAULT_DOWNLOAD_URL = GOOGLE_PLAY_URL;
 /** Store-link voor de uitnodiging op de pagina. Overschrijfbaar met env SAFEWALK_DOWNLOAD_URL (alleen https). */
-export function downloadUrl(env: string | undefined = process.env.SAFEWALK_DOWNLOAD_URL): string {
+export function downloadUrl(env: string | undefined = process.env.SAFEWALK_DOWNLOAD_URL, userAgent = ''): string {
   const v = (env ?? '').trim();
-  return /^https:\/\/[^\s"'<>]+$/.test(v) ? v : DEFAULT_DOWNLOAD_URL;
+  const store = storeForUserAgent(userAgent);
+  if (!/^https:\/\/[^\s"'<>]+$/.test(v)) return store?.url ?? DEFAULT_DOWNLOAD_URL;
+  // Een generieke downloadpagina mag wel; een link naar uitsluitend de andere winkel niet.
+  try {
+    const { hostname, username, password } = new URL(v);
+    if (!hostname || username || password) return store?.url ?? DEFAULT_DOWNLOAD_URL;
+    if (store?.url === APP_STORE_URL && hostname === 'play.google.com') return store.url;
+    if (store?.url === GOOGLE_PLAY_URL && hostname === 'apps.apple.com') return store.url;
+    return v;
+  } catch {
+    return store?.url ?? DEFAULT_DOWNLOAD_URL;
+  }
 }
 
 /**

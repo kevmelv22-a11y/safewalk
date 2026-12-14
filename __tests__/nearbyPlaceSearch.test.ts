@@ -1,7 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { APP_LANGS } from '../src/i18n/languages';
+import { uiByLang } from '../src/i18n/messages/ui';
 import { fetchNearbyPlaces, PlacesSearchError } from '../src/lib/nearbyPlaceSearch';
 import { loadPlacesCache } from '../src/lib/offlinePlaces';
 import { overpassMirrors, overpassQuery, overpassRegion, parseOverpass, readOverpassPayload } from '../src/lib/safePlaces';
+
+const HOURS_UNVERIFIED: Record<(typeof APP_LANGS)[number], RegExp> = {
+  nl: /niet geverifieerd/,
+  en: /unverified/,
+  de: /ungeprüft/,
+  fr: /non vérifié/,
+  es: /sin verificar/,
+  tr: /doğrulanmadı/,
+  ar: /غير مؤكد/,
+  pl: /niezweryfikowane/,
+};
 
 describe('nearby place coordinates', () => {
   test('query is light, per category, and still asks for a center', () => {
@@ -30,6 +43,17 @@ describe('nearby place coordinates', () => {
     expect(places.find((p) => p.kind === 'pharmacy')?.maybeOpen24h).toBe(false);
     expect(places.find((p) => p.kind === 'pharmacy')?.openingHours).toMatch(/09:00/);
     expect(places.find((p) => p.kind === 'police')?.name.length).toBeGreaterThan(0);
+  });
+
+  test('opening hours from OSM stay labeled unverified in every language', () => {
+    for (const lang of APP_LANGS) {
+      const copy = uiByLang[lang];
+      expect(copy.placesOpen24).toMatch(/OSM/);
+      expect(copy.placesOpen24).toMatch(HOURS_UNVERIFIED[lang]);
+      expect(copy.placesHours).toMatch(/OSM/);
+      expect(copy.placesHours).toMatch(HOURS_UNVERIFIED[lang]);
+      expect(copy.placesHours).toContain('{{hours}}');
+    }
   });
 });
 

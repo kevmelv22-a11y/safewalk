@@ -3,6 +3,7 @@
  * nooit een prijs of proefperiode verzonnen. Geen gegevens → niets tonen.
  */
 import { i18n } from '../i18n';
+import { storeForPlatform } from './storefront';
 
 type Period = { unit: string; value: number };
 export type ProductLike = {
@@ -57,10 +58,11 @@ export function ctaLabel(plan: Plan, p: ProductLike): string {
 }
 
 /** Kleine lettertjes onder de knop: wat je na de proefperiode betaalt en hoe je opzegt. */
-export function renewalNote(plan: Plan, p: ProductLike): string {
+export function renewalNote(plan: Plan, p: ProductLike, os: string = 'web'): string {
+  const store = storeForPlatform(os)?.name ?? i18n.t('ui.renewStoreFallback');
   const days = freeTrialDays(p);
   const per = i18n.t(plan === 'annual' ? 'ui.perYear' : 'ui.perMonth');
   return days
-    ? i18n.t('ui.renewTrial', { n: days, price: p.priceString, per })
-    : i18n.t('ui.renewPaid', { price: p.priceString, per });
+    ? i18n.t('ui.renewTrial', { n: days, price: p.priceString, per, store })
+    : i18n.t('ui.renewPaid', { price: p.priceString, per, store });
 }
