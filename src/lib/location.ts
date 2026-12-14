@@ -8,6 +8,8 @@ import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
 import { PersistentQueue } from './queue';
 import { recordedAtMs } from '../../convex/liveShare';
+import { i18n } from '../i18n';
+import { readDeviceFix } from './locationFix';
 
 const ACTIVE_KEY = 'safewalk.activeSession';
 /** Harde bovengrens (ms sinds epoch): ook als de app/server niets meer zegt, stopt de achtergrondtaak daarna zelf. */
@@ -181,7 +183,15 @@ export async function stopBackgroundUpdates() {
   try { if (await backgroundRunning()) await Location.stopLocationUpdatesAsync(TRIP_LOCATION_TASK); } catch { /* al gestopt */ }
 }
 
-/** Tekst van de vaste Android-melding zolang er gedeeld wordt. */
+/** Tekst van de vaste Android-melding zolang er gedeeld wordt. Taal op het moment dat delen start. */
+export function foregroundNotification() {
+  return {
+    notificationTitle: i18n.t('flow.location.fgTitle'),
+    notificationBody: i18n.t('flow.location.fgBody'),
+    notificationColor: '#7856FF',
+  };
+}
+
 export const FOREGROUND_NOTIFICATION = {
   notificationTitle: 'SafeWalk deelt je locatie',
   notificationBody: 'Alleen tijdens deze reis, tot je stopt of je aankomst bevestigt. Tik om SafeWalk te openen.',
@@ -200,7 +210,7 @@ export const backgroundOptions = (c: LocationCadence = cadence): Location.Locati
     activityType: Location.ActivityType?.Fitness,
     showsBackgroundLocationIndicator: true,
     // Weggeveegd = gestopt: dan zien kijkers eerlijk "niet meer live" in plaats van een stille, niet-ingelogde taak.
-    foregroundService: { ...FOREGROUND_NOTIFICATION, killServiceOnDestroy: true },
+    foregroundService: { ...foregroundNotification(), killServiceOnDestroy: true },
   };
 };
 
@@ -252,20 +262,28 @@ function serial<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const t = new Promise<null>((r) => { timer = setTimeout(() => r(null), ms); });
-  return Promise.race([p, t]).finally(() => clearTimeout(timer));
-}
-
 async function beginWatchNow(sessionId: Id<'sessions'>, until?: number) {
   await stopWatchNow();
   await AsyncStorage.setItem(ACTIVE_KEY, sessionId);
   await AsyncStorage.setItem(UNTIL_KEY, String(Math.min(until ?? Date.now() + HARD_CAP_MS, Date.now() + HARD_CAP_MS)));
-  // Eerste punt meteen; zonder GPS-fix binnen 15 s gaat het delen gewoon door.
-  const fresh = await withTimeout(Location.getCurrentPositionAsync({ accuracy: accuracyFor(cadence) }).catch(() => null), 15_000);
-  const known = fresh ?? await Location.getLastKnownPositionAsync().catch(() => null);
-  if (known) { lastUploadAt = known.timestamp; await upload([known]).catch(() => {}); } // offline: blijft in de wachtrij
+  // Eerste punt meteen. Trage GPS wacht kort als er al een recente positie is, anders hooguit 12 s, en valt dan terug.
+  const fix = await readDeviceFix({ skipPermissionCheck: true, timeoutMs: 12_000, shortMs: 4_000 });
+  if (fix.ok) {
+    lastUploadAt = fix.point.timestamp;
+    const known = {
+      timestamp: fix.point.timestamp,
+      coords: {
+        latitude: fix.point.lat,
+        longitude: fix.point.lng,
+        accuracy: fix.point.accuracyM ?? null,
+        altitude: null,
+        altitudeAccuracy: null,
+        heading: null,
+        speed: null,
+      },
+    } as Location.LocationObject;
+    await upload([known]).catch(() => {}); // offline: blijft in de wachtrij
+  }
   if (await startBackgroundUpdates()) {
     mode = 'background';
   } else {
@@ -338,6 +356,7 @@ export async function stopOrphanedBackground() {
 }
 
 export async function lastKnown() {
-  const l = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({}).catch(() => null));
-  return l ? { lat: l.coords.latitude, lng: l.coords.longitude, accuracyM: l.coords.accuracy ?? undefined, locationAt: l.timestamp } : null;
+  const fix = await readDeviceFix({ skipPermissionCheck: true, timeoutMs: 4_000, shortMs: 2_000, recentMs: 24 * 3600_000 });
+  if (!fix.ok) return null;
+  return { lat: fix.point.lat, lng: fix.point.lng, accuracyM: fix.point.accuracyM, locationAt: fix.point.timestamp };
 }

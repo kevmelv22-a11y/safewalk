@@ -107,3 +107,24 @@ export const grantAdmin = internalMutation({ args: { email: v.string(), revoke: 
   if (revoke) { if (ex) await ctx.db.delete(ex._id); } else if (!ex) await ctx.db.insert('admins', { userId: u!._id });
   await audit(ctx, undefined, revoke ? 'admin.revoked' : 'admin.granted', u!._id);
 } });
+
+/** Staff aanwijzen via CLI: npx convex run admin:grantStaff '{"email":"..."}'. Beheerders zijn al staff. */
+export const grantStaff = internalMutation({ args: { email: v.string(), revoke: v.optional(v.boolean()) }, handler: async (ctx, { email, revoke }) => {
+  const u = await ctx.db.query('users').withIndex('email', (q) => q.eq('email', email.trim().toLowerCase())).first();
+  if (!u) fail('NOT_FOUND');
+  const ex = await ctx.db.query('staff').withIndex('by_user', (q) => q.eq('userId', u!._id)).first();
+  if (revoke) { if (ex) await ctx.db.delete(ex._id); } else if (!ex) await ctx.db.insert('staff', { userId: u!._id });
+  await audit(ctx, undefined, revoke ? 'staff.role_revoked' : 'staff.role_granted', u!._id);
+} });
+
+/** Beheerder wijst staff aan of trekt dat in. De beheerder-rol zelf blijft via grantAdmin. */
+export const setStaff = mutation({ args: { userId: v.id('users'), enabled: v.boolean() }, handler: async (ctx, a) => {
+  const actor = await requireAdmin(ctx);
+  const user = await ctx.db.get(a.userId);
+  if (!user) fail('NOT_FOUND');
+  if (await isAdmin(ctx, a.userId)) fail('BAD_REQUEST');
+  const ex = await ctx.db.query('staff').withIndex('by_user', (q) => q.eq('userId', a.userId)).first();
+  if (a.enabled) { if (!ex) await ctx.db.insert('staff', { userId: a.userId }); }
+  else if (ex) await ctx.db.delete(ex._id);
+  await audit(ctx, actor, a.enabled ? 'admin.staff_granted' : 'admin.staff_revoked', a.userId);
+} });

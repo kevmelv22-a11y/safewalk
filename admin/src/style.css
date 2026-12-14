@@ -15,3 +15,34 @@ th { color:var(--muted); font-weight:600; }
 .muted { color:var(--muted); } .notice { border-left:4px solid var(--purple); background:var(--card); padding:10px 14px; border-radius:8px; margin-bottom:16px; }
 input, select { background:var(--card); color:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 12px; font-size:14px; }
 form.login { max-width:360px; margin:80px auto; display:flex; flex-direction:column; gap:12px; }
+::selection { background: var(--purple); color: #fff; }
+::placeholder { color: #c5cce0; }
+:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { margin: 0; font-size: 20px; letter-spacing: -0.03em; }
+nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.pill.free { background: #243052; color: #e8edf8; }
+.pill.paid { background: #14532d; color: #d1fae5; }
+.pill.gift { background: #4c1d95; color: #f3e8ff; }
+.pill.referral { background: #1e3a8a; color: #dbeafe; }
+.split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr); gap: 20px; align-items: start; }
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.panel h2 { margin: 0; font-size: 22px; letter-spacing: -0.03em; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.stack.tight, .callout.tight { gap: 8px; margin-top: 8px; }
+.callout { border: 1px solid var(--border); background: #10182e; border-radius: 12px; padding: 12px 14px; }
+.facts { display: grid; gap: 8px; margin: 0; }
+.facts div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 8px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.table-wrap { overflow-x: auto; }
+table.pick tbody tr { cursor: pointer; }
+tr.selected td { background: #1a2444; }
+.num { font-variant-numeric: tabular-nums; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.error { color: #fecaca; margin: 0; }
+.ok { color: #bbf7d0; margin: 0; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } main { padding: 16px; } }

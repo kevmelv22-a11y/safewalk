@@ -6,7 +6,7 @@ import { api } from '../convex/_generated/api';
 import type { Id } from '../convex/_generated/dataModel';
 import { Screen, Button, Notice, P, H1 } from '../src/components/ui';
 import { DeliveryList } from '../src/components/DeliveryList';
-import { triggerSos, sosQueue } from '../src/lib/sos';
+import { triggerSos, sosQueue, sosCountdownSeconds } from '../src/lib/sos';
 import { useTranslation } from 'react-i18next';
 import { EmergencyButton } from '../src/components/EmergencyButton';
 import { useLocale } from '../src/i18n/provider';
@@ -23,8 +23,6 @@ export default function Sos() {
   const { t: tr } = useTranslation();
   const { emergencyDigits } = useLocale();
   const { sessionId, trigger } = useLocalSearchParams<{ sessionId?: string; trigger?: string }>();
-  // Via schudden altijd minstens 5 s om te annuleren; bij valdetectie 10 s “Alles goed?”.
-  const minCountdown = trigger === 'fall' ? 10 : trigger === 'shake' ? 5 : 0;
   const profile = useProfile();
   const cancelAlert = useMutation(api.sos.cancel);
   const [left, setLeft] = useState<number | null>(null);
@@ -34,7 +32,17 @@ export default function Sos() {
   const fired = useRef(false); const clientRef = useRef<string | null>(null);
   const alert = useQuery(api.sos.get, alertId ? { alertId } : 'skip');
   const [smsLoc, setSmsLoc] = useState<{ lat?: number; lng?: number }>({});
-  useEffect(() => { void lastKnown().then((l) => { if (l) setSmsLoc({ lat: l.lat, lng: l.lng }); }).catch(() => {}); }, []);
+  const [locState, setLocState] = useState<'wait' | 'ok' | 'miss'>('wait');
+  const [locTick, setLocTick] = useState(0);
+  useEffect(() => {
+    let stop = false;
+    void lastKnown().then((l) => {
+      if (stop) return;
+      if (l) { setSmsLoc({ lat: l.lat, lng: l.lng }); setLocState('ok'); }
+      else setLocState('miss');
+    }).catch(() => { if (!stop) setLocState('miss'); });
+    return () => { stop = true; };
+  }, [locTick]);
 
   const fire = async () => {
     if (fired.current) return; fired.current = true; setPhase('sending');
@@ -44,10 +52,22 @@ export default function Sos() {
       if (r.alertId) { setAlertId(r.alertId); setPhase('sent'); } else setPhase('queued');
     } catch (e) { setErr(errorNl(e)); setPhase('error'); }
   };
-  // Aftelling start ook als het profiel (offline) niet laadt: standaard 5 s
-  useEffect(() => { if (left === null) { const t = setTimeout(() => setLeft((l) => l ?? 5), 1500); return () => clearTimeout(t); } }, [left]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- eenmalig de aftelduur uit het (later geladen) profiel overnemen
-  useEffect(() => { if (left === null && profile) setLeft(Math.max(minCountdown, profile.sosCountdownSeconds)); }, [profile, left, minCountdown]);
+  // Aftelling start ook als het profiel (offline) niet laadt. Val blijft minstens 10 s, schudden minstens 5 s.
+  useEffect(() => {
+    if (phase !== 'countdown' || left !== null) return;
+    if (profile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- eenmalig de aftelduur uit het (later geladen) profiel overnemen
+      setLeft(sosCountdownSeconds(trigger, profile.sosCountdownSeconds));
+      return;
+    }
+    const timer = setTimeout(() => setLeft((current) => current ?? sosCountdownSeconds(trigger, null)), 1500);
+    return () => clearTimeout(timer);
+  }, [left, profile, trigger, phase]);
+  useEffect(() => {
+    if (!profile || phase !== 'countdown' || fired.current) return;
+    const want = sosCountdownSeconds(trigger, profile.sosCountdownSeconds);
+    setLeft((current) => (current === null ? current : Math.max(current, want)));
+  }, [profile, trigger, phase]);
   useEffect(() => {
     if (phase !== 'countdown' || left === null) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- teller op 0: SOS versturen
@@ -73,6 +93,12 @@ export default function Sos() {
           <H1>{trigger === 'fall' ? tr('flow.sosx.allGood') : tr('flow.sosx.sendingIn')}</H1>
           <Text accessibilityLiveRegion="assertive" style={{ fontSize: 120, fontWeight: '900', color: t.red }}>{left ?? '…'}</Text>
           <P muted>{tr('flow.sosx.contactsPush')}</P>
+          {locState === 'miss' && (
+            <View style={{ alignSelf: 'stretch', gap: 8 }}>
+              <Notice kind="warn">{tr('flow.location.gpsUnavailable')}</Notice>
+              <Button title={tr('flow.location.retry')} variant="secondary" onPress={() => { setLocState('wait'); setLocTick((n) => n + 1); }} />
+            </View>
+          )}
           <View style={{ alignSelf: 'stretch', gap: 12 }}>
             <Button title={tr('flow.sosx.cancel')} variant="secondary" onPress={() => { setPhase('cancelled'); if (router.canGoBack()) router.back(); else router.replace('/dashboard'); }} />
             <Button title={tr('flow.sosx.sendNow')} variant="danger" onPress={() => setLeft(0)} />

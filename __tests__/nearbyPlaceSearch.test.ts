@@ -1,145 +1,164 @@
-import storage from '@react-native-async-storage/async-storage';
-import { loadPlacesCache, PLACES_CACHE_MAX_AGE_MS, savePlacesCache } from '../src/lib/offlinePlaces';
-import * as Location from 'expo-location';
-import { fetchNearbyPlaces, locateForPlaces, PLACE_TIMEOUT_MS } from '../src/lib/nearbyPlaceSearch';
-import { OVERPASS_URL, parseOverpass } from '../src/lib/safePlaces';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fetchNearbyPlaces, PlacesSearchError } from '../src/lib/nearbyPlaceSearch';
+import { loadPlacesCache } from '../src/lib/offlinePlaces';
+import { overpassMirrors, overpassQuery, overpassRegion, parseOverpass, readOverpassPayload } from '../src/lib/safePlaces';
 
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  __esModule: true,
-  default: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() },
-}));
-jest.mock('expo-location', () => ({
-  Accuracy: { Balanced: 3 },
-  getForegroundPermissionsAsync: jest.fn(),
-  requestForegroundPermissionsAsync: jest.fn(),
-  hasServicesEnabledAsync: jest.fn(),
-  getCurrentPositionAsync: jest.fn(),
-}));
-const existingPermission = jest.mocked(Location.getForegroundPermissionsAsync);
-const prompt = jest.mocked(Location.requestForegroundPermissionsAsync);
-const services = jest.mocked(Location.hasServicesEnabledAsync);
-const location = jest.mocked(Location.getCurrentPositionAsync);
-const status = (granted: boolean, canAskAgain: boolean) => ({ granted, canAskAgain } as Location.PermissionResponse);
-const pos = { coords: { latitude: 52.3, longitude: 4.9 }, timestamp: 1 } as Location.LocationObject;
+describe('nearby place coordinates', () => {
+  test('query is light, per category, and still asks for a center', () => {
+    const q = overpassQuery(52.37, 4.89);
+    expect(q).toMatch(/out tags center/);
+    expect(q).not.toMatch(/out body/);
+    expect(q).toMatch(/amenity"="police"/);
+    expect(q).toMatch(/amenity"="hospital"/);
+    expect(q.match(/out tags center/g)).toHaveLength(6);
+  });
 
-describe('location search permission', () => {
-  beforeEach(() => {
-    jest.resetAllMocks();
-    services.mockResolvedValue(true);
-    location.mockResolvedValue(pos);
-  });
-  test('asks permission on first search, then reads a position', async () => {
-    existingPermission.mockResolvedValue(status(false, true));
-    prompt.mockResolvedValue(status(true, true));
-    await expect(locateForPlaces()).resolves.toEqual({ kind: 'located', lat: 52.3, lng: 4.9 });
-    expect(prompt).toHaveBeenCalledTimes(1);
-    expect(location).toHaveBeenCalledWith({ accuracy: Location.Accuracy.Balanced });
-  });
-  test('does not request again when access must be enabled in settings', async () => {
-    existingPermission.mockResolvedValue(status(false, false));
-    await expect(locateForPlaces()).resolves.toEqual({ kind: 'settings' });
-    expect(prompt).not.toHaveBeenCalled();
-    expect(location).not.toHaveBeenCalled();
-  });
-  test('does not read location when permission is still denied after the prompt', async () => {
-    existingPermission.mockResolvedValue(status(false, true));
-    prompt.mockResolvedValue(status(false, true));
-    await expect(locateForPlaces()).resolves.toEqual({ kind: 'permission' });
-    expect(location).not.toHaveBeenCalled();
-  });
-  test('distinguishes device services off and location read failure from denied permission', async () => {
-    existingPermission.mockResolvedValue(status(true, true));
-    services.mockResolvedValueOnce(false);
-    await expect(locateForPlaces()).resolves.toEqual({ kind: 'services' });
-    expect(location).not.toHaveBeenCalled();
-    location.mockRejectedValueOnce(new Error('POSITION_UNAVAILABLE'));
-    await expect(locateForPlaces()).resolves.toEqual({ kind: 'unavailable' });
-    expect(prompt).not.toHaveBeenCalled();
-  });
-  test('does not misreport a timed out location read as a permission problem', async () => {
-    jest.useFakeTimers();
-    try {
-      existingPermission.mockResolvedValue(status(true, true));
-      location.mockReturnValue(new Promise(() => {}));
-      const outcome = locateForPlaces();
-      await jest.advanceTimersByTimeAsync(PLACE_TIMEOUT_MS);
-      await expect(outcome).resolves.toEqual({ kind: 'unavailable' });
-    } finally { jest.useRealTimers(); }
+  test('ways use center, nodes use lat/lon, and one category cannot crowd out the others', () => {
+    const hospitals = Array.from({ length: 8 }, (_, i) => ({
+      type: 'node', id: i + 1, lat: 52.37 + i * 0.001, lon: 4.89, tags: { amenity: 'hospital', name: `H${i}` },
+    }));
+    const places = parseOverpass({
+      elements: [
+        {},
+        { type: 'way', id: 9, center: { lat: 52.371, lon: 4.891 }, tags: { amenity: 'police' } },
+        { type: 'node', id: 10, lat: 52.372, lon: 4.892, tags: { amenity: 'pharmacy', opening_hours: 'Mo-Fr 09:00-17:00' } },
+        ...hospitals,
+      ],
+    }, { lat: 52.37, lng: 4.89 });
+    expect(places.filter((p) => p.kind === 'hospital')).toHaveLength(6);
+    expect(places.some((p) => p.kind === 'police' && p.lat === 52.371)).toBe(true);
+    expect(places.find((p) => p.kind === 'pharmacy')?.maybeOpen24h).toBe(false);
+    expect(places.find((p) => p.kind === 'pharmacy')?.openingHours).toMatch(/09:00/);
+    expect(places.find((p) => p.kind === 'police')?.name.length).toBeGreaterThan(0);
   });
 });
 
-describe('nearby place responses without external calls', () => {
-  const mockFetch = jest.fn();
-  const nativeFetch = globalThis.fetch;
-  beforeEach(() => { mockFetch.mockReset(); globalThis.fetch = mockFetch; });
-  afterEach(() => { globalThis.fetch = nativeFetch; });
+const police = { type: 'node', id: 1, lat: 52.371, lon: 4.891, tags: { amenity: 'police', name: 'Bureau Centrum' } };
+const stamp = '2026-12-12T14:00:00Z';
 
-  test('sends form-encoded coordinates directly to the single documented provider', async () => {
-    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ elements: [] }) });
-    await expect(fetchNearbyPlaces(52.3, 4.9)).resolves.toEqual([]);
-    const [url, options] = mockFetch.mock.calls[0];
-    expect(url).toBe(OVERPASS_URL);
-    expect(options.method).toBe('POST');
-    expect(options.headers['Content-Type']).toBe('application/x-www-form-urlencoded');
-    expect(decodeURIComponent(options.body)).toContain('around:2500,52.300000,4.900000');
-    expect(decodeURIComponent(options.body)).toContain('out body center;');
+function asResponse(body: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+  } as Response;
+}
+
+function asFetch(impl: (url: string, init?: RequestInit) => Promise<Response> | Response): typeof fetch {
+  return ((input: RequestInfo | URL, init?: RequestInit) => Promise.resolve(impl(String(input), init))) as typeof fetch;
+}
+
+describe('overpass mirrors', () => {
+  test('Amsterdam uses the Europe mirror first and skips the overloaded main instance', () => {
+    expect(overpassRegion(52.37, 4.89)).toBe('eu');
+    expect(overpassRegion(40.71, -74)).toBe('na');
+    expect(overpassRegion(-33.87, 151.21)).toBe('oc');
+    const mirrors = overpassMirrors(52.37, 4.89);
+    expect(mirrors[0]).toBe('https://ovp.dresel.systems/api/interpreter');
+    expect(mirrors).toContain('https://maps.vk.com/osm/tools/overpass/api/interpreter');
+    expect(mirrors).toContain('https://overpass.private.coffee/api/interpreter');
+    expect(mirrors.join(' ')).not.toMatch(/overpass-api\.de/);
   });
 
-  test.each([{ error: 'slow' }, { elements: [], remark: 'runtime error: timeout' }, { elements: 10 }])(
-    'does not present a malformed or partial response as zero results: %j', async (data) => {
-      mockFetch.mockResolvedValue({ ok: true, json: async () => data });
-      await expect(fetchNearbyPlaces(52.3, 4.9)).rejects.toThrow('OVERPASS_INCOMPLETE');
-    },
-  );
-
-  test('does not fetch an invalid position', async () => {
-    await expect(fetchNearbyPlaces(1000, 4.9)).rejects.toThrow('BAD_COORDS');
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  test('times out while reading the body and aborts the request', async () => {
-    jest.useFakeTimers();
-    try {
-      mockFetch.mockResolvedValue({ ok: true, json: () => new Promise(() => {}) });
-      const outcome = expect(fetchNearbyPlaces(52.3, 4.9)).rejects.toThrow('TIMEOUT');
-      await jest.advanceTimersByTimeAsync(PLACE_TIMEOUT_MS);
-      await outcome;
-      expect(mockFetch.mock.calls[0][1].signal.aborted).toBe(true);
-    } finally { jest.useRealTimers(); }
-  });
-
-  test('does not treat conditional 24/7 as always open and keeps other categories visible', () => {
-    const places = parseOverpass({ elements: [
-      ...Array.from({ length: 42 }, (_, id) => ({ type: 'node', id, lat: 52.3, lon: 4.9, tags: { amenity: 'police', name: '  ' } })),
-      { type: 'node', id: 100, lat: 52.31, lon: 4.91, tags: { amenity: 'pharmacy', opening_hours: '24/7; PH off' } },
-    ] }, { lat: 52.3, lng: 4.9 });
-    expect(places.filter((p) => p.kind === 'police')).toHaveLength(6);
-    expect(places).toContainEqual(expect.objectContaining({ kind: 'pharmacy', maybeOpen24h: false }));
-    expect(places[0].name).toBe('Politie');
+  test('rejects ban JSON, HTML, and an empty body with a broken timestamp', () => {
+    expect(readOverpassPayload({ error: 'Your queries are permanently banned' }).ok).toBe(false);
+    expect(readOverpassPayload({ elements: [], osm3s: { timestamp_osm_base: '119132' } }).ok).toBe(false);
+    expect(readOverpassPayload({ remark: 'runtime error: Query timed out', elements: [] }).ok).toBe(false);
+    const healthyEmpty = readOverpassPayload({ elements: [], osm3s: { timestamp_osm_base: stamp } });
+    expect(healthyEmpty.ok && healthyEmpty.elements).toEqual([]);
+    const partial = readOverpassPayload({ elements: [police], remark: 'runtime error: Query timed out', osm3s: { timestamp_osm_base: stamp } });
+    expect(partial.ok && partial.elements).toHaveLength(1);
   });
 });
 
-describe('offline nearby results', () => {
-  const cacheKey = 'safewalk.offlinePlaces.v1';
-  const recent = [{ id: 'node/1', kind: 'police' as const, name: 'Politiebureau', lat: 52.3, lng: 4.9, distanceM: 500, maybeOpen24h: false }];
-  beforeEach(() => jest.clearAllMocks());
+describe('fetchNearbyPlaces', () => {
+  const online = async () => true;
+  const base = { online, timeoutMs: 1000, overallMs: 5000 };
 
-  test('saves only the result list and timestamp, not the original position', async () => {
-    const legacyShape = { savedAt: 5000, places: recent, lat: 52.111, lng: 4.111 };
-    await savePlacesCache(legacyShape);
-    expect(storage.setItem).toHaveBeenLastCalledWith(cacheKey, JSON.stringify({ savedAt: 5000, places: recent }));
+  test('returns places from the first healthy mirror and sends a SafeWalk user agent', async () => {
+    let init: RequestInit | undefined;
+    const fetchImpl = asFetch(async (_url, next) => {
+      init = next;
+      return asResponse({ elements: [police], osm3s: { timestamp_osm_base: stamp } });
+    });
+    const places = await fetchNearbyPlaces(52.37, 4.89, { ...base, mirrors: ['https://ok.example/api'], fetchImpl });
+    expect(places.map((p) => p.name)).toEqual(['Bureau Centrum']);
+    expect(places[0].distanceM).toBeGreaterThan(0);
+    expect(places[0].distanceM).toBeLessThan(2500);
+    expect(init?.method).toBe('POST');
+    expect((init?.headers as Record<string, string>)['User-Agent']).toMatch(/SafeWalk/);
+    expect(decodeURIComponent(String(init?.body))).toMatch(/out tags center/);
+    expect(decodeURIComponent(String(init?.body))).not.toMatch(/out body/);
   });
 
-  test('does not show expired or invalid cache entries', async () => {
-    jest.mocked(storage.getItem).mockResolvedValueOnce(JSON.stringify({ savedAt: 5, places: recent }));
-    await expect(loadPlacesCache(5 + PLACES_CACHE_MAX_AGE_MS)).resolves.toBeNull();
-    expect(storage.removeItem).toHaveBeenCalledWith(cacheKey);
-    jest.mocked(storage.getItem).mockResolvedValueOnce(JSON.stringify({ savedAt: 5, places: [null, { kind: 'police', lat: 'oops' }, recent[0]] }));
-    await expect(loadPlacesCache(6)).resolves.toEqual({ savedAt: 5, places: recent });
+  test('fails over a 502, an HTML error page, and a ban JSON body', async () => {
+    const seen: string[] = [];
+    const fetchImpl = asFetch(async (url) => {
+      seen.push(url);
+      if (url.includes('busy')) return asResponse('at capacity', 502);
+      if (url.includes('html')) return asResponse('<html><p>runtime error: open64</p></html>', 200);
+      if (url.includes('ban')) return asResponse({ error: 'permanently banned' }, 200);
+      return asResponse({ elements: [police], osm3s: { timestamp_osm_base: stamp } });
+    });
+    const places = await fetchNearbyPlaces(52.37, 4.89, {
+      ...base,
+      mirrors: ['https://busy.example/api', 'https://html.example/api', 'https://ban.example/api', 'https://ok.example/api'],
+      fetchImpl,
+    });
+    expect(places).toHaveLength(1);
+    expect(seen).toHaveLength(4);
   });
 
-  test('a broken storage backend is treated as an absent cache', async () => {
-    jest.mocked(storage.getItem).mockRejectedValueOnce(new Error('STORAGE_UNAVAILABLE'));
-    await expect(loadPlacesCache()).resolves.toBeNull();
+  test('uses the next mirror when the first one times out', async () => {
+    jest.useFakeTimers();
+    const seen: string[] = [];
+    const fetchImpl = asFetch((url, init) => {
+      seen.push(url);
+      if (url.includes('slow')) {
+        return new Promise<Response>((_resolve, reject) => {
+          const abort = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+          if (init?.signal?.aborted) abort();
+          else init?.signal?.addEventListener('abort', abort);
+        });
+      }
+      return Promise.resolve(asResponse({ elements: [police], osm3s: { timestamp_osm_base: stamp } }));
+    });
+    const pending = fetchNearbyPlaces(52.37, 4.89, {
+      ...base,
+      mirrors: ['https://slow.example/api', 'https://ok.example/api'],
+      fetchImpl,
+    });
+    await jest.advanceTimersByTimeAsync(1000);
+    await expect(pending).resolves.toEqual([expect.objectContaining({ kind: 'police', name: 'Bureau Centrum' })]);
+    expect(seen).toEqual(['https://slow.example/api', 'https://ok.example/api']);
+    jest.useRealTimers();
+  });
+
+  test('offline does not call a mirror', async () => {
+    let calls = 0;
+    const fetchImpl = asFetch(async () => { calls += 1; return asResponse({}); });
+    await expect(fetchNearbyPlaces(52.37, 4.89, { ...base, online: async () => false, fetchImpl, mirrors: ['https://ok.example/api'] }))
+      .rejects.toMatchObject({ code: 'OFFLINE', name: 'PlacesSearchError' });
+    expect(calls).toBe(0);
+    await expect(fetchNearbyPlaces(999, 0, { ...base, fetchImpl })).rejects.toBeInstanceOf(PlacesSearchError);
+  });
+
+  test('all mirrors down is unreachable, a healthy empty list is a real empty result', async () => {
+    const down = asFetch(async () => asResponse('nope', 504));
+    await expect(fetchNearbyPlaces(52.37, 4.89, { ...base, mirrors: ['https://a.example/api'], fetchImpl: down })).rejects.toMatchObject({ code: 'UNREACHABLE' });
+    const empty = asFetch(async () => asResponse({ elements: [], osm3s: { timestamp_osm_base: stamp } }));
+    await expect(fetchNearbyPlaces(52.37, 4.89, { ...base, mirrors: ['https://a.example/api', 'https://b.example/api'], fetchImpl: empty })).resolves.toEqual([]);
+  });
+
+  test('a saved list does not keep the search point', async () => {
+    await AsyncStorage.setItem('safewalk.offlinePlaces.v1', JSON.stringify({
+      savedAt: Date.now(), lat: 52.1, lng: 4.3,
+      places: [{ id: 'n/1', kind: 'police', name: 'Bureau', lat: 52.2, lng: 4.4, distanceM: 12, maybeOpen24h: false }],
+    }));
+    const loaded = await loadPlacesCache();
+    expect(loaded?.places).toHaveLength(1);
+    const raw = JSON.parse(String(await AsyncStorage.getItem('safewalk.offlinePlaces.v1'))) as { lat?: number; lng?: number };
+    expect(raw.lat).toBeUndefined();
+    expect(raw.lng).toBeUndefined();
   });
 });

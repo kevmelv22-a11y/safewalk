@@ -8,6 +8,7 @@ import { queuePush, mapsLink } from './notify';
 import { pinResetPush } from './pushText';
 import { isValidSafetyCode } from './safetyCode';
 import { emitSos } from './sos';
+import { closeSession } from './sessions';
 
 const PBKDF2_ITERS = 210_000;
 
@@ -308,7 +309,10 @@ export const verifyPin = mutation({
       if (a.sessionId) {
         const s = await ctx.db.get(a.sessionId);
         if (s && s.userId === uid && s.endedAt === undefined) {
-          await ctx.db.patch(a.sessionId, { status: 'ended', endedAt: Date.now() });
+          const checks = await ctx.db.query('checkIns').withIndex('by_session', (q) => q.eq('sessionId', a.sessionId!)).collect();
+          const openCheck = checks.filter((c) => c.status === 'pending' || c.status === 'missed').pop();
+          if (openCheck) await ctx.db.patch(openCheck._id, { status: 'confirmed', respondedAt: Date.now() });
+          await closeSession(ctx, a.sessionId, 'ended', 'arrived');
         }
       }
       const contacts = await ctx.db.query('trustedContacts').withIndex('by_owner', (q) => q.eq('ownerId', uid).eq('status', 'accepted')).collect();

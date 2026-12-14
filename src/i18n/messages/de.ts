@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const de: Catalog = {
@@ -201,6 +202,7 @@ export const de: Catalog = {
     deleteBody: 'Das löscht dein Konto, Kontakte, Fahrten und Standortdaten endgültig.',
     deleteConfirm: 'Endgültig löschen',
     deleteFailed: 'Löschen fehlgeschlagen: {{error}}',
+    signOutFailed: 'Abmelden fehlgeschlagen: {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'SOS, 2 Kontakte, zeitweiliges Teilen und einfache Check-ins bleiben kostenlos.',
     seePremium: 'Premium ansehen',
@@ -405,7 +407,7 @@ export const de: Catalog = {
     CONTACT_LIMIT: 'Kostenloses Konto: höchstens 2 vertrauenswürdige Kontakte.',
   },
   screens: {
-    age: 'Alter', dashboard: 'SafeWalk', login: 'Anmelden', signup: 'Konto erstellen', forgot: 'Passwort vergessen', reset: 'Neues Passwort', verify: 'E-Mail bestätigen', alert: 'Meldung', assistant: 'Sicherheitsassistent', contacts: 'Vertrauenswürdige Kontakte', history: 'Fahrtverlauf', invite: 'Einladung', onContacts: 'Kontakte', onLocation: 'Standort', onNotifications: 'Mitteilungen', onPin: 'Sicherheitscode', onSettings: 'Sicherheit', premium: 'Premium', report: 'Missbrauch melden', session: 'Fahrt', destination: 'Ziel', newTrip: 'Fahrt oder Timer', share: 'Standort teilen', settings: 'Einstellungen', watch: 'Mitlesen', privacy: 'Datenschutz', terms: 'Nutzungsbedingungen', shareLink: 'Mitleselink', deviceContacts: 'Telefonkontakte', recordings: 'Aufnahmen', pin: 'Code ändern', autoSms: 'Automatische SMS', duress: 'Nötigungscode', helplines: 'Hilfslinien', ice: 'Notfallinfo', places: 'Orte in der Nähe', quick: 'Standort senden', danger: 'Gefahrenmodus', sos: 'SOS', checkin: 'Zuhause-Check-in', checkinNew: 'Check-in einrichten', checkinOne: 'Check-in', fake: 'Schein-Anruf', fakeRing: 'Anruf', child: 'Kindermodus', childLink: 'Mit Elternteil verknüpfen', children: 'Kinder', parent: 'Kind begleiten', country: 'Land',
+    age: 'Alter', dashboard: 'SafeWalk', login: 'Anmelden', signup: 'Konto erstellen', forgot: 'Passwort vergessen', reset: 'Neues Passwort', verify: 'E-Mail bestätigen', alert: 'Meldung', assistant: 'Sicherheitsassistent', contacts: 'Vertrauenswürdige Kontakte', history: 'Fahrtverlauf', invite: 'Einladung', onContacts: 'Kontakte', onLocation: 'Standort', onNotifications: 'Mitteilungen', onPin: 'Sicherheitscode', onSettings: 'Sicherheit', premium: 'Premium', report: 'Missbrauch melden', session: 'Fahrt', destination: 'Ziel', newTrip: 'Fahrt oder Timer', share: 'Standort teilen', settings: 'Einstellungen', watch: 'Mitlesen', privacy: 'Datenschutz', terms: 'Nutzungsbedingungen', shareLink: 'Mitleselink', deviceContacts: 'Telefonkontakte', recordings: 'Aufnahmen', pin: 'Code ändern', autoSms: 'Automatische SMS', duress: 'Nötigungscode', helplines: 'Hilfslinien', ice: 'Notfallinfo', places: 'Orte in der Nähe', quick: 'Standort senden', danger: 'Gefahrenmodus', sos: 'SOS', checkin: 'Zuhause-Check-in', checkinNew: 'Check-in einrichten', checkinOne: 'Check-in', fake: 'Schein-Anruf', fakeRing: 'Anruf', child: 'Kindermodus', childLink: 'Mit Elternteil verknüpfen', children: 'Kinder', parent: 'Kind begleiten', country: 'Land', staff: 'Team-Bereich',
   },
   legal: {
     banner: 'Der niederländische Text ist die offizielle Fassung dieses Dokuments. Unten steht eine Übersetzung zum Lesen. Diese Übersetzung ist kein eigenes Rechtsdokument.',
@@ -419,6 +421,7 @@ export const de: Catalog = {
     t7: 'Alter. SafeWalk ist ab 13. Unter 13 wird abgelehnt. Von 13 bis einschließlich 15 bleiben Aufnahmen, Käufe, eigene Kontakte und der Assistent aus. Standort und SOS gehen dann nur über den Kindermodus, nach Einwilligung eines Elternteils oder Vormunds in einem Konto ab 16. SafeWalk prüft nicht, ob diese Person wirklich Elternteil oder Vormund ist.',
     t8: 'Kontakt: support@vonkbyte.nl. Du kannst dein Konto jederzeit in der App löschen.',
   },
+  staff: staffByLang.de,
   flow: flowByLang.de,
   ui: uiByLang.de,
 };

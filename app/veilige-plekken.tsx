@@ -4,13 +4,14 @@ import { Linking, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, P, Button, Card, Notice } from '../src/components/ui';
 import { useProfile } from '../src/lib/queries';
-import { fetchNearbyPlaces, locateForPlaces } from '../src/lib/nearbyPlaceSearch';
+import { fetchNearbyPlaces, locateForPlaces, PlacesSearchError } from '../src/lib/nearbyPlaceSearch';
 import { formatDistance } from '../src/lib/safety';
 import { PLACE_KIND_KEYS, PLACE_KIND_ORDER, placeNavigateUrl, type NearbyPlace } from '../src/lib/safePlaces';
 import { loadPlacesCache, savePlacesCache, type PlacesCache } from '../src/lib/offlinePlaces';
 
 type Issue = 'placesPerm' | 'placesSettingsNeeded' | 'placesServicesOff' | 'placesLocationUnavailable'
-  | 'placesFail' | 'placesFailCached' | 'placesOpenFailed' | 'placesSettingsFailed';
+  | 'placesFail' | 'placesFailCached' | 'placesOffline' | 'placesOfflineCached'
+  | 'placesOpenFailed' | 'placesSettingsFailed' | 'placesStale';
 
 export default function VeiligePlekken() {
   const { t, i18n } = useTranslation();
@@ -32,7 +33,7 @@ export default function VeiligePlekken() {
       if (c && active && started.current === atStart) {
         setResults((current) => current ?? { list: c.places, cachedAt: c.savedAt });
       }
-    });
+    }).catch(() => {});
     return () => { active = false; canStillSearch.current = false; };
   }, [canSearch]);
 
@@ -56,12 +57,16 @@ export default function VeiligePlekken() {
       const list = await fetchNearbyPlaces(loc.lat, loc.lng);
       if (!canStillSearch.current) return;
       setResults({ list });
-      // Opslag is optioneel: een opslagfout mag de verse resultaten niet vervangen.
+      setIssue(loc.stale ? 'placesStale' : null);
       void savePlacesCache({ savedAt: Date.now(), places: list }).catch(() => {});
-    } catch {
+    } catch (e) {
       const cached = await loadPlacesCache();
       showCachedResults(cached);
-      setIssue(cached?.places.length ? 'placesFailCached' : 'placesFail');
+      const offline = e instanceof PlacesSearchError && e.code === 'OFFLINE';
+      const hasCache = !!cached?.places.length;
+      setIssue(offline
+        ? (hasCache ? 'placesOfflineCached' : 'placesOffline')
+        : (hasCache ? 'placesFailCached' : 'placesFail'));
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -83,17 +88,18 @@ export default function VeiligePlekken() {
   const cachedAt = results?.cachedAt;
 
   return (
-    <Screen connectionBanner={false}>
+    <Screen>
+      <H1>{t('ui.placesTitle')}</H1>
       <Notice kind="info">{t('ui.placesDisclaimer')}</Notice>
       <P muted>{t('ui.placesOverpass')}</P>
-      {canSearch ? <Button title={t('ui.placesSearch')} onPress={search} loading={busy} /> : (
+      {canSearch ? <Button title={t('ui.placesSearch')} onPress={() => { void search(); }} loading={busy} /> : (
         <Notice kind="warn">{t(profile?.ageStatus && profile.ageStatus !== 'unknown' ? 'ui.placesAge' : 'ui.placesProfilePending')}</Notice>
       )}
       {canSearch && issue && (
         <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ gap: 8 }}>
-          <Notice kind="warn">{t(`ui.${issue}`)}</Notice>
+          <Notice kind={issue === 'placesStale' ? 'info' : 'warn'}>{t(`ui.${issue}`)}</Notice>
           {Platform.OS !== 'web' && (issue === 'placesSettingsNeeded' || issue === 'placesSettingsFailed') && (
-            <Button title={t('ui.placesOpenSettings')} variant="secondary" onPress={openSettings} />
+            <Button title={t('ui.placesOpenSettings')} variant="secondary" onPress={() => { void openSettings(); }} />
           )}
         </View>
       )}
@@ -112,7 +118,7 @@ export default function VeiligePlekken() {
                 <P style={{ fontWeight: '600' }}>{p.name}</P>
                 <P muted>{formatDistance(p.distanceM)}{' · '}{p.openingHours === '24/7' ? t('ui.placesOpen24')
                   : p.openingHours ? t('ui.placesHours', { hours: p.openingHours }) : t('ui.placesHoursUnknown')}</P>
-                <Button title={t('ui.placesNav')} hint={p.name} variant="secondary" onPress={() => openNav(p)} />
+                <Button title={t('ui.placesNav')} hint={p.name} variant="secondary" onPress={() => { void openNav(p); }} />
               </Card>
             ))}
           </View>

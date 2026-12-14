@@ -5,7 +5,16 @@ import { ConvexAuthProvider } from '@convex-dev/auth/react';
 import { App } from './App';
 import './style.css';
 
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
-createRoot(document.getElementById('root')!).render(
-  <StrictMode><ConvexAuthProvider client={convex}><App /></ConvexAuthProvider></StrictMode>,
-);
+const root = document.getElementById('root')!;
+const demo = import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === '1';
+
+if (demo) {
+  void import('./staff/DemoApp').then(({ DemoApp }) => {
+    createRoot(root).render(<StrictMode><DemoApp /></StrictMode>);
+  });
+} else {
+  const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
+  createRoot(root).render(
+    <StrictMode><ConvexAuthProvider client={convex}><App /></ConvexAuthProvider></StrictMode>,
+  );
+}

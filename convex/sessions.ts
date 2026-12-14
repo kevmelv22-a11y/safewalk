@@ -17,6 +17,28 @@ import { SHARE_MAX_MS, SHARE_DEFAULT_LABEL, clampShareEnd } from './longShare';
 const activeViewerIds = async (ctx: MutationCtx, sessionId: Id<'sessions'>) =>
   (await ctx.db.query('sessionViewers').withIndex('by_session', (q) => q.eq('sessionId', sessionId)).collect()).filter((x) => x.revokedAt === undefined).map((x) => x.viewerId);
 
+/** Zelfde aankomstlogica voor één punt en voor een batch. Werkt het sessie-object bij zodat een volgend punt in dezelfde batch niet dubbel waarschuwt. */
+async function applyArrivalProgress(ctx: MutationCtx, uid: Id<'users'>, s: Doc<'sessions'>, point: { lat: number; lng: number }): Promise<Doc<'sessions'>> {
+  let next = s;
+  if (s.destinationLat !== undefined && s.destinationLng !== undefined && s.startDistanceM === undefined) {
+    const startDistanceM = haversineMeters(point, { lat: s.destinationLat, lng: s.destinationLng });
+    await ctx.db.patch(s._id, { startDistanceM });
+    next = { ...next, startDistanceM };
+  }
+  if (!next.privacyMode && next.destinationLat !== undefined && next.destinationLng !== undefined && next.almostNotifiedAt === undefined
+      && haversineMeters(point, { lat: next.destinationLat, lng: next.destinationLng }) <= ALMOST_ARRIVED_M) {
+    const almostNotifiedAt = Date.now();
+    await ctx.db.patch(s._id, { almostNotifiedAt });
+    next = { ...next, almostNotifiedAt };
+    const name = await displayName(ctx, uid);
+    await queuePush(ctx, {
+      kind: 'almost_arrived', sessionId: s._id, recipients: await activeViewerIds(ctx, s._id),
+      title: `${name} is bijna aangekomen`, body: `${name} is minder dan ${ALMOST_ARRIVED_M} m van ${s.destinationLabel}.`,
+    });
+  }
+  return next;
+}
+
 const H = 3600_000;
 
 async function closeSession(ctx: MutationCtx, id: Id<'sessions'>, status: 'ended' | 'expired', reason: 'stopped' | 'arrived' | 'expired' | 'replaced' = status === 'expired' ? 'expired' : 'stopped') {
@@ -241,16 +263,7 @@ export const addLocation = mutation({
         localize: (lang) => lowBatteryPush(lang, name, pct) });
       await notifyLinkViewers(ctx, s!._id, 'low_battery', { what: sessionWhat(s!), at: Date.now(), batteryPct: pct });
     }
-    if (s!.destinationLat !== undefined && s!.destinationLng !== undefined && s!.startDistanceM === undefined)
-      await ctx.db.patch(s!._id, { startDistanceM: haversineMeters(a, { lat: s!.destinationLat, lng: s!.destinationLng }) });
-    // Bijna aangekomen (eenmalig per sessie; niet in privacymodus, want dat verraadt de plek)
-    if (!s!.privacyMode && s!.destinationLat !== undefined && s!.destinationLng !== undefined && s!.almostNotifiedAt === undefined &&
-        haversineMeters(a, { lat: s!.destinationLat, lng: s!.destinationLng }) <= ALMOST_ARRIVED_M) {
-      await ctx.db.patch(s!._id, { almostNotifiedAt: Date.now() });
-      const viewers = (await ctx.db.query('sessionViewers').withIndex('by_session', (q) => q.eq('sessionId', s!._id)).collect()).filter((x) => x.revokedAt === undefined).map((x) => x.viewerId);
-      const name = await displayName(ctx, uid);
-      await queuePush(ctx, { kind: 'almost_arrived', sessionId: s!._id, recipients: viewers, title: `${name} is bijna aangekomen`, body: `${name} is minder dan ${ALMOST_ARRIVED_M} m van ${s!.destinationLabel}.` });
-    }
+    await applyArrivalProgress(ctx, uid, s!, a);
     if (s!.childLinkId) {
       await applyChildGeofences(ctx, { childId: uid, linkId: s!.childLinkId, lat: a.lat, lng: a.lng, recordedAt, sessionId: s!._id });
     }
@@ -308,9 +321,10 @@ export const addLocations = mutation({
       } else {
         sessionCache.set(p.sessionId, { ...s, lastSeenAt: Date.now(), notLiveAt: undefined, ...(pct !== undefined ? { batteryPct: pct, batteryAt: recordedAt } : {}) });
       }
-      const fresh = sessionCache.get(p.sessionId)!;
-      if (fresh.childLinkId) {
-        await applyChildGeofences(ctx, { childId: uid, linkId: fresh.childLinkId, lat: p.lat, lng: p.lng, recordedAt, sessionId: fresh._id });
+      const progressed = await applyArrivalProgress(ctx, uid, sessionCache.get(p.sessionId)!, { lat: p.lat, lng: p.lng });
+      sessionCache.set(p.sessionId, progressed);
+      if (progressed.childLinkId) {
+        await applyChildGeofences(ctx, { childId: uid, linkId: progressed.childLinkId, lat: p.lat, lng: p.lng, recordedAt, sessionId: progressed._id });
       }
       results.push({ clientId: p.clientId, status: 'ok' });
     }

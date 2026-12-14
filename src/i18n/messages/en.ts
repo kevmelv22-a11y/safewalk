@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const en: Catalog = {
@@ -201,6 +202,7 @@ export const en: Catalog = {
     deleteBody: 'This permanently deletes your account, contacts, trips and location data.',
     deleteConfirm: 'Delete permanently',
     deleteFailed: 'Could not delete: {{error}}',
+    signOutFailed: 'Could not sign out: {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'SOS, 2 contacts, temporary sharing and basic check-ins stay free.',
     seePremium: 'See Premium',
@@ -454,6 +456,7 @@ export const en: Catalog = {
     children: 'Children',
     parent: 'Follow child',
     country: 'Country',
+    staff: 'Staff panel',
   },
   legal: {
     banner: 'The Dutch text is the official version of this document. A translation is below to help you read it. That translation is not a separate legal document.',
@@ -467,6 +470,7 @@ export const en: Catalog = {
     t7: 'Age. SafeWalk is from age 13. Under 13 is refused. From 13 through 15, recordings, purchases, your own contacts and the assistant stay off. Location and SOS are then only possible in child mode, after a parent or guardian consents in a 16+ account. SafeWalk does not check whether that person really is the parent or guardian.',
     t8: 'Contact: support@vonkbyte.nl. You can always delete your account in the app.',
   },
+  staff: staffByLang.en,
   flow: flowByLang.en,
   ui: uiByLang.en,
 };
