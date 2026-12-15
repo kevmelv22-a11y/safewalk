@@ -19,6 +19,16 @@ describe('automatische sms (Android, mock-verzender)', () => {
     expect(body).not.toMatch(/gegarandeerd veilig/i);
   });
 
+  test('geen alarmnummer bij een onbevestigd land; volgt de bevestigde keuze', () => {
+    for (const number of [null, '', 'not-a-number']) {
+      const body = autoSmsBody(loc.lat, loc.lng, number);
+      expect(body).toContain('maps.google.com');
+      expect(body).not.toMatch(/\b(?:112|911)\b/);
+    }
+    expect(autoSmsBody(loc.lat, loc.lng, '911')).toContain('911');
+    expect(autoSmsBody(loc.lat, loc.lng, '112')).toContain('112');
+  });
+
   test('beslisboom: alleen Android, opt-in, geen internet, actief delen, toestemming, ontvangers, locatie', () => {
     const base = {
       platform: 'android', optIn: true, ageOk: true, permission: true, connection: 'sms_only' as const,

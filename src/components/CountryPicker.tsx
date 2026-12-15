@@ -13,21 +13,24 @@ type Row = { id: RegionPref; label: string };
 export function CountryPicker() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { regionPreference, setRegion, language } = useLocale();
+  const { regionPreference, setRegion, language, suggestedRegion } = useLocale();
   const [query, setQuery] = useState('');
   const lang = language || currentLang();
   const rows = useMemo(() => {
     const named = COUNTRY_CODES.map((code) => ({ id: code as RegionPref, label: countryName(code, lang) }));
     named.sort((a, b) => a.label.localeCompare(b.label, lang));
-    const all: Row[] = [{ id: 'system', label: t('region.system') }, ...named];
+    const suggested = named.find((row) => row.id === suggestedRegion);
+    const ordered = suggested ? [suggested, ...named.filter((row) => row.id !== suggestedRegion)] : named;
+    const all: Row[] = [{ id: 'system', label: t('region.system') }, ...ordered];
     const q = query.trim().toLowerCase();
     if (!q) return all;
     return all.filter((r) => r.label.toLowerCase().includes(q) || String(r.id).toLowerCase().includes(q));
-  }, [lang, query, t]);
+  }, [lang, query, suggestedRegion, t]);
 
   return (
     <View testID="country-picker" style={{ flex: 1, gap: 10 }}>
       <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20, textAlign: 'left' }}>{t('region.hint')}</Text>
+      {suggestedRegion ? <Text style={{ color: theme.muted }}>{t('region.suggestion', { name: countryName(suggestedRegion, lang) })}</Text> : null}
       <TextInput
         testID="country-search"
         value={query}

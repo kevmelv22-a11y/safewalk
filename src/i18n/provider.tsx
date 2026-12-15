@@ -18,7 +18,9 @@ type LocaleContextValue = {
   regionPreference: RegionPref;
   /** Resolved ISO region, or null when unknown. */
   region: string | null;
-  /** Digits for the main emergency button. */
+  suggestedRegion: string | null;
+  dialDigits: string | null;
+  /** A verified country number, or localized generic wording for explanatory copy. */
   emergencyDigits: string;
   setLanguage: (pref: LangPref) => Promise<{ restartNeeded: boolean }>;
   setRegion: (pref: RegionPref) => Promise<void>;
@@ -65,12 +67,12 @@ export function applyDirection(rtl: boolean): { restartNeeded: boolean } {
   return { restartNeeded: rtlRestartNeeded({ platform: Platform.OS, nextRtl: rtl, rtlAtLaunch }) };
 }
 
-const runtimeEmergency = { digits: '112' };
+const runtimeEmergency: { digits: string | null } = { digits: null };
 /** Sync read for SMS builders. Updated by the locale provider. */
-export function emergencyDigitsNow(): string {
+export function emergencyDigitsNow(): string | null {
   return runtimeEmergency.digits;
 }
-function rememberEmergencyDigits(digits: string) {
+function rememberEmergencyDigits(digits: string | null) {
   runtimeEmergency.digits = digits;
 }
 
@@ -81,7 +83,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [regionPreference, setRegionPreference] = useState<RegionPref>(boot.region ?? 'system');
   const [ready, setReady] = useState(false);
   const language = boot.lang ?? resolveLanguage(preference, device.language);
-  const digits = emergencyDirectory(boot.region ?? resolveRegion(regionPreference, device.region)).primary.digits;
+  const region = boot.region ?? resolveRegion(regionPreference);
+  const suggestedRegion = device.region?.trim().toUpperCase() ?? null;
+  const digits = emergencyDirectory(region).primary?.digits ?? null;
+  const emergencyLabel = digits ?? i18n.t('emergency.localNumber', { lng: language });
 
   useLayoutEffect(() => {
     rememberEmergencyDigits(digits);
@@ -124,25 +129,25 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
       Alert.alert(i18n.t('language.restartTitle'), i18n.t('language.restartBody'));
     }
     return { restartNeeded };
-  }, []);
+  }, [setPreference]);
 
   const setRegion = useCallback(async (pref: RegionPref) => {
     setRegionPreference(pref);
     await saveRegionPreference(pref);
-  }, []);
-
-  const directory = emergencyDirectory(boot.region ?? resolveRegion(regionPreference, device.region));
+  }, [setRegionPreference]);
 
   const value = useMemo<LocaleContextValue>(() => ({
     ready,
     preference: boot.lang ?? preference,
-    language: boot.lang ?? resolveLanguage(preference, device.language),
+    language,
     regionPreference: boot.region ?? regionPreference,
-    region: boot.region ?? resolveRegion(regionPreference, device.region),
-    emergencyDigits: directory.primary.digits,
+    region,
+    suggestedRegion: isCountryCode(suggestedRegion) ? suggestedRegion : null,
+    dialDigits: digits,
+    emergencyDigits: emergencyLabel,
     setLanguage,
     setRegion,
-  }), [ready, preference, regionPreference, boot.lang, boot.region, device.language, device.region, directory.primary.digits, setLanguage, setRegion]);
+  }), [ready, preference, regionPreference, boot.lang, boot.region, language, region, suggestedRegion, digits, emergencyLabel, setLanguage, setRegion]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
@@ -151,14 +156,15 @@ export function useLocale(): LocaleContextValue {
   const ctx = useContext(LocaleContext);
   if (!ctx) {
     const lang = (isAppLang(i18n.language) ? i18n.language : 'nl') as AppLang;
-    const directory = emergencyDirectory(null);
     return {
       ready: true,
       preference: 'system',
       language: lang,
       regionPreference: 'system',
       region: null,
-      emergencyDigits: directory.primary.digits,
+      suggestedRegion: null,
+      dialDigits: null,
+      emergencyDigits: i18n.t('emergency.localNumber', { lng: lang }),
       setLanguage: async () => ({ restartNeeded: false }),
       setRegion: async () => undefined,
     };

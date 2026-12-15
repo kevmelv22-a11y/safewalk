@@ -32,7 +32,7 @@ function clientRef(prefix: string) {
 
 export default function Dashboard() {
   const { t } = useTranslation();
-  const { emergencyDigits } = useLocale();
+  const { dialDigits } = useLocale();
   const sessions = useSessions();
   const contacts = useContacts();
   const now = useNow(1000);
@@ -208,7 +208,7 @@ export default function Dashboard() {
       <NavGrid
         disabled={!!busy}
         onLiveNow={onLiveNow}
-        onCall112={() => { void onPressOpenEmergency(emergencyDigits); }}
+        onCall112={() => { if (dialDigits) void onPressOpenEmergency(dialDigits); else router.push('/settings/land'); }}
         onContacts={() => router.push('/contacts')}
         onHistory={() => router.push('/history')}
         onPremium={() => router.push('/premium')}
