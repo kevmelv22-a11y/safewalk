@@ -192,6 +192,29 @@ describe('trip action recipient copy', () => {
       expect(arrival).not.toBe(i18n.t('flow.session.undoBody', { lng, seconds: 5 }));
     }
   });
+
+  it('does not put a fixed emergency number in trip, SOS, nearby-place, or SMS wording without a confirmed country', () => {
+    const fixed = /\b(?:112|911|999|000)\b/;
+    for (const lng of APP_LANGS) {
+      const phrase = String(i18n.t('emergency.localNumber', { lng }));
+      expect(phrase).not.toMatch(fixed);
+      expect(String(i18n.t('flow.session.unsafeSub', { lng }))).not.toMatch(fixed);
+      expect(String(i18n.t('flow.sosx.queued', { lng, number: phrase }))).not.toMatch(fixed);
+      expect(String(i18n.t('flow.sosx.failed', { lng, number: phrase, error: 'offline' }))).not.toMatch(fixed);
+      expect(String(i18n.t('ui.placesDisclaimer', { lng }))).not.toMatch(fixed);
+      for (const key of ['sms.tail', 'sms.live', 'sms.trip', 'sms.auto'] as const) {
+        const text = String(i18n.t(key, {
+          lng,
+          number: phrase,
+          ll: '1.00000,2.00000',
+          url: `https://example.test/track/live?token=${'a'.repeat(64)}`,
+          what: '',
+        }));
+        expect(text).not.toMatch(fixed);
+        expect(text).toContain(phrase);
+      }
+    }
+  });
 });
 
 describe('catalog languages', () => {

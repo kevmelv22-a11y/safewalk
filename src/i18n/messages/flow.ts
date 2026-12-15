@@ -377,7 +377,7 @@ const nlFlow = {
     "unsafe": "Ik voel me niet veilig",
     "come": "Kom snel",
     "safe": "Ik ben veilig aangekomen",
-    "unsafeSub": "Melding naar contacten. Belt niet 112.",
+    "unsafeSub": "Melding naar contacten. Belt geen hulpdiensten.",
     "comeSub": "Vraagt contacten om naar je toe te komen.",
     "safeSub": "Stopt deze reis en meldt dat je veilig bent.",
     "battery": "Open accu-instellingen",
