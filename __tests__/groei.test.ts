@@ -1,10 +1,12 @@
+import { i18n } from '../src/i18n';
 import { effectiveCaller, fakeCallAllowed, fakeCallDelayMs, fakeCallNotification, formatCallDuration, paramsFromNotificationData, sanitizeCallerName, DEFAULT_CALLER, FAKE_CALL_SOUND } from '../src/lib/fakeCall';
 import { ARRIVAL_PROMPT_M, shouldAskArrived } from '../src/lib/arrival';
 import { recordSafeArrival, shouldPromptReview } from '../src/lib/reviewPrompt';
 import { annualSavingsPct, ctaLabel, defaultPlan, freeTrialDays, renewalNote, trialLabel } from '../src/lib/paywall';
 import { selectPlans } from '../src/lib/offeringLoad';
 import { tripLinkMessage } from '../src/lib/composer';
-import { DOWNLOAD_URL, inviteMessage, referralResultCopy } from '../src/lib/referralCopy';
+import { inviteMessage, referralResultCopy } from '../src/lib/referralCopy';
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from '../src/lib/storefront';
 
 describe('nep-oproep', () => {
   it('meteen bellen is gratis; inplannen, eigen naam en stem zijn Premium', () => {
@@ -121,10 +123,35 @@ describe('uitnodigen en meekijklink', () => {
     expect(() => tripLinkMessage('https://evil.test/x')).toThrow('BAD_LINK');
   });
   it('uitnodiging bevat downloadlink en alleen beloning als die kan', () => {
-    expect(inviteMessage('safewalk://invite/x', true)).toContain(DOWNLOAD_URL);
+    expect(inviteMessage('safewalk://invite/x', true, 'android')).toContain(GOOGLE_PLAY_URL);
     expect(inviteMessage('safewalk://invite/x', true)).toMatch(/1 maand Premium/);
     expect(inviteMessage('safewalk://invite/x', false)).not.toMatch(/Premium/);
     expect(referralResultCopy('rewarded')).toMatch(/1 maand/);
     expect(referralResultCopy('inviter_limit')).toBeNull();
+  });
+});
+
+describe('platformspecifieke winkelverwijzingen', () => {
+  test.each(['nl','en','de','fr','es','tr','ar','pl'])('premium en proefperiode noemen alleen de juiste winkel (%s)', async (lang) => {
+    const previous = i18n.language;
+    try {
+      await i18n.changeLanguage(lang);
+      for (const product of [{ price: 2.99, priceString: '€ 2,99' }, { price: 2.99, priceString: '€ 2,99', introPrice: { price: 0, periodUnit: 'DAY', periodNumberOfUnits: 7, cycles: 1 } }]) {
+        const apple = renewalNote('monthly', product, 'ios');
+        expect(apple).toContain('App Store');
+        expect(apple).not.toContain('Google Play');
+        const google = renewalNote('monthly', product, 'android');
+        expect(google).toContain('Google Play');
+        expect(google).not.toContain('App Store');
+        expect(renewalNote('monthly', product, 'web')).not.toMatch(/App Store|Google Play/);
+      }
+    } finally { await i18n.changeLanguage(previous); }
+  });
+
+  test('uitnodigen op iOS wijst naar de App Store; Android wijst naar Google Play', () => {
+    expect(inviteMessage('safewalk://invite/x', false, 'ios')).toContain(APP_STORE_URL);
+    expect(inviteMessage('safewalk://invite/x', false, 'ios')).not.toContain(GOOGLE_PLAY_URL);
+    expect(inviteMessage('safewalk://invite/x', false, 'android')).toContain(GOOGLE_PLAY_URL);
+    expect(inviteMessage('safewalk://invite/x', false, 'android')).not.toContain(APP_STORE_URL);
   });
 });

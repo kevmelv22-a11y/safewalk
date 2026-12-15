@@ -248,6 +248,7 @@ export default function Danger() {
             busy={busy}
             onSubmit={unlock}
             onCancel={() => { setShowPin(false); setErr(null); }}
+            onForgot={() => router.push('/settings/pin-herstel')}
           />
         )}
         {err && !showPin && <Notice kind="danger">{err}</Notice>}

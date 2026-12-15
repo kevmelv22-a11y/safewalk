@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '../../src/i18n';
 import { useState } from 'react';
@@ -70,15 +71,15 @@ export default function DuressCode() {
       </P>
       {status?.duressSet && <Notice kind="info">{i18n.t('ui.duressExists')}</Notice>}
       {step === 'current' && (
-        <PinPad title={i18n.t('ui.duressCurrent')} error={err} busy={busy}
+        <PinPad title={i18n.t('ui.duressCurrent')} error={err} busy={busy} onForgot={() => router.push('/settings/pin-herstel')}
           onSubmit={(p) => { setCurrent(p); setErr(null); setStep('new'); }} />
       )}
       {step === 'new' && (
-        <PinPad title={i18n.t('ui.duressPick')} hint={i18n.t('ui.duressPickHint')} error={err} busy={busy}
+        <PinPad title={i18n.t('ui.duressPick')} hint={i18n.t('ui.duressPickHint')} error={err} busy={busy} onForgot={() => router.push('/settings/pin-herstel')}
           onSubmit={(p) => { setNext(p); setStep('confirm'); }} onCancel={() => setStep('current')} />
       )}
       {step === 'confirm' && (
-        <PinPad title={i18n.t('ui.duressConfirm')} hint={i18n.t('ui.duressSame')} error={err} busy={busy}
+        <PinPad title={i18n.t('ui.duressConfirm')} hint={i18n.t('ui.duressSame')} error={err} busy={busy} onForgot={() => router.push('/settings/pin-herstel')}
           onSubmit={submit} onCancel={() => setStep('new')} />
       )}
       {status?.duressSet && current.length > 0 && (

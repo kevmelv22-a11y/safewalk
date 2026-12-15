@@ -8,7 +8,7 @@ export const me = query({ args: {}, handler: async (ctx) => {
   const uid = await getAuthUserId(ctx); if (!uid) return null;
   const p = await ctx.db.query('profiles').withIndex('by_user', (q) => q.eq('userId', uid)).first();
   if (!p) return null;
-  const { pinHash: _h, pinSalt: _s, duressHash: _dh, duressSalt: _ds, duressCloakAt: _dc, ...safe } = p;
+  const { pinHash: _h, pinSalt: _s, duressHash: _dh, duressSalt: _ds, duressCloakAt: _dc, pinReauthAt: _ra, ...safe } = p;
   return {
     ...safe,
     userId: uid,

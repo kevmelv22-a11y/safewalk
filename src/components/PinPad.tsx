@@ -14,6 +14,7 @@ type Props = {
   busy?: boolean;
   onSubmit: (pin: string) => void;
   onCancel?: () => void;
+  onForgot?: () => void;
 };
 
 function issueNl(issue: ReturnType<typeof safetyCodeIssue>): string | null {
@@ -27,7 +28,7 @@ function issueNl(issue: ReturnType<typeof safetyCodeIssue>): string | null {
  * Veiligheidscode: cijfers én letters, exact zoals getypt (geen trim, geen lowercase).
  * De code gaat alleen naar onSubmit als hij geldig is; hij wordt nergens gelogd.
  */
-export function PinPad({ title, hint, error, busy, onSubmit, onCancel }: Props) {
+export function PinPad({ title, hint, error, busy, onSubmit, onCancel, onForgot }: Props) {
   useTranslation();
   const t = useTheme();
   const [value, setValue] = useState('');
@@ -60,6 +61,11 @@ export function PinPad({ title, hint, error, busy, onSubmit, onCancel }: Props) 
     <View style={{ gap: 14 }}>
       <Text accessibilityRole="header" style={{ color: t.text, fontSize: 24, fontWeight: '800' }}>{title}</Text>
       <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>{hint ?? i18n.t('ui.pinHint')}</Text>
+      {onForgot ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={i18n.t('flow.pinReset.link')} onPress={onForgot} testID="code-vergeten" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ color: t.purple, fontSize: 17, fontWeight: '800' }}>{i18n.t('flow.pinReset.link')}</Text>
+        </Pressable>
+      ) : null}
       <TextInput
         accessibilityLabel={i18n.t('ui.pinTitle')}
         value={value}

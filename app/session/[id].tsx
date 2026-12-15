@@ -138,7 +138,7 @@ export default function MySession() {
   };
   const submitGate = async () => {
     const ok = await verifyLocalSafetyCode(gateCode);
-    if (!ok) { setErr(t('flow.session.undoTitle')); return; }
+    if (!ok) { setErr(t('ui.localWrong')); return; }
     const purpose = gateFor;
     setGateFor(null); setGateCode('');
     if (purpose === 'safe') await finishSafe();
@@ -176,7 +176,13 @@ export default function MySession() {
           <P>{t('ui.localGate')}</P>
           <Field label={t('ui.localField')} value={gateCode} onChangeText={setGateCode} secureTextEntry autoComplete="off" maxLength={8} />
           <Button title={t('common.save')} onPress={() => { void submitGate(); }} />
-          <Button title={t('flow.session.undo')} variant="secondary" onPress={() => { void recoverWithDeviceAuth().then((ok) => { if (ok) { const p = gateFor; setGateFor(null); if (p === 'safe') void finishSafe(); else void stop(); } }); }} />
+          <Button title={t('flow.pinReset.link')} variant="secondary" onPress={() => {
+            void recoverWithDeviceAuth({ message: t('flow.pinReset.localPrompt'), cancel: t('common.cancel') }).then((ok) => {
+              if (!ok) { setErr(t('flow.pinReset.localFail')); return; }
+              const p = gateFor; setGateFor(null);
+              if (p === 'safe') void finishSafe(); else void stop();
+            });
+          }} />
           <Button title={t('common.cancel')} variant="secondary" onPress={() => setGateFor(null)} />
         </Card>
       )}

@@ -24,6 +24,10 @@ import { Toggle } from '../src/components/Choice';
 import { getShakeOptIn, setShakeOptIn } from '../src/lib/shake';
 import { getFallOptIn, setFallOptIn } from '../src/lib/fallDetect';
 import { openBatteryOptimizationSettings } from '../src/lib/batteryOptimization';
+import { LocationAccessCard } from '../src/components/LocationAccessCard';
+import { subscriptionNotices } from '../src/lib/subscriptionAccess';
+import { StaffSettingsEntry } from '../src/components/StaffPanel';
+import { showStaffEntry } from '../src/lib/staffPanel';
 
 export default function Settings() {
   const params = useLocalSearchParams<{ theme?: string | string[] }>();
@@ -31,11 +35,29 @@ export default function Settings() {
     void applyThemeSkinFromQuery(params.theme);
   }, [params.theme]);
   const { t } = useTranslation();
+  const billing = useQuery(api.billing.status);
+  const staffWho = useQuery(api.staff.whoami);
+  const staffGift = subscriptionNotices(billing).find((notice) => notice.kind === 'staff');
   const locale = useLocale();
   const { signOut } = useAuthActions();
   const deleteHistory = useMutation(api.sessions.deleteMyHistory);
   const deleteAccount = useMutation(api.account.deleteAccount);
   const [msg, setMsg] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const signOutNow = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setMsg(null);
+    try {
+      await stopSharing();
+      await resetPurchases();
+      await signOut();
+      router.replace('/welcome');
+    } catch (e) {
+      setMsg(t('settings.signOutFailed', { error: errorNl(e) }));
+      setSigningOut(false);
+    }
+  };
   const [shake, setShake] = useState(false);
   const [fall, setFall] = useState(false);
   useEffect(() => { void getShakeOptIn().then(setShake); }, []);
@@ -50,6 +72,8 @@ export default function Settings() {
   return (
     <Screen>
       <H1>{t('settings.title')}</H1>
+      {showStaffEntry(staffWho) && <StaffSettingsEntry onOpen={() => router.push('/settings/staff')} />}
+      <LocationAccessCard variant="settings" />
       <Card>
         <LanguagePicker />
       </Card>
@@ -80,6 +104,7 @@ export default function Settings() {
       )}
       <Card><P>{t('settings.pinTitle')}</P><P muted>{t('settings.pinBody')}</P>
         <Button title={t('settings.pinButton')} variant="secondary" onPress={() => router.push('/settings/pin')} />
+        <Button title={t('flow.pinReset.link')} variant="secondary" onPress={() => router.push('/settings/pin-herstel')} />
         <Button title={t('settings.duress')} variant="secondary" onPress={() => router.push('/settings/dwangcode')} />
         <Button title={t('settings.children')} variant="secondary" onPress={() => router.push('/settings/kinderen')}
           hint={t('settings.childrenHint')} /></Card>
@@ -120,10 +145,12 @@ export default function Settings() {
         <Button title={t('settings.privacyPolicy')} variant="secondary" onPress={() => router.push('/privacy')} />
         <Button title={t('settings.terms')} variant="secondary" onPress={() => router.push('/terms')} />
         <Button title={t('common.support')} variant="secondary" onPress={() => Linking.openURL('mailto:support@vonkbyte.nl?subject=SafeWalk')} />
-        <Button title={t('settings.signOut')} variant="secondary" onPress={async () => { await stopSharing(); await resetPurchases(); await signOut(); router.replace('/welcome'); }} />
+        <Button title={t('settings.signOut')} variant="secondary" loading={signingOut} onPress={() => { void signOutNow(); }} />
         <Button title={t('settings.deleteAccount')} variant="danger" onPress={confirmDelete} />
       </Card>
       <Card><P>{t('settings.premiumTitle')}</P><P muted>{t('settings.premiumBody')}</P>
+        {staffGift?.lifetime === true && <P>{t('ui.premStaffLifetime')}</P>}
+        {staffGift && staffGift.lifetime === false && <P>{t('ui.premStaff', { date: new Date(staffGift.expiresAt).toLocaleDateString(locale.language) })}</P>}
         <Button title={t('settings.seePremium')} variant="secondary" onPress={() => router.push('/premium')} /></Card>
       {msg && <Notice kind="info">{msg}</Notice>}
     </Screen>

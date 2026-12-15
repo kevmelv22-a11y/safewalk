@@ -3,21 +3,23 @@ import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
+import { GiftsTab, LogTab, UsersTab } from './staff/StaffViews';
+import type { DurationKey, GrantRow, LogRow, StaffUserRow } from './staff/model';
 
 const fmt = (ms: number | null | undefined) => (ms ? new Date(ms).toLocaleString('nl-NL') : '—');
-type Tab = 'stats' | 'users' | 'reports' | 'subs' | 'errors' | 'audit';
+type Tab = 'people' | 'gifts' | 'log' | 'stats' | 'users' | 'reports' | 'subs' | 'errors' | 'audit';
 
 function Login() {
   const { signIn } = useAuthActions();
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [err, setErr] = useState<string | null>(null);
   return (
     <form className="login" onSubmit={async (e) => { e.preventDefault(); setErr(null); try { await signIn('password', { flow: 'signIn', email, password: pw }); } catch { setErr('Inloggen mislukt'); } }}>
-      <h2>SafeWalk Beheer</h2>
+      <h2>SafeWalk Staffpanel</h2>
       <input placeholder="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
       <input placeholder="Wachtwoord" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
       <button className="primary" type="submit">Inloggen</button>
       {err && <p style={{ color: 'var(--red)' }}>{err}</p>}
-      <p className="muted">Alleen voor beheerders. Toegang wordt op de server gecontroleerd.</p>
+      <p className="muted">Alleen voor staff en beheerders. Toegang wordt op de server gecontroleerd.</p>
     </form>
   );
 }
@@ -85,23 +87,67 @@ function Audit() {
     {rows?.map((a) => <tr key={a.id}><td>{fmt(a.at)}</td><td>{a.action}</td><td className="muted">{a.actor ?? 'systeem'}</td></tr>)}</tbody></table>;
 }
 
-export function App() {
-  const { isAuthenticated, isLoading } = useConvexAuth();
-  const { signOut } = useAuthActions();
-  const isAdmin = useQuery(api.admin.amIAdmin, isAuthenticated ? {} : 'skip');
-  const [tab, setTab] = useState<Tab>('stats');
-  if (isLoading) return <p style={{ padding: 24 }}>Laden…</p>;
-  if (!isAuthenticated) return <Login />;
-  if (isAdmin === false) return <main><h2>Geen toegang</h2><p className="muted">Dit account is geen beheerder.</p><button onClick={() => signOut()}>Uitloggen</button></main>;
-  const tabs: [Tab, string][] = [['stats', 'Statistieken'], ['users', 'Gebruikers'], ['reports', 'Misbruikmeldingen'], ['subs', 'Abonnementen'], ['errors', 'Foutmeldingen'], ['audit', 'Auditlog']];
+function asUser(row: {
+  userId: Id<'users'>; displayName: string; email: string | null; role: StaffUserRow['role']; createdAt: number; restricted: boolean;
+  premium: boolean; storeActive: boolean; storeExpiresAt: number | null; referralUntil: number | null;
+  staffActive: boolean; staffLifetime: boolean; staffExpiresAt: number | null; staffNote: string | null;
+}): StaffUserRow {
+  return { ...row, userId: row.userId };
+}
+
+function StaffWorkspace({ isAdmin }: { isAdmin: boolean }) {
+  const [tab, setTab] = useState<Tab>('people');
+  const [search, setSearch] = useState('');
+  const users = useQuery(api.staff.users, { search: search || undefined });
+  const grants = useQuery(api.staff.grants, {});
+  const log = useQuery(api.staff.log, {});
+  const grant = useMutation(api.staff.grant);
+  const extend = useMutation(api.staff.extend);
+  const revoke = useMutation(api.staff.revoke);
+  const setStaff = useMutation(api.admin.setStaff);
+  const staffTabs: [Tab, string][] = [['people', 'Gebruikers'], ['gifts', 'Weggegeven'], ['log', 'Logboek']];
+  const adminTabs: [Tab, string][] = [['stats', 'Statistieken'], ['users', 'Beperken'], ['reports', 'Misbruikmeldingen'], ['subs', 'Winkelabonnementen'], ['errors', 'Foutmeldingen'], ['audit', 'Auditlog']];
+  const give = (userId: string, duration: DurationKey, customExpiresAt: number | undefined, note: string) =>
+    grant({ userId: userId as Id<'users'>, tier: 'premium', duration, customExpiresAt, note: note || undefined }).then(() => undefined);
+  const mappedGrants: GrantRow[] | undefined = grants?.map((g) => ({
+    id: g.id, userId: g.userId, displayName: g.displayName, email: g.email, lifetime: g.lifetime, expiresAt: g.expiresAt,
+    grantedAt: g.grantedAt, grantedByName: g.grantedByName, note: g.note, active: g.active, revokedAt: g.revokedAt,
+  }));
+  const mappedLog: LogRow[] | undefined = log?.map((row) => ({
+    id: row.id, at: row.at, action: row.action, actorName: row.actorName, targetName: row.targetName,
+    lifetime: row.lifetime, expiresAt: row.expiresAt, duration: row.duration, note: row.note, reason: row.reason,
+  }));
   return (<>
-    <header><h1>SafeWalk Beheer</h1><nav style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      {tabs.map(([k, l]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>)}</nav>
-      <button style={{ marginLeft: 'auto' }} onClick={() => signOut()}>Uitloggen</button></header>
+    <header>
+      <div className="brand"><h1>SafeWalk Staffpanel</h1><span className={`pill ${isAdmin ? 'paid' : 'gift'}`}>{isAdmin ? 'Beheerder' : 'Staff'}</span></div>
+      <nav>
+        {staffTabs.map(([k, l]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {isAdmin && adminTabs.map(([k, l]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>)}
+      </nav>
+      <SignOut />
+    </header>
     <main>
-      <div className="notice">Beheerders hebben bewust geen toegang tot locaties, reizen of bestemmingen van gebruikers.</div>
+      <div className="notice">Staff en beheerders zien geen locaties, reizen, veiligheidscodes of dwangcodes.</div>
+      {tab === 'people' && <UsersTab users={users?.map(asUser)} search={search} onSearch={setSearch} loading={users === undefined} isAdmin={isAdmin} onGrant={give} onSetStaff={(userId, enabled) => setStaff({ userId: userId as Id<'users'>, enabled }).then(() => undefined)} />}
+      {tab === 'gifts' && <GiftsTab grants={mappedGrants} loading={grants === undefined} onExtend={(grantId, duration, customExpiresAt) => extend({ grantId: grantId as Id<'staffGrants'>, duration, customExpiresAt }).then(() => undefined)} onRevoke={(grantId) => revoke({ grantId: grantId as Id<'staffGrants'> }).then(() => undefined)} />}
+      {tab === 'log' && <LogTab rows={mappedLog} loading={log === undefined} />}
       {tab === 'stats' && <Stats />}{tab === 'users' && <Users />}{tab === 'reports' && <Reports />}
       {tab === 'subs' && <Subs />}{tab === 'errors' && <Errors />}{tab === 'audit' && <Audit />}
     </main>
   </>);
+}
+
+function SignOut() {
+  const { signOut } = useAuthActions();
+  return <button style={{ marginLeft: 'auto' }} onClick={() => signOut()}>Uitloggen</button>;
+}
+
+export function App() {
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const { signOut } = useAuthActions();
+  const who = useQuery(api.staff.whoami, isAuthenticated ? {} : 'skip');
+  if (isLoading || (isAuthenticated && who === undefined)) return <p style={{ padding: 24 }}>Laden…</p>;
+  if (!isAuthenticated) return <Login />;
+  if (!who?.staff) return <main><h2>Geen toegang</h2><p className="muted">Dit account is geen staff en geen beheerder.</p><button onClick={() => signOut()}>Uitloggen</button></main>;
+  return <StaffWorkspace isAdmin={who.admin} />;
 }

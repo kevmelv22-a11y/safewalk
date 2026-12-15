@@ -17,6 +17,8 @@ export default defineSchema({
     pinHash: v.optional(v.string()),
     pinSalt: v.optional(v.string()),
     pinSetAt: v.optional(v.number()),
+    // Verse accountbevestiging voor 'code vergeten' (alleen een tijdstip, geen geheim). Gewist na een geslaagde reset.
+    pinReauthAt: v.optional(v.number()),
     // Dwangcode: tweede code, alleen hash+salt. Bij gebruik lijkt de app gestopt; contacten krijgen stil een SOS.
     duressHash: v.optional(v.string()),
     duressSalt: v.optional(v.string()),
@@ -33,6 +35,8 @@ export default defineSchema({
     regionCode: v.optional(v.string()),
   }).index('by_user', ['userId']),
   admins: defineTable({ userId: v.id('users') }).index('by_user', ['userId']),
+  // Staff mag Premium weggeven. Beheerders staan in `admins` en zijn automatisch staff.
+  staff: defineTable({ userId: v.id('users') }).index('by_user', ['userId']),
   subscriptions: defineTable({
     userId: v.id('users'), tier: v.union(v.literal('free'), v.literal('premium')), expiresAt: v.optional(v.number()), provider: v.optional(v.string()),
   }).index('by_user', ['userId']),
@@ -102,7 +106,7 @@ export default defineSchema({
       v.literal('unsafe'), v.literal('come_quick'), v.literal('arrived_safe'), v.literal('wrong_pin'),
       v.literal('low_battery'), v.literal('not_live'),
       v.literal('child_arrived'), v.literal('geofence_enter'), v.literal('geofence_leave'),
-      v.literal('home_checked_in')),
+      v.literal('home_checked_in'), v.literal('pin_reset')),
     alertId: v.optional(v.id('alerts')), sessionId: v.optional(v.id('sessions')),
     title: v.string(), body: v.string(), data: v.optional(v.any()),
     // queued → sent (ticket ok) → delivered (receipt ok: overgedragen aan Apple/Google) | failed | no_token | unknown
@@ -125,6 +129,32 @@ export default defineSchema({
     userId: v.id('users'), source: v.literal('referral'), referralId: v.id('referrals'),
     startsAt: v.number(), expiresAt: v.number(),
   }).index('by_user', ['userId', 'expiresAt']),
+  // Premium weggegeven door staff. Los van `subscriptions` (App Store / Google Play via RevenueCat)
+  // en van `premiumGrants` (uitnodigingsbeloning), zodat intrekken een betaald abonnement niet wist.
+  staffGrants: defineTable({
+    userId: v.id('users'),
+    tier: v.literal('premium'),
+    lifetime: v.boolean(),
+    expiresAt: v.optional(v.number()),
+    grantedBy: v.id('users'),
+    grantedAt: v.number(),
+    revokedAt: v.optional(v.number()),
+    revokedBy: v.optional(v.id('users')),
+    note: v.optional(v.string()),
+  }).index('by_user', ['userId']),
+  staffAudit: defineTable({
+    actorId: v.id('users'),
+    action: v.union(v.literal('grant'), v.literal('extend'), v.literal('revoke')),
+    targetUserId: v.id('users'),
+    grantId: v.id('staffGrants'),
+    tier: v.literal('premium'),
+    lifetime: v.boolean(),
+    expiresAt: v.optional(v.number()),
+    duration: v.string(),
+    note: v.optional(v.string()),
+    reason: v.optional(v.union(v.literal('manual'), v.literal('replaced'))),
+    at: v.number(),
+  }).index('by_target', ['targetUserId']).index('by_actor', ['actorId']),
   billingEvents: defineTable({ eventId: v.string(), type: v.string(), userId: v.optional(v.id('users')) }).index('by_event', ['eventId']),
   errorLogs: defineTable({ source: v.string(), message: v.string(), userId: v.optional(v.id('users')) }),
   pushTokens: defineTable({ userId: v.id('users'), token: v.string(), platform: v.optional(v.string()) })

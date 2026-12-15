@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Location from 'expo-location';
+import { readConsentedFix } from '../../src/lib/locationOnce';
+import { locationStatusKey } from '../../src/lib/locationAccess';
 import { useTranslation } from 'react-i18next';
 import { Screen, Button, Field, Notice, P, Card } from '../../src/components/ui';
 import { AppMap } from '../../src/components/AppMap';
@@ -29,13 +31,20 @@ export default function DestinationPicker() {
   const [pin, setPin] = useState<Destination | null>(useTripDraft.getState().destination);
   const [query, setQuery] = useState(''); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
+  const [locTick, setLocTick] = useState(0);
   useEffect(() => {
-    Location.getForegroundPermissionsAsync().then(async (p) => {
-      if (p.status !== 'granted') return;
-      const l = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({}).catch(() => null));
-      if (l) setMe({ lat: l.coords.latitude, lng: l.coords.longitude });
-    });
-  }, []);
+    let stop = false;
+    void readConsentedFix().then((read) => {
+      if (stop) return;
+      if (read.fix.locationConsent) {
+        setMe({ lat: read.fix.lat, lng: read.fix.lng });
+        if (read.stale) setErr(t('flow.location.gpsStale'));
+      } else if (read.problem) {
+        setErr(t(read.problem === 'timeout' ? 'flow.location.gpsTimeout' : read.problem === 'unavailable' ? 'flow.location.gpsUnavailable' : locationStatusKey(read.problem === 'permission' ? 'denied' : read.problem === 'services' ? 'services_off' : 'blocked')));
+      }
+    }).catch(() => { if (!stop) setErr(t('flow.location.gpsUnavailable')); });
+    return () => { stop = true; };
+  }, [t, locTick]);
   const choose = async (lat: number, lng: number, label?: string) => setPin({ lat, lng, label: label ?? (await labelFor(lat, lng)) });
   const search = async () => {
     setBusy(true); setErr(null);
@@ -53,6 +62,7 @@ export default function DestinationPicker() {
       <Field label={t('flow.dest.searchLabel')} value={query} onChangeText={setQuery} returnKeyType="search" onSubmitEditing={search} placeholder={t('flow.dest.searchPh')} />
       <Button title={t('flow.dest.search')} variant="secondary" onPress={search} loading={busy} disabled={!query.trim()} />
       {err && <Notice kind="warn">{err}</Notice>}
+      {err && !me && <Button title={t('flow.location.retry')} variant="secondary" onPress={() => { setErr(null); setLocTick((n) => n + 1); }} />}
       {!showMap ? (
         <Notice kind="info">{t('flow.dest.noMap')}</Notice>
       ) : (

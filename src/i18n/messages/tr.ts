@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const tr: Catalog = {
@@ -153,6 +154,7 @@ export const tr: Catalog = {
     deleteAccount: 'Hesabı sil', deleteTitle: 'Hesabı sil',
     deleteBody: 'Bu, hesabını, kişilerini, yolculuklarını ve konum verini kalıcı olarak siler.',
     deleteConfirm: 'Kalıcı olarak sil', deleteFailed: 'Silinemedi: {{error}}',
+    signOutFailed: 'Çıkış yapılamadı: {{error}}',
     premiumTitle: 'Premium', premiumBody: 'SOS, 2 kişi, geçici paylaşım ve temel check-in’ler her zaman ücretsiz kalır.',
     seePremium: 'Premium’a bak',
   },
@@ -306,7 +308,7 @@ export const tr: Catalog = {
     CONTACT_LIMIT: 'Ücretsiz hesap: en fazla 2 güvenilir kişi.',
   },
   screens: {
-    age: 'Yaş', dashboard: 'SafeWalk', login: 'Giriş', signup: 'Hesap oluştur', forgot: 'Parolayı unuttum', reset: 'Yeni parola', verify: 'E-postayı onayla', alert: 'Bildirim', assistant: 'Güvenlik asistanı', contacts: 'Güvenilir kişiler', history: 'Geçmiş', invite: 'Davet', onContacts: 'Kişiler', onLocation: 'Konum', onNotifications: 'Bildirimler', onPin: 'Güvenlik kodu', onSettings: 'Güvenlik', premium: 'Premium', report: 'Kötüye kullanımı bildir', session: 'Yolculuk', destination: 'Varış', newTrip: 'Yolculuk veya zamanlayıcı', share: 'Konum paylaş', settings: 'Ayarlar', watch: 'İzle', privacy: 'Gizlilik', terms: 'Koşullar', shareLink: 'Takip bağlantısı', deviceContacts: 'Telefon kişileri', recordings: 'Kayıtlar', pin: 'Kodu değiştir', autoSms: 'Otomatik SMS', duress: 'Zorlama kodu', helplines: 'Yardım hatları', ice: 'Acil bilgi', places: 'Yakındaki yerler', quick: 'Konum gönder', danger: 'Tehlike modu', sos: 'SOS', checkin: 'Eve varış kontrolü', checkinNew: 'Check-in ayarla', checkinOne: 'Check-in', fake: 'Sahte arama', fakeRing: 'Arama', child: 'Çocuk modu', childLink: 'Ebeveyne bağlan', children: 'Çocuklar', parent: 'Çocuğu izle', country: 'Ülke',
+    age: 'Yaş', dashboard: 'SafeWalk', login: 'Giriş', signup: 'Hesap oluştur', forgot: 'Parolayı unuttum', reset: 'Yeni parola', verify: 'E-postayı onayla', alert: 'Bildirim', assistant: 'Güvenlik asistanı', contacts: 'Güvenilir kişiler', history: 'Geçmiş', invite: 'Davet', onContacts: 'Kişiler', onLocation: 'Konum', onNotifications: 'Bildirimler', onPin: 'Güvenlik kodu', onSettings: 'Güvenlik', premium: 'Premium', report: 'Kötüye kullanımı bildir', session: 'Yolculuk', destination: 'Varış', newTrip: 'Yolculuk veya zamanlayıcı', share: 'Konum paylaş', settings: 'Ayarlar', watch: 'İzle', privacy: 'Gizlilik', terms: 'Koşullar', shareLink: 'Takip bağlantısı', deviceContacts: 'Telefon kişileri', recordings: 'Kayıtlar', pin: 'Kodu değiştir', autoSms: 'Otomatik SMS', duress: 'Zorlama kodu', helplines: 'Yardım hatları', ice: 'Acil bilgi', places: 'Yakındaki yerler', quick: 'Konum gönder', danger: 'Tehlike modu', sos: 'SOS', checkin: 'Eve varış kontrolü', checkinNew: 'Check-in ayarla', checkinOne: 'Check-in', fake: 'Sahte arama', fakeRing: 'Arama', child: 'Çocuk modu', childLink: 'Ebeveyne bağlan', children: 'Çocuklar', parent: 'Çocuğu izle', country: 'Ülke', staff: 'Ekip paneli',
   },
   legal: {
     banner: 'Bu belgenin resmi sürümü Felemenkçe metindir. Aşağıda okuman için bir çeviri var. Bu çeviri ayrı bir hukuk belgesi değildir.',
@@ -320,6 +322,7 @@ export const tr: Catalog = {
     t7: 'Yaş. SafeWalk 13 yaşından itibarendir. 13’ten küçükler reddedilir. 13 ile 15 arasında kayıtlar, satın almalar, kendi kişilerin ve asistan kapalı kalır. Konum ve SOS o zaman yalnızca çocuk modunda, bir ebeveyn veya vasinin 16+ hesabında onayından sonra mümkündür. SafeWalk o kişinin gerçekten ebeveyn veya vasi olup olmadığını kontrol etmez.',
     t8: 'İletişim: support@vonkbyte.nl. Hesabını uygulamada her zaman silebilirsin.',
   },
+  staff: staffByLang.tr,
   flow: flowByLang.tr,
   ui: uiByLang.tr,
 };

@@ -1,5 +1,6 @@
 /** Dutch source strings. Other languages must match this shape. */
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const nl = {
@@ -204,6 +205,7 @@ export const nl = {
     deleteBody: 'Dit verwijdert je account, contacten, reizen en locatiegegevens definitief.',
     deleteConfirm: 'Definitief verwijderen',
     deleteFailed: 'Verwijderen mislukt: {{error}}',
+    signOutFailed: 'Uitloggen mislukt: {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'SOS, 2 contacten, tijdelijk delen en basis-check-ins blijven altijd gratis.',
     seePremium: 'Bekijk Premium',
@@ -457,6 +459,7 @@ export const nl = {
     children: 'Kinderen',
     parent: 'Kind volgen',
     country: 'Land',
+    staff: 'Staffpanel',
   },
   legal: {
     banner: 'De Nederlandse tekst is de officiële versie van dit document. Hieronder staat een vertaling om te lezen. Die vertaling is geen apart juridisch document.',
@@ -470,6 +473,7 @@ export const nl = {
     t7: 'Leeftijd. SafeWalk is vanaf 13 jaar. Onder 13 wordt geweigerd. Van 13 tot en met 15 blijven opnames, aankopen, eigen contacten en de assistent dicht. Locatie en SOS kunnen dan alleen via kindermodus, na toestemming van een ouder of voogd in een account van 16+. SafeWalk controleert niet of die persoon echt de ouder of voogd is.',
     t8: 'Contact: support@vonkbyte.nl. Je kunt je account altijd in de app verwijderen.',
   },
+  staff: staffByLang.nl,
   flow: flowByLang.nl,
   ui: uiByLang.nl,
 } as const;
