@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../convex/_generated/api';
-import type { Id } from '../../convex/_generated/dataModel';
-import { P, Screen } from '../../src/components/ui';
-import { StaffDenied, StaffPanelBody } from '../../src/components/StaffPanel';
-import { staffDataEnabled, staffGate } from '../../src/lib/staffPanel';
+import { api } from '../../../convex/_generated/api';
+import type { Id } from '../../../convex/_generated/dataModel';
+import { P, Screen } from '../../../src/components/ui';
+import { StaffDenied, StaffPanelBody } from '../../../src/components/StaffPanel';
+import { staffDataEnabled, staffGate } from '../../../src/lib/staffPanel';
 
 /**
  * Staff data queries live in LiveStaffWorkspace, which mounts only after

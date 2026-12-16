@@ -7,6 +7,7 @@ import { ThemeBackdrop } from './ThemeBackdrop';
 import { ConnectionBanner } from './ConnectionBanner';
 import { useLocale } from '../i18n/provider';
 import { keyboardDoneAccessoryProps } from './KeyboardDoneBar';
+import { useTabBarInset } from './navigation/tabBarInset';
 
 export function Screen({
   children, scroll = true, ambient = true, backgroundColor,
@@ -17,6 +18,7 @@ export function Screen({
   backgroundColor?: string;
 }) {
   const t = useTheme();
+  const tabBar = useTabBarInset();
   const bg = backgroundColor ?? t.bg;
   // Tik buiten een veld: toetsenbord weg. Pressable vangt alleen lege ruimte; knoppen en velden blijven werken.
   const inner = (
@@ -35,7 +37,7 @@ export function Screen({
     </ScrollView>
   ) : inner;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={tabBar ? ['top', 'left', 'right'] : undefined}>
       {ambient ? <ThemeBackdrop /> : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {body}

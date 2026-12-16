@@ -142,6 +142,15 @@ export const de: Catalog = {
     premium: 'Premium',
     settings: 'Einstellungen',
   },
+  tabs: {
+    home: 'Start',
+    newTrip: 'Neue Fahrt',
+    contacts: 'Kontakte',
+    ice: 'Notfallinfo',
+    settings: 'Einstellungen',
+    newTripHint: 'Fahrt oder Timer starten',
+    iceHint: 'Medizinische Angaben und ein ICE-Kontakt, nur auf diesem Gerät',
+  },
   trip: {
     missed: 'Check-in verpasst',
     yourShare: 'Dein Standort teilen',

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const pin = fs.readFileSync(path.join(__dirname, '../app/settings/pin.tsx'), 'utf8');
+const pin = fs.readFileSync(path.join(__dirname, '../app/(tabs)/settings/pin.tsx'), 'utf8');
 const form = fs.readFileSync(path.join(__dirname, '../src/components/SetFirstPinForm.tsx'), 'utf8');
 const card = fs.readFileSync(path.join(__dirname, '../src/components/LocalSafetyCodeCard.tsx'), 'utf8');
 const pad = fs.readFileSync(path.join(__dirname, '../src/components/PinPad.tsx'), 'utf8');

@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { i18n } from '../../src/i18n';
+import { i18n } from '../../../src/i18n';
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
-import { api } from '../../convex/_generated/api';
-import { Screen, H1, P, Notice, Button, Card } from '../../src/components/ui';
-import { PinPad } from '../../src/components/PinPad';
-import { errorNl } from '../../src/lib/convex';
-import { confirmAction } from '../../src/lib/confirm';
+import { api } from '../../../convex/_generated/api';
+import { Screen, H1, P, Notice, Button, Card } from '../../../src/components/ui';
+import { PinPad } from '../../../src/components/PinPad';
+import { errorNl } from '../../../src/lib/convex';
+import { confirmAction } from '../../../src/lib/confirm';
 
 /**
  * Dwangcode: tweede code. In de app ziet het eruit alsof het alarm of de reis stopt.

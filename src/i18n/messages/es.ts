@@ -126,6 +126,15 @@ export const es: Catalog = {
     placesHint: 'Policía, hospitales y sitios abiertos en el mapa',
     contacts: 'Contactos', history: 'Historial', sos: 'SOS clásico', assistant: 'Asistente', premium: 'Premium', settings: 'Ajustes',
   },
+  tabs: {
+    home: 'Inicio',
+    newTrip: 'Nuevo viaje',
+    contacts: 'Contactos',
+    ice: 'Info de emergencia',
+    settings: 'Ajustes',
+    newTripHint: 'Empieza un viaje o un temporizador',
+    iceHint: 'Datos médicos y un contacto ICE, solo en este dispositivo',
+  },
   trip: {
     missed: 'Check-in perdido', yourShare: 'Tu ubicación compartida', yourTrip: 'Tu viaje activo',
     toPlace: 'Hacia {{destination}}',

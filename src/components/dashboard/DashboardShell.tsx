@@ -5,15 +5,17 @@ import { useTheme } from '../../lib/theme';
 import { ThemeBackdrop } from '../ThemeBackdrop';
 import { dash } from './tokens';
 import { ConnectionBanner } from '../ConnectionBanner';
+import { useTabBarInset } from '../navigation/tabBarInset';
 
 /** Centered phone-width shell; surfaces follow active app theme skin. */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const t = useTheme();
+  const tabBar = useTabBarInset();
   const { width } = useWindowDimensions();
   const pad = width >= 900 ? 28 : 18;
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: t.bg }]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: t.bg }]} edges={tabBar ? ['top', 'left', 'right'] : undefined}>
       <ThemeBackdrop />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView

@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../convex/_generated/api';
-import { Screen, H1, P, Notice, Button } from '../../src/components/ui';
-import { PinPad } from '../../src/components/PinPad';
-import { SetFirstPinForm } from '../../src/components/SetFirstPinForm';
-import { errorCode } from '../../src/lib/convex';
+import { api } from '../../../convex/_generated/api';
+import { Screen, H1, P, Notice, Button } from '../../../src/components/ui';
+import { PinPad } from '../../../src/components/PinPad';
+import { SetFirstPinForm } from '../../../src/components/SetFirstPinForm';
+import { errorCode } from '../../../src/lib/convex';
 
 /** Eerste code of wijzigen. Zonder hash mag setPin zonder currentPin. Met hash is de huidige code verplicht. */
 export default function ChangePin() {

@@ -142,6 +142,15 @@ export const nl = {
     premium: 'Premium',
     settings: 'Instellingen',
   },
+  tabs: {
+    home: 'Home',
+    newTrip: 'Nieuwe reis',
+    contacts: 'Contacten',
+    ice: 'Noodinfo',
+    settings: 'Instellingen',
+    newTripHint: 'Start een reis of timer',
+    iceHint: 'Medische gegevens en een ICE-contact, alleen op dit toestel',
+  },
   trip: {
     missed: 'Check-in gemist',
     yourShare: 'Jouw locatie delen',
