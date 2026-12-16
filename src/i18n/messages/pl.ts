@@ -117,6 +117,15 @@ export const pl: Catalog = {
     places: 'Miejsca w pobliżu', placesHint: 'Policja, szpitale i otwarte miejsca na mapie',
     contacts: 'Kontakty', history: 'Historia', sos: 'Klasyczne SOS', assistant: 'Asystent', premium: 'Premium', settings: 'Ustawienia',
   },
+  tabs: {
+    home: 'Główna',
+    newTrip: 'Nowa podróż',
+    contacts: 'Kontakty',
+    ice: 'Info alarmowe',
+    settings: 'Ustawienia',
+    newTripHint: 'Zacznij podróż albo minutnik',
+    iceHint: 'Dane medyczne i kontakt ICE, tylko na tym urządzeniu',
+  },
   trip: {
     missed: 'Check-in pominięty', yourShare: 'Twoje udostępnianie lokalizacji', yourTrip: 'Twoja aktywna podróż',
     toPlace: 'Do {{destination}}',

@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { i18n } from '../src/i18n';
+import { i18n } from '../../src/i18n';
 import { useEffect, useState } from 'react';
-import { Screen, H1, P, Button, Field, Notice, Card } from '../src/components/ui';
+import { Screen, H1, P, Button, Field, Notice, Card } from '../../src/components/ui';
 import {
-  EMERGENCY_INFO_HINT_NL, EMPTY_EMERGENCY_INFO, loadEmergencyInfo, saveEmergencyInfo, clearEmergencyInfo,
+  EMPTY_EMERGENCY_INFO, loadEmergencyInfo, saveEmergencyInfo, clearEmergencyInfo,
   type EmergencyInfo,
-} from '../src/lib/emergencyInfo';
-import { confirmAction } from '../src/lib/confirm';
+} from '../../src/lib/emergencyInfo';
+import { confirmAction } from '../../src/lib/confirm';
 
 export default function Noodinfo() {
   useTranslation();

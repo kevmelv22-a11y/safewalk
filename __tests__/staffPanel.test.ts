@@ -34,8 +34,8 @@ describe('staff panel visibility', () => {
   });
 
   it('keeps the settings card and the data queries behind those helpers', () => {
-    const settings = fs.readFileSync(path.join(ROOT, 'app/settings.tsx'), 'utf8');
-    const route = fs.readFileSync(path.join(ROOT, 'app/settings/staff.tsx'), 'utf8');
+    const settings = fs.readFileSync(path.join(ROOT, 'app/(tabs)/settings/index.tsx'), 'utf8');
+    const route = fs.readFileSync(path.join(ROOT, 'app/(tabs)/settings/staff.tsx'), 'utf8');
     expect(settings).toContain('showStaffEntry(staffWho)');
     expect(settings).not.toMatch(/>\s*Staffpanel\s*</);
     expect(route.indexOf('StaffDenied')).toBeLessThan(route.indexOf('api.staff.users'));

@@ -116,6 +116,15 @@ export const tr: Catalog = {
     places: 'Yakındaki yerler', placesHint: 'Haritada polis, hastane ve açık yerler',
     contacts: 'Kişiler', history: 'Geçmiş', sos: 'Klasik SOS', assistant: 'Asistan', premium: 'Premium', settings: 'Ayarlar',
   },
+  tabs: {
+    home: 'Ana sayfa',
+    newTrip: 'Yeni yolculuk',
+    contacts: 'Kişiler',
+    ice: 'Acil bilgi',
+    settings: 'Ayarlar',
+    newTripHint: 'Bir yolculuk veya zamanlayıcı başlat',
+    iceHint: 'Tıbbi bilgiler ve bir ICE kişisi, yalnızca bu cihazda',
+  },
   trip: {
     missed: 'Check-in kaçtı', yourShare: 'Konum paylaşımın', yourTrip: 'Etkin yolculuğun',
     toPlace: '{{destination}} yönüne',

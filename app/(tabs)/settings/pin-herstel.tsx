@@ -3,11 +3,11 @@ import { Platform } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../convex/_generated/api';
-import { Screen, P } from '../../src/components/ui';
-import { PinRecoveryBody, type RecoveryStep } from '../../src/components/PinRecoveryView';
-import { errorCode } from '../../src/lib/convex';
-import { recoverWithDeviceAuth } from '../../src/lib/localSafetyCode';
+import { api } from '../../../convex/_generated/api';
+import { Screen, P } from '../../../src/components/ui';
+import { PinRecoveryBody, type RecoveryStep } from '../../../src/components/PinRecoveryView';
+import { errorCode } from '../../../src/lib/convex';
+import { recoverWithDeviceAuth } from '../../../src/lib/localSafetyCode';
 
 function resetMessage(t: (key: string) => string, code: string): string {
   if (code.includes('RATE_LIMITED')) return t('flow.pinReset.rate');
