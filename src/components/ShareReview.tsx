@@ -7,10 +7,11 @@ const LINK_LABELS: Record<Exclude<LinkDuration, 'arrival'>, string> = {
   '15m': 'flow.share.l15', '1h': 'flow.share.l1', '8h': 'flow.share.d8',
 };
 
-export function ShareReviewPage<T extends string>({ review, onConfirm, onEdit }: {
+export function ShareReviewPage<T extends string>({ review, onConfirm, onEdit, busy = false }: {
   review: ShareReview<T>;
   onConfirm: () => void;
   onEdit: () => void;
+  busy?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const end = new Date(review.endsAt).toLocaleString(i18n.resolvedLanguage ?? i18n.language, {
@@ -41,8 +42,8 @@ export function ShareReviewPage<T extends string>({ review, onConfirm, onEdit }:
         <P muted>{t(review.untilStop ? 'tripTools.reviewRenew' : 'tripTools.reviewStopEarly')}</P>
       </Card>
       <Notice>{t('tripTools.reviewLocation')}</Notice>
-      <Button title={t('tripTools.reviewConfirm')} variant="success" onPress={onConfirm} />
-      <Button title={t('tripTools.reviewEdit')} variant="secondary" onPress={onEdit} />
+      <Button title={t('tripTools.reviewConfirm')} variant="success" onPress={onConfirm} loading={busy} disabled={busy} />
+      <Button title={t('tripTools.reviewEdit')} variant="secondary" onPress={onEdit} disabled={busy} />
     </Screen>
   );
 }

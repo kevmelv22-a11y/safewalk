@@ -40,6 +40,11 @@ export function createShareReview<T extends string>(input: {
 export type PracticeStep = 'intro' | 'walking' | 'sampleNotice' | 'arrived';
 export type PracticeAction = 'start' | 'tryHelp' | 'continue' | 'arrive' | 'reset';
 
+/** Practice is a local screen. Hardware shortcuts must not leave it into a real alert or GPS send. */
+export function practiceBlocksRealActions(path: string | null | undefined): boolean {
+  return /^\/oefenen(?:\/|$)/.test(path ?? '');
+}
+
 /** The entire simulation is a local state machine: no device, server, or delivery effects. */
 export function nextPracticeStep(step: PracticeStep, action: PracticeAction): PracticeStep {
   if (action === 'reset') return 'intro';

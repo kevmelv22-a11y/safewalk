@@ -65,34 +65,51 @@ export default function Delen() {
     setReview(preview);
   };
 
+  const release = () => { committing.current = false; setBusy(false); };
+
   const confirmReview = async (choice: ShareReview<Id<'users'>>) => {
     if (committing.current) return;
     committing.current = true;
-    setReview(null); setBusy(true);
+    setBusy(true);
     try {
-      if (await disclosureAccepted()) await start(choice);
-      else setDisclose(choice);
-    } catch (e) { setErr(errorNl(e)); }
-    finally { committing.current = false; setBusy(false); }
+      if (await disclosureAccepted()) {
+        const started = await start(choice);
+        if (!started) { setReview(null); release(); }
+        return;
+      }
+      setReview(null);
+      setDisclose(choice);
+      release();
+    } catch (e) {
+      setReview(null);
+      setErr(errorNl(e));
+      release();
+    }
   };
 
   const acceptAndStart = async (choice: ShareReview<Id<'users'>>) => {
     if (committing.current) return;
     committing.current = true;
-    setDisclose(null); setBusy(true);
-    try { await acceptDisclosure(); await start(choice); }
-    catch (e) { setErr(errorNl(e)); }
-    finally { committing.current = false; setBusy(false); }
+    setBusy(true);
+    try {
+      await acceptDisclosure();
+      const started = await start(choice);
+      if (!started) { setDisclose(null); release(); }
+    } catch (e) {
+      setDisclose(null);
+      setErr(errorNl(e));
+      release();
+    }
   };
 
-  const start = async (choice: ShareReview<Id<'users'>>) => {
+  const start = async (choice: ShareReview<Id<'users'>>): Promise<boolean> => {
     setErr(null);
-    if (profile && profile.ageStatus !== 'adult') return setErr(t('flow.share.ageBlocked'));
+    if (profile && profile.ageStatus !== 'adult') { setErr(t('flow.share.ageBlocked')); return false; }
     const { endsAt, untilStop } = choice;
     const viewerIds = choice.viewers.map((viewer) => viewer.userId);
-    if (viewerIds.some((id) => !contacts.some((contact) => contact.userId === id))) return setErr(t('ui.eVIEWER_NOT_TRUSTED'));
+    if (viewerIds.some((id) => !contacts.some((contact) => contact.userId === id))) { setErr(t('ui.eVIEWER_NOT_TRUSTED')); return false; }
     const v = validateShareInput({ arrival: new Date(endsAt), viewerIds, withLink: !!choice.link });
-    if (v) return setErr(v);
+    if (v) { setErr(v); return false; }
     const label = untilStop ? `${t('flow.share.title')} (${t('flow.share.untilStop')})` : t('flow.share.title');
     let id: Id<'sessions'>; let link: Awaited<ReturnType<typeof begin>>['link'] = null;
     try {
@@ -105,7 +122,7 @@ export default function Delen() {
         ...(choice.link ? { link: { ...choice.link, locationConsent: true } } : {}),
       });
       id = r.sessionId; link = r.link;
-    } catch (e) { return setErr(errorNl(e)); }
+    } catch (e) { setErr(errorNl(e)); return false; }
     if (link?.accessCode) putCode(link.id, link.accessCode);
     let shared = true;
     try { await startSharing(id, { until: untilFor(endsAt) }); }
@@ -124,10 +141,11 @@ export default function Delen() {
       } catch { /* later delen vanaf het sessiescherm */ }
     }
     router.replace(`/session/${id}`);
+    return true;
   };
 
   if (review) {
-    return <ShareReviewPage review={review} onConfirm={() => { void confirmReview(review); }} onEdit={() => setReview(null)} />;
+    return <ShareReviewPage review={review} busy={busy} onConfirm={() => { void confirmReview(review); }} onEdit={() => { if (!busy) setReview(null); }} />;
   }
   return (
     <Screen>
