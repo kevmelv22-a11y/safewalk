@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { LocaleProvider as NavigationLocale, Stack, router } from 'expo-router';
+import { LocaleProvider as NavigationLocale, Stack, router, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { LocaleProvider, useLocale } from '../src/i18n/provider';
 import { StatusBar } from 'expo-status-bar';
@@ -27,6 +27,7 @@ import { paramsFromNotificationData } from '../src/lib/fakeCall';
 import { openRingOnce } from '../src/lib/fakeCallRunner';
 import { HomeCheckInBoundary, HomeCheckInKeeper } from '../src/lib/homeCheckInKeeper';
 import { KeyboardDoneBar } from '../src/components/KeyboardDoneBar';
+import { practiceBlocksRealActions } from '../src/lib/tripTools';
 
 function PurchasesBootstrap() {
   const status = useQuery(api.billing.status);
@@ -64,11 +65,15 @@ function RootNavigation() {
   const { t } = useTranslation();
   const { language } = useLocale();
   const direction = language === 'ar' ? 'rtl' : 'ltr';
+  const path = usePathname();
+  const pathRef = useRef(path);
+  useEffect(() => { pathRef.current = path; }, [path]);
   useEffect(() => {
     const stopRetry = startOfflineRetry();
     cleanupPlaybackLeftovers(); // only sw-play-* in the app's own playback cache dir
     initQuickActions().catch(() => undefined);
     const vol = initVolumeDoublePress(() => {
+      if (practiceBlocksRealActions(pathRef.current)) return;
       void handleVolumeDoublePress({
         optedIn: getVolumeSendOptIn,
         getLocation: getConsentedLocation,
@@ -80,7 +85,7 @@ function RootNavigation() {
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
       const d = r.notification.request.content.data as { type?: string; sessionId?: string; alertId?: string; homeCheckInId?: string };
       const action = r.actionIdentifier;
-      if (action === 'QUICK_PING') { openQuickPing(); return; }
+      if (action === 'QUICK_PING') { if (!practiceBlocksRealActions(pathRef.current)) openQuickPing(); return; }
       const fake = paramsFromNotificationData(d);
       if (fake) { openRingOnce(() => router.push({ pathname: '/fake-call-ring', params: fake })); return; }
       if (typeof d.homeCheckInId === 'string' && d.homeCheckInId) { router.push(`/check-in/${d.homeCheckInId}`); return; }
@@ -152,6 +157,7 @@ function RootNavigation() {
           <Stack.Screen name="hulplijnen" options={{ title: t('screens.helplines') }} />
           <Stack.Screen name="noodinfo" options={{ title: t('screens.ice') }} />
           <Stack.Screen name="veilige-plekken" options={{ title: t('screens.places') }} />
+          <Stack.Screen name="oefenen" options={{ title: t('tripTools.practice') }} />
           <Stack.Screen name="quick-ping" options={{ title: t('screens.quick') }} />
           <Stack.Screen name="danger" options={{ title: t('screens.danger'), headerShown: false, presentation: 'fullScreenModal' }} />
           <Stack.Screen name="sos" options={{ title: t('screens.sos'), presentation: 'fullScreenModal', headerShown: false }} />

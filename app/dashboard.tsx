@@ -205,6 +205,16 @@ export default function Dashboard() {
         onOpenWatch={(id) => router.push(`/watch/${id}`)}
       />
 
+      {!mine && (
+        <Button
+          title={t('tripTools.practice')}
+          hint={t('tripTools.simulation')}
+          variant="secondary"
+          onPress={() => router.push('/oefenen')}
+          disabled={!!busy}
+        />
+      )}
+
       <NavGrid
         disabled={!!busy}
         onLiveNow={onLiveNow}

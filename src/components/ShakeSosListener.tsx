@@ -4,6 +4,7 @@ import { router, usePathname } from 'expo-router';
 import { useProfile, useSessions } from '../lib/queries';
 import { feedShake, getShakeOptIn, newShakeState, SHAKE_INTERVAL_MS, subscribeShakeOptIn } from '../lib/shake';
 import { feedFall, getFallOptIn, newFallState, subscribeFallOptIn } from '../lib/fallDetect';
+import { practiceBlocksRealActions } from '../lib/tripTools';
 
 /**
  * Schudden voor SOS (opt-in). Alleen als: aangezet, 16+, app op de voorgrond, niet al in SOS/gevaar/nep-oproep.
@@ -34,7 +35,7 @@ export function ShakeSosListener() {
     const fall = newFallState();
     const go = (trigger: 'shake' | 'fall') => {
       const p = pathRef.current ?? '';
-      if (/^\/(sos|danger|fake-call)/.test(p)) return;
+      if (/^\/(sos|danger|fake-call)/.test(p) || practiceBlocksRealActions(p)) return;
       const sid = sessionRef.current;
       router.push({ pathname: '/sos', params: { trigger, ...(sid ? { sessionId: sid } : {}) } });
     };
