@@ -35,6 +35,8 @@ export default defineSchema({
     regionCode: v.optional(v.string()),
   }).index('by_user', ['userId']),
   admins: defineTable({ userId: v.id('users') }).index('by_user', ['userId']),
+  // Staff mag Premium weggeven. Beheerders staan in `admins` en zijn automatisch staff.
+  staff: defineTable({ userId: v.id('users') }).index('by_user', ['userId']),
   subscriptions: defineTable({
     userId: v.id('users'), tier: v.union(v.literal('free'), v.literal('premium')), expiresAt: v.optional(v.number()), provider: v.optional(v.string()),
   }).index('by_user', ['userId']),
@@ -127,6 +129,32 @@ export default defineSchema({
     userId: v.id('users'), source: v.literal('referral'), referralId: v.id('referrals'),
     startsAt: v.number(), expiresAt: v.number(),
   }).index('by_user', ['userId', 'expiresAt']),
+  // Premium weggegeven door staff. Los van `subscriptions` (App Store / Google Play via RevenueCat)
+  // en van `premiumGrants` (uitnodigingsbeloning), zodat intrekken een betaald abonnement niet wist.
+  staffGrants: defineTable({
+    userId: v.id('users'),
+    tier: v.literal('premium'),
+    lifetime: v.boolean(),
+    expiresAt: v.optional(v.number()),
+    grantedBy: v.id('users'),
+    grantedAt: v.number(),
+    revokedAt: v.optional(v.number()),
+    revokedBy: v.optional(v.id('users')),
+    note: v.optional(v.string()),
+  }).index('by_user', ['userId']),
+  staffAudit: defineTable({
+    actorId: v.id('users'),
+    action: v.union(v.literal('grant'), v.literal('extend'), v.literal('revoke')),
+    targetUserId: v.id('users'),
+    grantId: v.id('staffGrants'),
+    tier: v.literal('premium'),
+    lifetime: v.boolean(),
+    expiresAt: v.optional(v.number()),
+    duration: v.string(),
+    note: v.optional(v.string()),
+    reason: v.optional(v.union(v.literal('manual'), v.literal('replaced'))),
+    at: v.number(),
+  }).index('by_target', ['targetUserId']).index('by_actor', ['actorId']),
   billingEvents: defineTable({ eventId: v.string(), type: v.string(), userId: v.optional(v.id('users')) }).index('by_event', ['eventId']),
   errorLogs: defineTable({ source: v.string(), message: v.string(), userId: v.optional(v.id('users')) }),
   pushTokens: defineTable({ userId: v.id('users'), token: v.string(), platform: v.optional(v.string()) })

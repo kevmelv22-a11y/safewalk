@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const ar: Catalog = {
@@ -19,11 +20,14 @@ export const ar: Catalog = {
   },
   region: {
     title: 'البلد لرقم الطوارئ',
-    system: 'تلقائي (منطقة هذا الجهاز)',
+    system: 'لم يتم تأكيد البلد',
+    choose: 'اختر البلد الذي توجد فيه الآن',
+    suggestion: 'اقتراح من إعدادات هذا الجهاز: {{name}}.',
     hint: 'تستخدم SafeWalk هذا لاختيار رقم الطوارئ وخطوط المساعدة التي تراها. SafeWalk لا تتصل أبدًا بنفسها.',
     search: 'ابحث عن بلد', current: 'الآن: {{name}}', unknown: 'المنطقة غير معروفة',
   },
   emergency: {
+    localNumber: 'رقم الطوارئ المحلي',
     screenTitle: 'خطوط المساعدة',
     intro: 'SafeWalk ليست خدمة طوارئ ولا تتصل تلقائيًا أبدًا. أنت تضغط على اتصال في تطبيق الهاتف. الأرقام من مصادر رسمية (رُاجعت في 21 نوفمبر 2026).',
     openInPhone: 'افتح {{number}} في تطبيق الهاتف',
@@ -71,7 +75,7 @@ export const ar: Catalog = {
       ae: 'في الإمارات، 999 للشرطة، 998 للإسعاف، 997 للإطفاء.',
       sa: 'في السعودية، 911 رقم الطوارئ الموحد. 999 للشرطة.',
       ke: 'في كينيا يعمل 999 و112.',
-      unknown: 'لا تتعرّف SafeWalk على رقم الطوارئ في هذا البلد. يعمل 112 على كثير من شبكات الجوال، لكن ليس في كل مكان ولا من كل هاتف. استخدم الرقم المحلي إن كنت تعرفه. SafeWalk لا تتصل تلقائيًا.',
+      unknown: 'لا يوجد لدى SafeWalk رقم طوارئ موثّق لهذا البلد. عند وجود خطر مباشر، اتصل بخدمات الطوارئ المحلية بنفسك.',
     },
   },
   dashboard: {
@@ -151,6 +155,7 @@ export const ar: Catalog = {
     deleteAccount: 'حذف الحساب', deleteTitle: 'حذف الحساب',
     deleteBody: 'يحذف هذا حسابك وجهات اتصالك ورحلاتك وبيانات الموقع نهائيًا.',
     deleteConfirm: 'حذف نهائي', deleteFailed: 'تعذّر الحذف: {{error}}',
+    signOutFailed: 'تعذّر تسجيل الخروج: {{error}}',
     premiumTitle: 'بريميوم', premiumBody: 'نداء الاستغاثة، وجهتا اتصال، والمشاركة المؤقتة وتسجيلات الوصول الأساسية تبقى مجانية دائمًا.',
     seePremium: 'عرض بريميوم',
   },
@@ -304,7 +309,7 @@ export const ar: Catalog = {
     CONTACT_LIMIT: 'حساب مجاني: جهتان موثوقتان كحد أقصى.',
   },
   screens: {
-    age: 'العمر', dashboard: 'SafeWalk', login: 'تسجيل الدخول', signup: 'إنشاء حساب', forgot: 'نسيت كلمة المرور', reset: 'كلمة مرور جديدة', verify: 'تأكيد البريد', alert: 'تنبيه', assistant: 'مساعد الأمان', contacts: 'جهات اتصال موثوقة', history: 'السجل', invite: 'دعوة', onContacts: 'جهات الاتصال', onLocation: 'الموقع', onNotifications: 'التنبيهات', onPin: 'رمز الأمان', onSettings: 'الأمان', premium: 'بريميوم', report: 'الإبلاغ عن إساءة', session: 'رحلة', destination: 'الوجهة', newTrip: 'رحلة أو مؤقت', share: 'مشاركة الموقع', settings: 'الإعدادات', watch: 'متابعة', privacy: 'الخصوصية', terms: 'شروط الاستخدام', shareLink: 'رابط المتابعة', deviceContacts: 'جهات اتصال الهاتف', recordings: 'التسجيلات', pin: 'تغيير الرمز', autoSms: 'رسالة تلقائية', duress: 'رمز الإكراه', helplines: 'خطوط المساعدة', ice: 'معلومات الطوارئ', places: 'أماكن قريبة', quick: 'إرسال الموقع', danger: 'وضع الخطر', sos: 'استغاثة', checkin: 'الوصول إلى البيت', checkinNew: 'إعداد تسجيل الوصول', checkinOne: 'تسجيل الوصول', fake: 'مكالمة وهمية', fakeRing: 'مكالمة', child: 'وضع الطفل', childLink: 'الربط بوالد', children: 'الأطفال', parent: 'متابعة الطفل', country: 'البلد',
+    age: 'العمر', dashboard: 'SafeWalk', login: 'تسجيل الدخول', signup: 'إنشاء حساب', forgot: 'نسيت كلمة المرور', reset: 'كلمة مرور جديدة', verify: 'تأكيد البريد', alert: 'تنبيه', assistant: 'مساعد الأمان', contacts: 'جهات اتصال موثوقة', history: 'السجل', invite: 'دعوة', onContacts: 'جهات الاتصال', onLocation: 'الموقع', onNotifications: 'التنبيهات', onPin: 'رمز الأمان', onSettings: 'الأمان', premium: 'بريميوم', report: 'الإبلاغ عن إساءة', session: 'رحلة', destination: 'الوجهة', newTrip: 'رحلة أو مؤقت', share: 'مشاركة الموقع', settings: 'الإعدادات', watch: 'متابعة', privacy: 'الخصوصية', terms: 'شروط الاستخدام', shareLink: 'رابط المتابعة', deviceContacts: 'جهات اتصال الهاتف', recordings: 'التسجيلات', pin: 'تغيير الرمز', autoSms: 'رسالة تلقائية', duress: 'رمز الإكراه', helplines: 'خطوط المساعدة', ice: 'معلومات الطوارئ', places: 'أماكن قريبة', quick: 'إرسال الموقع', danger: 'وضع الخطر', sos: 'استغاثة', checkin: 'الوصول إلى البيت', checkinNew: 'إعداد تسجيل الوصول', checkinOne: 'تسجيل الوصول', fake: 'مكالمة وهمية', fakeRing: 'مكالمة', child: 'وضع الطفل', childLink: 'الربط بوالد', children: 'الأطفال', parent: 'متابعة الطفل', country: 'البلد', staff: 'لوحة الفريق',
   },
   legal: {
     banner: 'النص الهولندي هو النسخة الرسمية من هذا المستند. في الأسفل ترجمة للقراءة. هذه الترجمة ليست مستندًا قانونيًا منفصلًا.',
@@ -318,6 +323,7 @@ export const ar: Catalog = {
     t7: 'العمر. SafeWalk من سن 13. يُرفض من هم دون 13. من 13 حتى 15 تبقى التسجيلات والمشتريات وجهات الاتصال الخاصة والمساعد مغلقة. الموقع ونداء الاستغاثة ممكنان حينها فقط في وضع الطفل، بعد موافقة والد أو وصي في حساب لمن هم 16 فأكثر. لا تتحقق SafeWalk إن كان ذلك الشخص والدًا أو وصيًا فعلًا.',
     t8: 'للتواصل: support@vonkbyte.nl. يمكنك دائمًا حذف حسابك في التطبيق.',
   },
+  staff: staffByLang.ar,
   flow: flowByLang.ar,
   ui: uiByLang.ar,
 };

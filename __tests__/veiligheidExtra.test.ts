@@ -7,6 +7,7 @@ import { normalizeEmergencyInfo } from '../src/lib/emergencyInfo';
 import { openBatteryOptimizationSettings, BATTERY_HINT_ANDROID_NL } from '../src/lib/batteryOptimization';
 import { mapsAvailable } from '../src/lib/mapsAvailability';
 import { mapErrorNl } from '../src/lib/safety';
+import { sosCountdownSeconds } from '../src/lib/sos';
 
 describe('coördinaten', () => {
   test('weigeren NaN, oneindig en buiten bereik', () => {
@@ -36,7 +37,8 @@ describe('sms als reserve', () => {
     const msg = reserveSmsMessage({ lat: 52.37, lng: 4.89, context: 'sos' });
     expect(msg).toMatch(/SOS via SafeWalk/);
     expect(msg).toContain('https://maps.google.com/?q=52.370000,4.890000');
-    expect(msg).toMatch(/belt niet 112/);
+    expect(msg).toMatch(/belt niet het lokale alarmnummer/);
+    expect(msg).not.toMatch(/\b112\b/);
     expect(msg).toMatch(/stuur dit bericht zelf/);
   });
   test('zonder locatie geen valse kaartlink', () => {
@@ -120,5 +122,15 @@ describe('foutteksten dwangcode', () => {
   test('zelfde code als veiligheidscode krijgt een duidelijke NL-fout', () => {
     expect(mapErrorNl('PIN_SAME_AS_DURESS')).toMatch(/anders zijn/);
     expect(mapErrorNl('DURESS_SAME_AS_PIN')).toMatch(/anders zijn/);
+  });
+});
+
+describe('SOS-aftelling', () => {
+  test('een val wacht minstens 10 seconden, ook zonder geladen profiel', () => {
+    expect(sosCountdownSeconds('fall', null)).toBe(10);
+    expect(sosCountdownSeconds('fall', 5)).toBe(10);
+    expect(sosCountdownSeconds('fall', 15)).toBe(15);
+    expect(sosCountdownSeconds('shake', null)).toBe(5);
+    expect(sosCountdownSeconds(undefined, 8)).toBe(8);
   });
 });

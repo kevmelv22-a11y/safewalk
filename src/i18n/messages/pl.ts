@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const pl: Catalog = {
@@ -19,11 +20,14 @@ export const pl: Catalog = {
   },
   region: {
     title: 'Kraj dla numeru alarmowego',
-    system: 'Automatycznie (region tego urządzenia)',
+    system: 'Kraj niepotwierdzony',
+    choose: 'Wybierz kraj, w którym teraz jesteś',
+    suggestion: 'Sugestia z ustawień urządzenia: {{name}}.',
     hint: 'SafeWalk wybiera według tego numer alarmowy i linie pomocy. SafeWalk nigdy nie dzwoni sama.',
     search: 'Szukaj kraju', current: 'Teraz: {{name}}', unknown: 'Region nieznany',
   },
   emergency: {
+    localNumber: 'lokalny numer alarmowy',
     screenTitle: 'Linie pomocy',
     intro: 'SafeWalk nie jest służbą ratunkową i nigdy nie dzwoni automatycznie. Połączenie zatwierdzasz w aplikacji telefonu. Numery pochodzą ze źródeł oficjalnych (sprawdzone 21 listopada 2026).',
     openInPhone: 'Otwórz {{number}} w aplikacji telefonu',
@@ -71,7 +75,7 @@ export const pl: Catalog = {
       ae: 'W ZEA 999 to policja, 998 pogotowie, a 997 straż.',
       sa: 'W Arabii Saudyjskiej 911 to wspólny numer alarmowy. 999 to policja.',
       ke: 'W Kenii działają 999 i 112.',
-      unknown: 'SafeWalk nie rozpoznaje numeru alarmowego tego kraju. W wielu sieciach komórkowych 112 działa, ale nie wszędzie i nie z każdego telefonu. Użyj numeru lokalnego, jeśli go znasz. SafeWalk nie dzwoni automatycznie.',
+      unknown: 'SafeWalk nie ma zweryfikowanego numeru alarmowego dla tego kraju. W razie bezpośredniego zagrożenia skontaktuj się z lokalnymi służbami ratunkowymi.',
     },
   },
   dashboard: {
@@ -151,6 +155,7 @@ export const pl: Catalog = {
     deleteAccount: 'Usuń konto', deleteTitle: 'Usuń konto',
     deleteBody: 'To trwale usuwa konto, kontakty, podróże i dane lokalizacji.',
     deleteConfirm: 'Usuń trwale', deleteFailed: 'Nie udało się usunąć: {{error}}',
+    signOutFailed: 'Nie udało się wylogować: {{error}}',
     premiumTitle: 'Premium', premiumBody: 'SOS, 2 kontakty, tymczasowe udostępnianie i podstawowe check-iny zostają darmowe.',
     seePremium: 'Zobacz Premium',
   },
@@ -304,7 +309,7 @@ export const pl: Catalog = {
     CONTACT_LIMIT: 'Darmowe konto: najwyżej 2 zaufane kontakty.',
   },
   screens: {
-    age: 'Wiek', dashboard: 'SafeWalk', login: 'Logowanie', signup: 'Załóż konto', forgot: 'Nie pamiętam hasła', reset: 'Nowe hasło', verify: 'Potwierdź e-mail', alert: 'Alert', assistant: 'Asystent bezpieczeństwa', contacts: 'Zaufane kontakty', history: 'Historia', invite: 'Zaproszenie', onContacts: 'Kontakty', onLocation: 'Lokalizacja', onNotifications: 'Powiadomienia', onPin: 'Kod bezpieczeństwa', onSettings: 'Bezpieczeństwo', premium: 'Premium', report: 'Zgłoś nadużycie', session: 'Podróż', destination: 'Cel', newTrip: 'Podróż lub minutnik', share: 'Udostępnij lokalizację', settings: 'Ustawienia', watch: 'Śledzenie', privacy: 'Prywatność', terms: 'Warunki', shareLink: 'Link do śledzenia', deviceContacts: 'Kontakty telefonu', recordings: 'Nagrania', pin: 'Zmień kod', autoSms: 'Automatyczny SMS', duress: 'Kod przymusu', helplines: 'Linie pomocy', ice: 'Informacje alarmowe', places: 'Miejsca w pobliżu', quick: 'Wyślij lokalizację', danger: 'Tryb zagrożenia', sos: 'SOS', checkin: 'Check-in do domu', checkinNew: 'Ustaw check-in', checkinOne: 'Check-in', fake: 'Fałszywe połączenie', fakeRing: 'Połączenie', child: 'Tryb dziecka', childLink: 'Połącz z rodzicem', children: 'Dzieci', parent: 'Śledź dziecko', country: 'Kraj',
+    age: 'Wiek', dashboard: 'SafeWalk', login: 'Logowanie', signup: 'Załóż konto', forgot: 'Nie pamiętam hasła', reset: 'Nowe hasło', verify: 'Potwierdź e-mail', alert: 'Alert', assistant: 'Asystent bezpieczeństwa', contacts: 'Zaufane kontakty', history: 'Historia', invite: 'Zaproszenie', onContacts: 'Kontakty', onLocation: 'Lokalizacja', onNotifications: 'Powiadomienia', onPin: 'Kod bezpieczeństwa', onSettings: 'Bezpieczeństwo', premium: 'Premium', report: 'Zgłoś nadużycie', session: 'Podróż', destination: 'Cel', newTrip: 'Podróż lub minutnik', share: 'Udostępnij lokalizację', settings: 'Ustawienia', watch: 'Śledzenie', privacy: 'Prywatność', terms: 'Warunki', shareLink: 'Link do śledzenia', deviceContacts: 'Kontakty telefonu', recordings: 'Nagrania', pin: 'Zmień kod', autoSms: 'Automatyczny SMS', duress: 'Kod przymusu', helplines: 'Linie pomocy', ice: 'Informacje alarmowe', places: 'Miejsca w pobliżu', quick: 'Wyślij lokalizację', danger: 'Tryb zagrożenia', sos: 'SOS', checkin: 'Check-in do domu', checkinNew: 'Ustaw check-in', checkinOne: 'Check-in', fake: 'Fałszywe połączenie', fakeRing: 'Połączenie', child: 'Tryb dziecka', childLink: 'Połącz z rodzicem', children: 'Dzieci', parent: 'Śledź dziecko', country: 'Kraj', staff: 'Panel zespołu',
   },
   legal: {
     banner: 'Tekst niderlandzki jest oficjalną wersją tego dokumentu. Poniżej jest tłumaczenie do czytania. To tłumaczenie nie jest osobnym dokumentem prawnym.',
@@ -318,6 +323,7 @@ export const pl: Catalog = {
     t7: 'Wiek. SafeWalk jest od 13 lat. Poniżej 13 lat dostęp jest odmówiony. Od 13 do 15 lat włącznie nagrania, zakupy, własne kontakty i asystent zostają wyłączone. Lokalizacja i SOS są wtedy możliwe tylko w trybie dziecka, po zgodzie rodzica lub opiekuna na koncie 16+. SafeWalk nie sprawdza, czy ta osoba naprawdę jest rodzicem lub opiekunem.',
     t8: 'Kontakt: support@vonkbyte.nl. Konto możesz zawsze usunąć w aplikacji.',
   },
+  staff: staffByLang.pl,
   flow: flowByLang.pl,
   ui: uiByLang.pl,
 };

@@ -27,11 +27,7 @@
  * Countries without a page that states the number (China, Korea, Brazil, South Africa,
  * Singapore, Hong Kong, Malaysia, Thailand, Philippines, Argentina, Colombia, Chile,
  * Peru, Egypt, Israel, UAE, Saudi Arabia, Kenya, and others) are not given a guessed
- * local number. They use the 112 fallback and emergency.notes.unknown.
- *
- * Unknown regions do not pretend 112 is the local number. 112 is shown as a fallback
- * with an explicit warning. It is the EU number and works on many mobile networks,
- * but not on every phone and not in every country.
+ * local number. SafeWalk does not show a number for those countries.
  */
 import { isCountryCode } from './countries';
 
@@ -61,10 +57,10 @@ export type EmergencyDirectory = {
   region: string | null;
   /** False when the region is not in the sourced table. */
   known: boolean;
-  /** True when we show 112 only because the local number is unknown. */
+  /** True when no emergency number is available for this region. */
   fallback: boolean;
   /** Number for the main "open dialer" button. */
-  primary: EmergencyLine;
+  primary: EmergencyLine | null;
   lines: readonly EmergencyLine[];
   /** Optional i18n key with a country-specific note. */
   noteKey: string | null;
@@ -266,22 +262,18 @@ function directoryFrom(region: string | null, spec: Special, known: boolean, fal
   };
 }
 
-/**
- * Emergency numbers for a region.
- * Pass null when the device region is unknown.
- * An unrecognised but well-formed code still falls back to 112 with fallback=true.
- */
+/** Emergency numbers for a confirmed country. Never guess a number. */
 export function emergencyDirectory(region: string | null | undefined): EmergencyDirectory {
   const code = normalizeRegion(region);
   if (!code) {
-    return directoryFrom(null, { primary: '112', lines: [EU_112], noteKey: 'emergency.notes.unknown' }, false, true);
+    return { region: null, known: false, fallback: true, primary: null, lines: [], noteKey: null };
   }
   if (LIKE_US.includes(code)) return directoryFrom(code, SPECIAL.US, true, false);
   if (LIKE_GB.includes(code)) return directoryFrom(code, SPECIAL.GB, true, false);
   const special = SPECIAL[code];
   if (special) return directoryFrom(code, special, true, false);
   if (CONFIRMED_112.has(code)) return directoryFrom(code, { primary: '112', lines: [EU_112] }, true, false);
-  return directoryFrom(code, { primary: '112', lines: [EU_112], noteKey: 'emergency.notes.unknown' }, false, true);
+  return { region: code, known: false, fallback: true, primary: null, lines: [], noteKey: 'emergency.notes.unknown' };
 }
 
 /** True when this region should show Dutch-only helplines (Veilig Thuis, 113, Kindertelefoon, 0900-8844). */

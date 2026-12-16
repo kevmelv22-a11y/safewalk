@@ -1,5 +1,6 @@
 /** Dutch source strings. Other languages must match this shape. */
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const nl = {
@@ -23,13 +24,16 @@ export const nl = {
   },
   region: {
     title: 'Land voor alarmnummer',
-    system: 'Automatisch (regio van dit toestel)',
+    system: 'Land niet bevestigd',
+    choose: 'Kies het land waar je nu bent',
+    suggestion: 'Suggestie uit de instellingen van dit toestel: {{name}}.',
     hint: 'Hiermee kiest SafeWalk het alarmnummer en welke hulplijnen je ziet. SafeWalk belt nooit zelf.',
     search: 'Zoek een land',
     current: 'Nu: {{name}}',
     unknown: 'Regio onbekend',
   },
   emergency: {
+    localNumber: 'het lokale alarmnummer',
     screenTitle: 'Hulplijnen',
     intro: 'SafeWalk is geen hulpdienst en belt nooit automatisch. Jij tikt op bellen in de telefoon-app. Nummers komen uit officiële bronnen (gecontroleerd 21 november 2026).',
     openInPhone: 'Open {{number}} in de telefoon-app',
@@ -84,7 +88,7 @@ export const nl = {
       ae: 'In de VAE is 999 politie, 998 ambulance en 997 brandweer.',
       sa: 'In Saoedi-Arabië is 911 het gezamenlijke alarmnummer. 999 is politie.',
       ke: 'In Kenia werken 999 en 112.',
-      unknown: 'SafeWalk herkent het alarmnummer van dit land niet. Op veel mobiele netwerken werkt 112, maar niet overal en niet vanaf elke telefoon. Gebruik het lokale nummer als je dat kent. SafeWalk belt niet automatisch.',
+      unknown: 'SafeWalk heeft geen geverifieerd alarmnummer voor dit land. Neem bij direct gevaar zelf contact op met de plaatselijke hulpdiensten.',
     },
   },
   dashboard: {
@@ -201,6 +205,7 @@ export const nl = {
     deleteBody: 'Dit verwijdert je account, contacten, reizen en locatiegegevens definitief.',
     deleteConfirm: 'Definitief verwijderen',
     deleteFailed: 'Verwijderen mislukt: {{error}}',
+    signOutFailed: 'Uitloggen mislukt: {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'SOS, 2 contacten, tijdelijk delen en basis-check-ins blijven altijd gratis.',
     seePremium: 'Bekijk Premium',
@@ -454,6 +459,7 @@ export const nl = {
     children: 'Kinderen',
     parent: 'Kind volgen',
     country: 'Land',
+    staff: 'Staffpanel',
   },
   legal: {
     banner: 'De Nederlandse tekst is de officiële versie van dit document. Hieronder staat een vertaling om te lezen. Die vertaling is geen apart juridisch document.',
@@ -467,6 +473,7 @@ export const nl = {
     t7: 'Leeftijd. SafeWalk is vanaf 13 jaar. Onder 13 wordt geweigerd. Van 13 tot en met 15 blijven opnames, aankopen, eigen contacten en de assistent dicht. Locatie en SOS kunnen dan alleen via kindermodus, na toestemming van een ouder of voogd in een account van 16+. SafeWalk controleert niet of die persoon echt de ouder of voogd is.',
     t8: 'Contact: support@vonkbyte.nl. Je kunt je account altijd in de app verwijderen.',
   },
+  staff: staffByLang.nl,
   flow: flowByLang.nl,
   ui: uiByLang.nl,
 } as const;

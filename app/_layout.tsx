@@ -137,6 +137,7 @@ function RootNavigation() {
           <Stack.Screen name="session/new" options={{ title: t('screens.newTrip') }} />
           <Stack.Screen name="session/delen" options={{ title: t('screens.share') }} />
           <Stack.Screen name="settings" options={{ title: t('screens.settings') }} />
+          <Stack.Screen name="settings/staff" options={{ title: t('screens.staff') }} />
           <Stack.Screen name="settings/land" options={{ title: t('screens.country') }} />
           <Stack.Screen name="watch/[id]" options={{ title: t('screens.watch') }} />
           <Stack.Screen name="privacy" options={{ title: t('screens.privacy') }} />

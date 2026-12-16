@@ -32,9 +32,8 @@ export async function saveRegionPreference(pref: RegionPref): Promise<void> {
   await AsyncStorage.setItem(REGION_PREF_KEY, pref === 'system' ? 'system' : pref.toUpperCase());
 }
 
-export function resolveRegion(pref: RegionPref, deviceRegion: string | null | undefined): string | null {
-  if (pref !== 'system') return pref.toUpperCase();
-  if (!deviceRegion) return null;
-  const code = deviceRegion.trim().toUpperCase();
-  return /^[A-Z]{2}$/.test(code) ? code : null;
+export function resolveRegion(pref: RegionPref): string | null {
+  // A device's locale is not a confirmation of the user's current country.
+  const code = pref.toUpperCase();
+  return isCountryCode(code) ? code : null;
 }

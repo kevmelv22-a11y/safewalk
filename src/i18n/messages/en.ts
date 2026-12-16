@@ -1,5 +1,6 @@
 import type { Catalog } from './nl';
 import { flowByLang } from './flow';
+import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
 
 export const en: Catalog = {
@@ -23,13 +24,16 @@ export const en: Catalog = {
   },
   region: {
     title: 'Country for the emergency number',
-    system: 'Automatic (this device’s region)',
+    system: 'Country not confirmed',
+    choose: 'Choose your current country',
+    suggestion: 'Suggestion from this device’s settings: {{name}}.',
     hint: 'SafeWalk uses this to choose the emergency number and which helplines to show. SafeWalk never calls by itself.',
     search: 'Search for a country',
     current: 'Now: {{name}}',
     unknown: 'Region unknown',
   },
   emergency: {
+    localNumber: 'the local emergency number',
     screenTitle: 'Helplines',
     intro: 'SafeWalk is not an emergency service and never calls by itself. You tap call in the phone app. Numbers come from official sources (checked 21 November 2026).',
     openInPhone: 'Open {{number}} in the phone app',
@@ -84,7 +88,7 @@ export const en: Catalog = {
       ae: 'In the UAE, 999 is police, 998 ambulance and 997 fire.',
       sa: 'In Saudi Arabia, 911 is the unified emergency number. 999 is police.',
       ke: 'In Kenya, both 999 and 112 work.',
-      unknown: 'SafeWalk does not recognise the emergency number for this country. On many mobile networks 112 works, but not everywhere and not from every phone. Use the local number if you know it. SafeWalk never calls automatically.',
+      unknown: 'SafeWalk has no verified emergency number for this country. In immediate danger, contact local emergency services yourself.',
     },
   },
   dashboard: {
@@ -201,6 +205,7 @@ export const en: Catalog = {
     deleteBody: 'This permanently deletes your account, contacts, trips and location data.',
     deleteConfirm: 'Delete permanently',
     deleteFailed: 'Could not delete: {{error}}',
+    signOutFailed: 'Could not sign out: {{error}}',
     premiumTitle: 'Premium',
     premiumBody: 'SOS, 2 contacts, temporary sharing and basic check-ins stay free.',
     seePremium: 'See Premium',
@@ -454,6 +459,7 @@ export const en: Catalog = {
     children: 'Children',
     parent: 'Follow child',
     country: 'Country',
+    staff: 'Staff panel',
   },
   legal: {
     banner: 'The Dutch text is the official version of this document. A translation is below to help you read it. That translation is not a separate legal document.',
@@ -467,6 +473,7 @@ export const en: Catalog = {
     t7: 'Age. SafeWalk is from age 13. Under 13 is refused. From 13 through 15, recordings, purchases, your own contacts and the assistant stay off. Location and SOS are then only possible in child mode, after a parent or guardian consents in a 16+ account. SafeWalk does not check whether that person really is the parent or guardian.',
     t8: 'Contact: support@vonkbyte.nl. You can always delete your account in the app.',
   },
+  staff: staffByLang.en,
   flow: flowByLang.en,
   ui: uiByLang.en,
 };
