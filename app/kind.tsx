@@ -12,6 +12,7 @@ import { EmergencyButton } from '../src/components/EmergencyButton';
 import { ContactComposer } from '../src/components/ContactComposer';
 import { reserveSmsMessage } from '../src/lib/composer';
 import { useLocale } from '../src/i18n/provider';
+import { useSharingSessionId } from '../src/lib/sharingKeeper';
 
 /** Kindermodus: één grote SOS, aankomst thuis/school, zichtbare deel-melding. Geen SOS-uitknop. */
 export default function KindHome() {
@@ -22,12 +23,27 @@ export default function KindHome() {
   const startShare = useMutation(api.childLinks.startShare);
   const stopShare = useMutation(api.childLinks.stopShare);
   const arrived = useMutation(api.childLinks.arrived);
+  const sharingId = useSharingSessionId();
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [smsLoc, setSmsLoc] = useState<{ lat?: number; lng?: number }>({});
+  const [shareSid, setShareSid] = useState<string | null>(null);
+  const [shareFailed, setShareFailed] = useState(false);
 
   useEffect(() => { void lastKnown().then((l) => { if (l) setSmsLoc({ lat: l.lat, lng: l.lng }); }).catch(() => {}); }, []);
+
+  const beginShare = async () => {
+    setShareFailed(false);
+    try {
+      const sid = await startShare({});
+      setShareSid(sid);
+      await startSharing(sid, { until: untilFor(Date.now() + 8 * 3600_000) });
+    } catch (e) {
+      setShareFailed(true);
+      setErr(t('fix.kindShareFail', { error: errorNl(e) }));
+    }
+  };
 
   useEffect(() => {
     if (!link?.linkId) return;
@@ -36,11 +52,19 @@ export default function KindHome() {
       try {
         const sid = await startShare({});
         if (cancelled) return;
-        await startSharing(sid, { until: untilFor(Date.now() + 8 * 3600_000) }).catch(() => {});
+        setShareSid(sid);
+        try {
+          await startSharing(sid, { until: untilFor(Date.now() + 8 * 3600_000) });
+        } catch (e) {
+          if (!cancelled) {
+            setShareFailed(true);
+            setErr(`${t('fix.kindShareFail')} ${errorNl(e)}`);
+          }
+        }
       } catch (e) { if (!cancelled) setErr(errorNl(e)); }
     })();
     return () => { cancelled = true; };
-  }, [link?.linkId, startShare]);
+  }, [link?.linkId, startShare, t]);
 
   if (profile === undefined || link === undefined) return <Screen><P>{t('flow.kind.loading')}</P></Screen>;
   if (profile && profile.ageStatus === 'adult') return <Redirect href="/dashboard" />;
@@ -51,6 +75,7 @@ export default function KindHome() {
   const shareLine = names.length > 1
     ? t('flow.kind.shared', { names: names.join(', ') })
     : t('flow.kind.sharedOne', { name: names[0] || link.parentName });
+  const sharingNow = !!sharingId && (!shareSid || sharingId === shareSid);
 
   const onArrived = async (place: 'home' | 'school') => {
     setBusy(place); setErr(null); setMsg(null);
@@ -79,6 +104,12 @@ export default function KindHome() {
     <Screen>
       <H1>{t('flow.kind.title')}</H1>
       <Notice kind="warn">{shareLine} {t('flow.kind.whileOpen')}</Notice>
+      {(shareFailed || (link.sharing && !sharingNow)) && (
+        <>
+          <Notice kind="danger">{t('fix.kindNotSharing')}</Notice>
+          <Button title={t('fix.kindShareRetry')} variant="secondary" onPress={() => { void beginShare(); }} />
+        </>
+      )}
       <Button title="SOS" variant="danger" onPress={() => router.push({ pathname: '/sos', params: link.sessionId ? { sessionId: link.sessionId } : {} })}
         hint={t('flow.kind.sosHint', { number: emergencyDigits })} />
       <Button title={t('flow.kind.home')} variant="success" onPress={() => { void onArrived('home'); }} loading={busy === 'home'} disabled={!!busy} />

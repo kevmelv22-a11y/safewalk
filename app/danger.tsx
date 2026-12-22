@@ -13,7 +13,6 @@ import { Screen, Button, Notice, P, H1 } from '../src/components/ui';
 import { OfflineSmsPrompt } from '../src/components/OfflineSmsPrompt';
 import { ConnectionBanner } from '../src/components/ConnectionBanner';
 import { PinPad } from '../src/components/PinPad';
-import { startAlarm } from '../src/lib/dangerAlarm';
 import { getConsentedLocation } from '../src/lib/locationOnce';
 import { enqueueIncidentPing } from '../src/lib/incidentQueue';
 import { setSharingCadence } from '../src/lib/location';
@@ -58,20 +57,9 @@ export default function Danger() {
   const [recActive, setRecActive] = useState(false);
   const [recNote, setRecNote] = useState<string | null>(null);
   const [offlineHint, setOfflineHint] = useState(false);
-  const alarm = useRef<{ stop: () => Promise<void> } | null>(null);
   const startedRec = useRef(false);
   const strobeOn = !!(active?.torchRequested && pinStatus?.torchStrobeOptIn && Platform.OS !== 'web');
   const iid = (incidentId || active?._id) as Id<'incidents'> | undefined;
-
-  useEffect(() => {
-    if (silent) return;
-    let alive = true;
-    (async () => {
-      alarm.current = await startAlarm();
-      if (!alive) await alarm.current.stop();
-    })();
-    return () => { alive = false; alarm.current?.stop(); };
-  }, [silent]);
 
   useEffect(() => {
     void setSharingCadence('alarm');
@@ -168,7 +156,7 @@ export default function Danger() {
           return verify({ pin, purpose: 'unlock_danger', incidentId: iid, ...loc });
         },
         stopRecorder,
-        stopAlarm: async () => { await alarm.current?.stop(); setTorch(false); },
+        stopAlarm: async () => { setTorch(false); },
         classifyError: (e) => {
           const msg = errorNl(e);
           if (/RATE_LIMITED/.test(String(e)) || msg.includes('Te veel')) return 'rate_limited';

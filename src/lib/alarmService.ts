@@ -1,9 +1,8 @@
 /**
  * Referentietelling voor de Android-alarmvoorgronddienst (type mediaPlayback).
  *
- * Er kunnen tegelijk meerdere alarmspelers actief zijn (AlarmGuard in de layout en het
- * gevaarscherm). De dienst + vaste melding "SafeWalk-alarm actief" moet blijven zolang
- * minstens één alarm klinkt, en verdwijnen zodra het laatste alarm stopt.
+ * AlarmGuard in de root-layout is de enige alarmspeler. De dienst + vaste melding
+ * "SafeWalk-alarm actief" blijft zolang dat alarm klinkt.
  */
 export type AlarmServiceNative = {
   start: () => boolean;

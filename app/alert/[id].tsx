@@ -32,9 +32,9 @@ export default function AlertDetail() {
       {!data.isOwner && head.explain ? <P muted>{head.explain}</P> : null}
       {a.status === 'cancelled' && <Notice kind="ok">{i18n.t('ui.alertFalse')}</Notice>}
       <Card>
-        <P>Gemeld: {new Date(a._creationTime).toLocaleString('nl-NL')}</P>
+        <P>{i18n.t('fix.alertReported', { when: new Date(a._creationTime).toLocaleString(i18n.language) })}</P>
         {a.lat !== undefined ? <>
-          <P muted>Laatst bekende locatie ({timeAgo(a.locationAt)}) · {accuracyLabel(a.accuracyM)}</P>
+          <P muted>{i18n.t('fix.alertLastLoc', { age: timeAgo(a.locationAt), accuracy: accuracyLabel(a.accuracyM) })}</P>
           <Button title={i18n.t('ui.alertMaps')} variant="secondary" onPress={() => Linking.openURL(`https://maps.google.com/?q=${a.lat},${a.lng}`)} />
         </> : <P muted>{i18n.t('ui.alertNoLoc')}</P>}
         {a.kind === 'missed_check_in' && deviceStatusLine(a) ? <P muted>📱 {deviceStatusLine(a)}</P> : null}

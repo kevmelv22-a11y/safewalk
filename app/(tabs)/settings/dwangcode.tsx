@@ -63,12 +63,8 @@ export default function DuressCode() {
   return (
     <Screen>
       <H1>{i18n.t('ui.duressTitle')}</H1>
-      <Notice kind="warn">
-        Een dwangcode is een tweede code, anders dan je veiligheidscode. Als je die invoert waar je anders het alarm stopt of “veilig aangekomen” bevestigt, lijkt de app gestopt. Tegelijk gaat er stil een SOS naar je vertrouwde contacten en naar kijkers van een meekijklink, met je laatst bekende locatie als die bekend is.
-      </Notice>
-      <P muted>
-        Het alarmgeluid stopt, en bij “veilig aangekomen” verdwijnt de reis van jouw dashboard (inclusief de melding “SafeWalk deelt je locatie”). Live updates kunnen daardoor stoppen, zodat je telefoon er gewoon uitziet. Kijkers houden de SOS en de laatst bekende locatie. SafeWalk is geen hulpdienst en garandeert niet dat meldingen aankomen.
-      </P>
+      <Notice kind="warn">{i18n.t('fix.duressWarn')}</Notice>
+      <P muted>{i18n.t('fix.duressBody')}</P>
       {status?.duressSet && <Notice kind="info">{i18n.t('ui.duressExists')}</Notice>}
       {step === 'current' && (
         <PinPad title={i18n.t('ui.duressCurrent')} error={err} busy={busy} onForgot={() => router.push('/settings/pin-herstel')}

@@ -9,6 +9,7 @@ import {
   requireAdult, requireAdultOrLinkedChild, requireUser, sessionOpen, sha256Hex,
 } from './lib';
 import { closeSession } from './sessions';
+import { childArrivedPush, childLinkedPush, childSharePush } from './pushText';
 
 const H = 3600_000;
 const INVITE_TTL_MS = 30 * 60_000;
@@ -79,6 +80,7 @@ export const acceptInvite = mutation({
       kind: 'arrived_safe', recipients: [invite.parentId],
       title: `${childName} is gekoppeld`,
       body: `${childName} heeft je koppelcode gebruikt. Kindermodus staat klaar. Je kunt de koppeling altijd intrekken.`,
+      localize: (lang) => childLinkedPush(lang, childName),
     });
     return { linkId: invite._id };
   },
@@ -186,6 +188,8 @@ export const startShare = mutation({
       kind: 'trip_started', sessionId: id, recipients: [childLink.parentId],
       title: `${name} deelt locatie`,
       body: `${name} deelt nu locatie met je, zolang SafeWalk op de telefoon loopt of de zichtbare locatiemelding aanstaat. Geen 24-uurs achtergrondlocatie.`,
+      localize: (lang) => childSharePush(lang, name),
+      data: { linkId: childLink._id },
     });
     await audit(ctx, uid, 'child.share', id);
     return id;
@@ -225,6 +229,8 @@ export const arrived = mutation({
       body: maps
         ? `${name} geeft aan veilig ${where} te zijn aangekomen. Locatie: ${maps}. SafeWalk belt niet 112.`
         : `${name} geeft aan veilig ${where} te zijn aangekomen. SafeWalk belt niet 112.`,
+      localize: (lang) => childArrivedPush(lang, name, a.place === 'home', maps),
+      data: { linkId: childLink._id },
     });
     await audit(ctx, uid, 'child.arrived', alertId, { place: a.place });
     return alertId;

@@ -17,7 +17,6 @@ import { sharingMode, startSharing, untilFor } from '../../src/lib/location';
 import { localNotify } from '../../src/lib/notifications';
 import { acceptDisclosure, disclosureAccepted } from '../../src/lib/liveDisclosure';
 import { tripLinkMessage } from '../../src/lib/composer';
-import { CODE_HINT, LINK_KEY_WARNING, LINK_ONLY_HINT, VIEWER_ALERTS_HINT } from '../../src/content/liveSharing';
 import { LINK_DURATIONS, type LinkDuration } from '../../convex/liveShare';
 import { SHARE_DURATIONS, type ShareDuration, shareExpiry } from '../../convex/longShare';
 import { useLocale } from '../../src/i18n/provider';

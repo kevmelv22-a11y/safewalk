@@ -3,8 +3,8 @@ import type { Id } from './_generated/dataModel';
 import { queuePush, mapsLink } from './notify';
 import { displayName } from './lib';
 import { fenceTransition, isInsideFence } from './geofence';
-
-const FENCE_COOLDOWN_MS = 5 * 60_000;
+import { FENCE_COOLDOWN_MS, fenceCooldownBlocks } from './fenceCooldown';
+import { geofencePush } from './pushText';
 
 /**
  * Controleert thuis/school-zones van een kind na een nieuw locatiepunt.
@@ -22,9 +22,13 @@ export async function applyChildGeofences(
   for (const f of fences) {
     const inside = isInsideFence({ lat: opts.lat, lng: opts.lng }, f);
     const ev = fenceTransition(f.lastInside, inside);
-    await ctx.db.patch(f._id, { lastInside: inside, ...(ev ? { lastEventAt: now } : {}) });
-    if (!ev) continue;
-    if (f.lastEventAt !== undefined && now - f.lastEventAt < FENCE_COOLDOWN_MS) continue;
+    if (!ev) {
+      if (f.lastInside !== inside) await ctx.db.patch(f._id, { lastInside: inside });
+      continue;
+    }
+    // Cooldown vóór lastInside bijwerken: een echte overgang blijft zichtbaar voor de volgende poging.
+    if (fenceCooldownBlocks(f.lastEventAt, now)) continue;
+    await ctx.db.patch(f._id, { lastInside: inside, lastEventAt: now });
     const kind = ev === 'enter' ? 'geofence_enter' as const : 'geofence_leave' as const;
     const where = f.label || (f.kind === 'home' ? 'thuis' : 'school');
     const title = ev === 'enter' ? `${name} is bij ${where} aangekomen` : `${name} heeft ${where} verlaten`;
@@ -38,7 +42,8 @@ export async function applyChildGeofences(
     });
     await queuePush(ctx, {
       kind, alertId, sessionId: opts.sessionId, recipients: [f.parentId],
-      title, body,
+      title, body, data: { linkId: opts.linkId },
+      localize: (lang) => geofencePush(lang, name, where, ev === 'enter', link),
     });
   }
 }

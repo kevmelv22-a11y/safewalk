@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { i18n } from '../i18n';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';

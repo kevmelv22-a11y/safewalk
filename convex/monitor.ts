@@ -1,7 +1,7 @@
 import { internalMutation, type MutationCtx } from './_generated/server';
 import type { Id } from './_generated/dataModel';
 import { queuePush, mapsLink } from './notify';
-import { checkInAsk, missedOwner, missedViewers, notLivePush } from './pushText';
+import { checkInAsk, missedOwner, missedViewers, motionCheckPush, notLivePush } from './pushText';
 import { closeSession } from './sessions';
 import { detectSignals, signalText, COOLDOWN_MS } from './motion';
 import { deviceStatusLine } from './deviceStatus';
@@ -46,7 +46,7 @@ export const checkDeadlines = internalMutation({ args: {}, handler: async (ctx) 
     for (const kind of kinds) {
       if (recent.some((r) => r.kind === kind)) continue;
       await ctx.db.insert('motionSignals', { sessionId: s._id, userId: s.userId, kind, status: 'open' });
-      await queuePush(ctx, { kind: 'motion_check', sessionId: s._id, recipients: [s.userId], title: 'Extra check-in', body: signalText[kind] + ' Open SafeWalk om te bevestigen.' });
+      await queuePush(ctx, { kind: 'motion_check', sessionId: s._id, recipients: [s.userId], title: 'Extra check-in', body: signalText[kind] + ' Open SafeWalk om te bevestigen.', localize: (lang) => motionCheckPush(lang, kind) });
     }
   }
 
