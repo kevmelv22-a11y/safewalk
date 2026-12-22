@@ -27,6 +27,7 @@ import { paramsFromNotificationData } from '../src/lib/fakeCall';
 import { openRingOnce } from '../src/lib/fakeCallRunner';
 import { HomeCheckInBoundary, HomeCheckInKeeper } from '../src/lib/homeCheckInKeeper';
 import { KeyboardDoneBar } from '../src/components/KeyboardDoneBar';
+import { routeFromPushData } from '../src/lib/pushRoute';
 
 function PurchasesBootstrap() {
   const status = useQuery(api.billing.status);
@@ -78,17 +79,13 @@ function RootNavigation() {
     });
     void vol;
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
-      const d = r.notification.request.content.data as { type?: string; sessionId?: string; alertId?: string; homeCheckInId?: string };
+      const d = r.notification.request.content.data as { type?: string; sessionId?: string; alertId?: string; homeCheckInId?: string; linkId?: string };
       const action = r.actionIdentifier;
       if (action === 'QUICK_PING') { openQuickPing(); return; }
       const fake = paramsFromNotificationData(d);
       if (fake) { openRingOnce(() => router.push({ pathname: '/fake-call-ring', params: fake })); return; }
-      if (typeof d.homeCheckInId === 'string' && d.homeCheckInId) { router.push(`/check-in/${d.homeCheckInId}`); return; }
-      if ((d.type === 'sos' || d.type === 'missed_check_in') && d.alertId) router.push(`/alert/${d.alertId}`);
-      else if (d.type === 'check_in' && d.sessionId) router.push(`/session/${d.sessionId}`);
-      else if (d.type === 'unsafe' || d.type === 'wrong_pin' || d.type === 'come_quick') {
-        if (d.alertId) router.push(`/alert/${d.alertId}`);
-      }
+      const route = routeFromPushData(d);
+      if (route.kind === 'path') router.push(route.href as never);
     });
     // Ingeplande nep-oproep terwijl de app open is: meteen het belscherm (de melding zelf wordt niet getoond).
     const received = Notifications.addNotificationReceivedListener((n) => {

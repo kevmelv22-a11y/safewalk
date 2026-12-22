@@ -95,7 +95,7 @@ export default function NewSession() {
     let shared = true;
     try { await startSharing(id, { until: untilFor(arrival.getTime() + 2 * 3600_000) }); }
     catch { shared = false; } // reisscherm toont dan "niet gedeeld" + knop om te hervatten
-    await scheduleCheckInReminder(arrival).catch(() => {});
+    await scheduleCheckInReminder(arrival, id).catch(() => {});
     await localNotify(kind === 'timer' ? i18n.t('ui.notifyTimer') : i18n.t('ui.notifyTrip'), !shared
       ? i18n.t('ui.notifyNoPerm')
       : sharingMode() === 'background'

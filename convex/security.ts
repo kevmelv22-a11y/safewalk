@@ -5,31 +5,15 @@ import { getAuthSessionId, getAuthUserId } from '@convex-dev/auth/server';
 import { Scrypt } from 'lucia';
 import { audit, displayName, fail, rateLimit, requireAdult, requireUser, sha256Hex } from './lib';
 import { queuePush, mapsLink } from './notify';
-import { pinResetPush } from './pushText';
+import { arrivedSafePush, pinResetPush, wrongPinPush } from './pushText';
 import { isValidSafetyCode } from './safetyCode';
 import { emitSos } from './sos';
 import { closeSession } from './sessions';
-
-const PBKDF2_ITERS = 210_000;
+import { derivePinHash, PBKDF2_ITERS, timingSafeEqualHex } from './pinCrypto';
 
 /** Zelfde regels als de client. Geen trim of case-fold: de hash is van de exacte string. */
 function isValidPin(pin: string) {
   return isValidSafetyCode(pin);
-}
-
-function timingSafeEqualHex(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let x = 0;
-  for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return x === 0;
-}
-
-async function derivePinHash(pin: string, saltHex: string) {
-  const enc = new TextEncoder();
-  const salt = new Uint8Array(saltHex.match(/.{1,2}/g)!.map((h) => parseInt(h, 16)));
-  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: PBKDF2_ITERS, hash: 'SHA-256' }, keyMaterial, 256);
-  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function newSaltHex() {
@@ -249,6 +233,7 @@ export const verifyPin = mutation({
           body: link
             ? `Er is een melding verstuurd met een fout wachtwoord. Locatie: ${link}`
             : `Er is een melding verstuurd met een fout wachtwoord.`,
+          localize: (lang) => wrongPinPush(lang, name, link),
         });
       }
       await audit(ctx, uid, 'security.pin_wrong', alertId, { purpose: a.purpose, hadLocation: !!fresh, recipients: contacts.length });
@@ -322,6 +307,7 @@ export const verifyPin = mutation({
           kind: 'arrived_safe', alertId, sessionId: a.sessionId, recipients: contacts.map((c) => c.contactId),
           title: `✅ ${name} is veilig aangekomen`,
           body: `${name} heeft bevestigd veilig te zijn aangekomen (PIN geverifieerd).`,
+          localize: (lang) => arrivedSafePush(lang, name),
         });
       }
       await audit(ctx, uid, 'incident.arrived_safe', alertId);

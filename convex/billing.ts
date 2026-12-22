@@ -6,6 +6,7 @@ import { activeGrant, activeStaffGrant, audit, isPremium, isStorePremium } from 
 
 export const ENTITLEMENT = 'premium';
 const GRANT = new Set(['INITIAL_PURCHASE', 'RENEWAL', 'UNCANCELLATION', 'PRODUCT_CHANGE', 'NON_RENEWING_PURCHASE', 'SUBSCRIPTION_EXTENDED', 'TEMPORARY_ENTITLEMENT_GRANT', 'CANCELLATION', 'BILLING_ISSUE']);
+const REVOKE = new Set(['REFUND', 'REVOKE', 'SUBSCRIPTION_PAUSED']);
 
 type RcEvent = { id: string; type: string; app_user_id?: string; original_app_user_id?: string; aliases?: string[]; entitlement_ids?: string[] | null; entitlement_id?: string | null; expiration_at_ms?: number | null };
 
@@ -21,7 +22,7 @@ export const applyEvent = internalMutation({ args: { event: v.any() }, handler: 
   const ents = e.entitlement_ids ?? (e.entitlement_id ? [e.entitlement_id] : []);
   const sub = await ctx.db.query('subscriptions').withIndex('by_user', (q) => q.eq('userId', userId)).first();
   let patch: { tier: 'free' | 'premium'; expiresAt?: number } | null = null;
-  if (e.type === 'EXPIRATION' && ents.includes(ENTITLEMENT)) patch = { tier: 'free', expiresAt: undefined };
+  if ((e.type === 'EXPIRATION' || REVOKE.has(e.type)) && (ents.includes(ENTITLEMENT) || ents.length === 0)) patch = { tier: 'free', expiresAt: undefined };
   else if (GRANT.has(e.type) && ents.includes(ENTITLEMENT)) patch = { tier: 'premium', expiresAt: e.expiration_at_ms ?? undefined };
   if (!patch) return 'ignored';
   if (sub) await ctx.db.patch(sub._id, { ...patch, provider: 'revenuecat' });

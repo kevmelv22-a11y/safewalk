@@ -13,8 +13,8 @@ import { mapsQueryUrl, validCoords } from '../../src/lib/coords';
 import { errorNl } from '../../src/lib/convex';
 
 function when(ts: number | null) {
-  if (!ts) return 'onbekend';
-  return new Date(ts).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  if (!ts) return i18n.t('fix.parentUnknown');
+  return new Date(ts).toLocaleString(i18n.language, { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 export default function OuderKind() {

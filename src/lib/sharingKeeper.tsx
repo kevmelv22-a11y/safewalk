@@ -48,9 +48,9 @@ export function SharingKeeper() {
   useEffect(() => {
     const action = keeperAction(serverActive, local);
     if (action === 'ensure' && serverActive) void ensureSharing(serverActive, expiresAt ? untilFor(expiresAt) : undefined);
-    else if (action === 'stop') void stopSharing();
+    else if (action === 'stop') { void stopSharing(); void import('./notifications').then((m) => m.cancelReminders()); }
     // Geen open reis op de server: een achtergebleven achtergrondtaak (na herstart) direct stoppen.
-    if (serverActive === null) void stopOrphanedBackground();
+    if (serverActive === null) { void stopOrphanedBackground(); void import('./notifications').then((m) => m.cancelReminders()); }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- expiresAt apart hieronder; hier alleen op reis/watcher/voorgrond reageren
   }, [serverActive, local, foregroundTick]);
 

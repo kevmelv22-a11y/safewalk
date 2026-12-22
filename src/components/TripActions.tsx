@@ -9,20 +9,21 @@ type Props = {
   onUnsafe: () => Promise<void> | void;
   onCome: () => Promise<void> | void;
   onSafe: () => Promise<void> | void;
+  onError?: (error: unknown) => void;
   disabled?: boolean;
 };
 
 /** Three large actions after a trip has started. Alerting actions wait 5 seconds so a stray tap can be undone. */
-export function TripActions({ onUnsafe, onCome, onSafe, disabled }: Props) {
+export function TripActions({ onUnsafe, onCome, onSafe, onError, disabled }: Props) {
   const { t } = useTranslation();
   const [pending, setPending] = useState<Kind | null>(null);
   const [left, setLeft] = useState(5);
   const [busy, setBusy] = useState<Kind | null>(null);
   const fired = useRef(false);
   // Het reisscherm rendert elke seconde opnieuw. Nieuwe callbacks mogen de aftel-timer niet resetten.
-  const actions = useRef({ onUnsafe, onCome, onSafe });
+  const actions = useRef({ onUnsafe, onCome, onSafe, onError });
   useEffect(() => {
-    actions.current = { onUnsafe, onCome, onSafe };
+    actions.current = { onUnsafe, onCome, onSafe, onError };
   });
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export function TripActions({ onUnsafe, onCome, onSafe, disabled }: Props) {
       setPending(null);
       setBusy(kind);
       const run = kind === 'unsafe' ? actions.current.onUnsafe : kind === 'come' ? actions.current.onCome : actions.current.onSafe;
-      void Promise.resolve(run()).catch(() => {}).finally(() => setBusy(null));
+      void Promise.resolve(run()).catch((error) => { actions.current.onError?.(error); }).finally(() => setBusy(null));
       return;
     }
     const timer = setTimeout(() => setLeft((n) => n - 1), 1000);

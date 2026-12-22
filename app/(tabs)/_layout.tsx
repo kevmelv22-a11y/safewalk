@@ -1,10 +1,14 @@
-import { Tabs } from 'expo-router/js-tabs';
+import { Redirect, Tabs } from 'expo-router';
+import { useConvexAuth } from 'convex/react';
+import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { IconGear, IconHome, IconInfo, IconPeople, IconPin } from '../../src/components/dashboard/icons';
 import { AppTabBar } from '../../src/components/navigation/AppTabBar';
 import { TabBarInsetProvider } from '../../src/components/navigation/tabBarInset';
 import { TAB_ROUTES, type TabIconName } from '../../src/components/navigation/tabRoutes';
 import { useTheme } from '../../src/lib/theme';
+import { useProfile } from '../../src/lib/queries';
+import { tabGate, tabGateHref } from '../../src/lib/tabGate';
 
 function TabIcon({ name, color, size }: { name: TabIconName; color: string; size: number }) {
   if (name === 'home') return <IconHome color={color} size={size} />;
@@ -17,6 +21,18 @@ function TabIcon({ name, color, size }: { name: TabIconName; color: string; size
 export default function TabLayout() {
   const theme = useTheme();
   const { t } = useTranslation();
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const profile = useProfile();
+  const gate = tabGate({
+    authLoading: isLoading,
+    isAuthenticated,
+    profileLoading: isAuthenticated && profile === undefined,
+    ageStatus: profile?.ageStatus,
+    onboardingDone: profile?.onboardingDone,
+  });
+  if (gate === 'wait') return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator /></View>;
+  const href = tabGateHref(gate);
+  if (href) return <Redirect href={href} />;
   const titleFor = (name: (typeof TAB_ROUTES)[number]['name']) => {
     if (name === 'dashboard') return t('screens.dashboard');
     if (name === 'nieuwe-reis') return t('screens.newTrip');

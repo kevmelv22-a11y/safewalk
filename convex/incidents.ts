@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { audit, displayName, fail, randomToken, rateLimit, requireAdult, requireUser, sha256Hex } from './lib';
 import { queuePush, mapsLink } from './notify';
+import { comeQuickPush, unsafePush } from './pushText';
 
 const DEFAULT_SHARE_TTL = 2 * 60 * 60_000;
 
@@ -104,6 +105,7 @@ export const startUnsafe = mutation({
         body: maps
           ? `${name} heeft "Ik voel me niet veilig" geactiveerd. Locatie: ${maps}.${trackHint} SafeWalk belt niet 112.`
           : `${name} heeft "Ik voel me niet veilig" geactiveerd. Geen recente locatie.${trackHint} SafeWalk belt niet 112.`,
+        localize: (lang) => unsafePush(lang, name, maps, trackHint),
       });
     }
     await audit(ctx, uid, 'incident.unsafe', incidentId, { recipients: contacts.length, torch: torchOk, share: !!shareToken });
@@ -147,6 +149,7 @@ export const comeQuick = mutation({
         body: link
           ? `${name} vraagt je snel te komen. Locatie: ${link}. SafeWalk belt niet 112.`
           : `${name} vraagt je snel te komen. Geen recente locatie. SafeWalk belt niet 112.`,
+        localize: (lang) => comeQuickPush(lang, name, link),
       });
     }
     await audit(ctx, uid, 'incident.come_quick', alertId, { recipients: contacts.length });
