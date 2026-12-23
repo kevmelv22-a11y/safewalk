@@ -11,22 +11,76 @@ export function purchaseConfigureAction(
   return state.sdkReady ? 'login' : 'configure';
 }
 
-export type OfferingShape<P> = {
-  current: null | {
-    monthly: P | null;
-    annual?: P | null;
-    availablePackages: readonly P[];
-  };
+export type PackageLike = {
+  identifier?: string;
+  packageType?: string;
+  product?: { identifier?: string; subscriptionPeriod?: string | null } | null;
 };
 
+export type OfferingCurrent<P> = {
+  monthly: P | null;
+  annual?: P | null;
+  availablePackages: readonly P[];
+};
+
+export type OfferingShape<P> = {
+  current: null | OfferingCurrent<P>;
+  all?: Record<string, OfferingCurrent<P>> | null;
+};
+
+function offeringHasPackages<P>(offering: OfferingCurrent<P> | null | undefined): offering is OfferingCurrent<P> {
+  if (!offering) return false;
+  return !!(offering.monthly || offering.annual || offering.availablePackages.length);
+}
+
 /**
- * Maand- en jaarpakket uit het huidige aanbod. Ontbreekt het jaarpakket (nog niet aangemaakt in RevenueCat/Play),
- * dan is annual null en toont de app gewoon alleen het maandabonnement.
+ * Huidig aanbod, anders `default`, anders het eerste aanbod met pakketten.
+ * Een leeg `current` mag een gevuld `default` niet blokkeren.
+ */
+export function resolveOffering<P>(offerings: OfferingShape<P>): OfferingCurrent<P> | null {
+  if (offeringHasPackages(offerings.current)) return offerings.current;
+  const all = offerings.all ?? {};
+  if (offeringHasPackages(all.default)) return all.default;
+  for (const offering of Object.values(all)) {
+    if (offeringHasPackages(offering)) return offering;
+  }
+  return offerings.current ?? all.default ?? null;
+}
+
+function asPackage(pkg: unknown): PackageLike {
+  return pkg && typeof pkg === 'object' ? pkg as PackageLike : {};
+}
+
+function matchesPlan(pkg: unknown, plan: 'monthly' | 'annual'): boolean {
+  const p = asPackage(pkg);
+  const id = (p.identifier ?? '').toLowerCase();
+  const type = (p.packageType ?? '').toUpperCase();
+  const product = (p.product?.identifier ?? '').toLowerCase();
+  const period = (p.product?.subscriptionPeriod ?? '').toUpperCase();
+  if (plan === 'monthly') {
+    return id === '$rc_monthly' || type === 'MONTHLY' || /(?:^|[._:-])monthly$/.test(product) || period === 'P1M';
+  }
+  return id === '$rc_annual' || type === 'ANNUAL' || /(?:^|[._:-])(yearly|annual)$/.test(product) || period === 'P1Y';
+}
+
+function findPlan<P>(packages: readonly P[], plan: 'monthly' | 'annual'): P | null {
+  return packages.find((pkg) => matchesPlan(pkg, plan)) ?? null;
+}
+
+/**
+ * Maand- en jaarpakket uit het huidige aanbod.
+ * Eerst `$rc_monthly` / `$rc_annual` (convenience-velden), daarna dezelfde identifiers,
+ * packageType en product-id in `availablePackages`. Ontbreekt het jaarpakket, dan is annual null.
  */
 export function selectPlans<P>(offerings: OfferingShape<P>): { monthly: P | null; annual: P | null } {
-  const c = offerings.current;
+  const c = resolveOffering(offerings);
   if (!c) return { monthly: null, annual: null };
-  return { monthly: c.monthly ?? null, annual: c.annual ?? null };
+  const monthly = c.monthly ?? findPlan(c.availablePackages, 'monthly');
+  const annual = c.annual ?? findPlan(c.availablePackages, 'annual');
+  if (!monthly && !annual && c.availablePackages.length === 1) {
+    return { monthly: c.availablePackages[0] ?? null, annual: null };
+  }
+  return { monthly: monthly ?? null, annual: annual ?? null };
 }
 
 export type OfferingLoad<P> =
@@ -35,14 +89,20 @@ export type OfferingLoad<P> =
   | { state: 'error'; reason: 'timeout' | 'not_configured' | 'unavailable' | 'failed'; detail: string };
 
 export function selectCurrentPackage<P>(offerings: OfferingShape<P>): P | null {
-  const current = offerings.current;
+  const current = resolveOffering(offerings);
   if (!current) return null;
   if (current.monthly) return current.monthly;
+  const monthly = findPlan(current.availablePackages, 'monthly');
+  if (monthly) return monthly;
+  if (current.annual) return current.annual;
+  const annual = findPlan(current.availablePackages, 'annual');
+  if (annual) return annual;
   return current.availablePackages[0] ?? null;
 }
 
 export function classifyOfferings<P>(offerings: OfferingShape<P>): OfferingLoad<P> {
-  if (!offerings.current) return { state: 'empty', reason: 'no_current_offering' };
+  const current = resolveOffering(offerings);
+  if (!current) return { state: 'empty', reason: 'no_current_offering' };
   const pkg = selectCurrentPackage(offerings);
   if (!pkg) return { state: 'empty', reason: 'no_packages' };
   return { state: 'ready', pkg };

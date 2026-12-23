@@ -8,6 +8,13 @@ export function storeForPlatform(os: string) {
   return null;
 }
 
+/** Winkelpagina om een lopend abonnement te beheren of op te zeggen. */
+export function manageSubscriptionsUrl(os: string): string | null {
+  if (os === 'ios') return 'https://apps.apple.com/account/subscriptions';
+  if (os === 'android') return 'https://play.google.com/store/account/subscriptions?package=nl.safewalk.app';
+  return null;
+}
+
 export function storeForUserAgent(userAgent: string) {
   if (/iPhone|iPad|iPod/i.test(userAgent)) return storeForPlatform('ios');
   if (/Android/i.test(userAgent)) return storeForPlatform('android');

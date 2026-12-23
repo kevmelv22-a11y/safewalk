@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import Purchases, { LOG_LEVEL, PurchasesPackage } from 'react-native-purchases';
+import Purchases, { LOG_LEVEL, PurchasesOfferings, PurchasesPackage } from 'react-native-purchases';
 import { classifyOfferings, classifyStoreError, OFFERING_TIMEOUT_MS, purchaseConfigureAction, selectPlans, withTimeout } from './offeringLoad';
 import { resolvePurchaseKey } from './purchaseKey';
 
@@ -54,18 +54,33 @@ export type PremiumOfferingResult =
   | { state: 'empty'; reason: 'no_current_offering' | 'no_packages'; testStore: boolean }
   | { state: 'error'; reason: 'timeout' | 'not_configured' | 'unavailable' | 'failed'; detail: string; testStore: boolean };
 
+async function fetchOfferings(refresh: boolean): Promise<PurchasesOfferings> {
+  if (!refresh) return Purchases.getOfferings();
+  // Opnieuw proberen: cache van klantinfo legen en aanbod opnieuw laten ophalen.
+  await Purchases.invalidateCustomerInfoCache().catch(() => {});
+  try {
+    return await Purchases.syncAttributesAndOfferingsIfNeeded();
+  } catch {
+    return Purchases.getOfferings();
+  }
+}
+
 /** Wacht op configure, daarna maximaal 12s op het huidige aanbod. Geen fallback-prijs. */
-export async function loadPremiumOffering(userId: string): Promise<PremiumOfferingResult> {
+export async function loadPremiumOffering(userId: string, opts?: { refresh?: boolean }): Promise<PremiumOfferingResult> {
   if (!purchasesEnabled || decision.mode === 'disabled') {
     return { state: 'disabled', reason: decision.mode === 'disabled' ? decision.reason : 'no_key' };
   }
   const testStore = decision.mode === 'test_store';
   try {
     await configurePurchases(userId);
-    const offerings = await withTimeout(Purchases.getOfferings(), OFFERING_TIMEOUT_MS);
+    const offerings = await withTimeout(fetchOfferings(!!opts?.refresh), OFFERING_TIMEOUT_MS);
     const classified = classifyOfferings<PurchasesPackage>(offerings);
     if (classified.state !== 'ready') return { ...classified, testStore };
-    return { ...classified, ...selectPlans<PurchasesPackage>(offerings), testStore };
+    const plans = selectPlans<PurchasesPackage>(offerings);
+    const monthly = plans.monthly;
+    const annual = plans.annual;
+    const pkg = monthly ?? annual ?? classified.pkg;
+    return { state: 'ready', pkg, monthly, annual, testStore };
   } catch (error) {
     return { ...classifyStoreError(error), testStore };
   }

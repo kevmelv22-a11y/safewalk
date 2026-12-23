@@ -106,11 +106,12 @@ describe('Premium-scherm: jaarabonnement en proefperiode uit de winkel', () => {
     expect(selectPlans({ current: { monthly: m, availablePackages: [m] } })).toEqual({ monthly: m, annual: null });
     expect(selectPlans({ current: { monthly: m, annual: y, availablePackages: [m, y] } })).toEqual({ monthly: m, annual: y });
     expect(selectPlans({ current: null })).toEqual({ monthly: null, annual: null });
+    expect(selectPlans({ current: { monthly: null, annual: null, availablePackages: [m] } })).toEqual({ monthly: m, annual: null });
     expect(defaultPlan(true, true)).toBe('annual'); expect(defaultPlan(false, true)).toBe('monthly'); expect(defaultPlan(false, false)).toBeNull();
   });
   it('knop en kleine lettertjes', () => {
     expect(ctaLabel('annual', yearAndroidTrial)).toBe('Start 7 dagen gratis');
-    expect(ctaLabel('monthly', month)).toBe('Word Premium – € 2,99/maand');
+    expect(ctaLabel('monthly', month)).toBe('Start SafeWalk Premium · € 2,99 / maand');
     expect(renewalNote('annual', yearAndroidTrial)).toMatch(/Na 7 dagen gratis betaal je € 24,99 per jaar/);
     expect(renewalNote('monthly', month)).toMatch(/opzeggen kan altijd/);
   });

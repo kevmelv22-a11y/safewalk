@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import { classifyOfferings, classifyStoreError, purchaseConfigureAction, sanitizeStoreError, selectCurrentPackage, withTimeout } from '../src/lib/offeringLoad';
+import { classifyOfferings, classifyStoreError, purchaseConfigureAction, sanitizeStoreError, selectCurrentPackage, selectPlans, withTimeout } from '../src/lib/offeringLoad';
 import { resolvePurchaseKey } from '../src/lib/purchaseKey';
 import { uiByLang } from '../src/i18n/messages/ui';
 
@@ -13,6 +13,25 @@ describe('aanbod laden', () => {
     expect(classifyOfferings({ current: null })).toEqual({ state: 'empty', reason: 'no_current_offering' });
     expect(classifyOfferings({ current: { monthly: null, availablePackages: [] } })).toEqual({ state: 'empty', reason: 'no_packages' });
     expect(classifyOfferings({ current: { monthly, availablePackages: [monthly] } })).toEqual({ state: 'ready', pkg: monthly });
+  });
+
+  test('pakt $rc_annual/$rc_monthly uit availablePackages en valt terug op default-aanbod', () => {
+    const monthPkg = { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'safewalk_premium_monthly' } };
+    const yearPkg = { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'safewalk_premium_yearly' } };
+    expect(selectPlans({
+      current: { monthly: null, annual: null, availablePackages: [monthPkg, yearPkg] },
+    })).toEqual({ monthly: monthPkg, annual: yearPkg });
+    expect(selectPlans({
+      current: { monthly: null, annual: null, availablePackages: [{ identifier: 'custom', packageType: 'CUSTOM', product: { identifier: 'safewalk_premium:yearly' } }] },
+    }).annual?.product?.identifier).toBe('safewalk_premium:yearly');
+    expect(classifyOfferings({
+      current: null,
+      all: { default: { monthly: monthPkg, annual: yearPkg, availablePackages: [monthPkg, yearPkg] } },
+    })).toEqual({ state: 'ready', pkg: monthPkg });
+    expect(selectCurrentPackage({
+      current: { monthly: null, annual: null, availablePackages: [] },
+      all: { default: { monthly: monthPkg, annual: yearPkg, availablePackages: [monthPkg, yearPkg] } },
+    })).toBe(monthPkg);
   });
 
   test('timeout en niet-gestarte module zijn eindige fouten; sleutels gaan uit de tekst', async () => {
@@ -34,8 +53,9 @@ describe('aanbod laden', () => {
     const src = readFileSync('app/premium.tsx', 'utf8');
     expect(src).not.toContain('€2,99');
     expect(src).toContain('priceString');
-    expect(src).toContain("i18n.t('ui.premReload')");
+    expect(src).toContain("i18n.t('paywall.retry')");
     expect(src).toContain("i18n.t('ui.premTest')");
+    expect(src).toContain('loadPremiumOffering(userId, { refresh: attempt > 0 })');
     expect(uiByLang.nl.premReload.toLowerCase()).toContain('opnieuw laden');
     expect(uiByLang.nl.premTest).toBe('Testabonnement — geen echte betaling.');
   });
