@@ -53,9 +53,15 @@ describe('aanbod laden', () => {
     const src = readFileSync('app/premium.tsx', 'utf8');
     expect(src).not.toContain('€2,99');
     expect(src).toContain('priceString');
+    expect(src).toContain('annualSavingsPct');
+    expect(src).toContain('yearPerMonthLabel');
+    expect(src).toContain('referral?.remaining');
     expect(src).toContain("i18n.t('paywall.retry')");
     expect(src).toContain("i18n.t('ui.premTest')");
     expect(src).toContain('loadPremiumOffering(userId, { refresh: attempt > 0 })');
+    const paywall = readFileSync('src/components/PremiumPaywall.tsx', 'utf8');
+    expect(paywall).toContain("i18n.t('paywall.designCta'");
+    expect(paywall).not.toContain('Bespaar ');
     expect(uiByLang.nl.premReload.toLowerCase()).toContain('opnieuw laden');
     expect(uiByLang.nl.premTest).toBe('Testabonnement — geen echte betaling.');
   });
