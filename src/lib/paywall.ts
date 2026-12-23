@@ -49,12 +49,12 @@ export function defaultPlan(hasAnnual: boolean, hasMonthly: boolean): Plan | nul
   return null;
 }
 
-/** Knoptekst, bv. "Start 7 dagen gratis" of "Word Premium – €24,99/jaar". */
+/** Knoptekst, bv. "Start 7 dagen gratis" of "Start SafeWalk Premium · €24,99/jaar". */
 export function ctaLabel(plan: Plan, p: ProductLike): string {
   const days = freeTrialDays(p);
   const per = i18n.t(plan === 'annual' ? 'ui.perYear' : 'ui.perMonth');
   if (days) return i18n.t('ui.ctaTrial', { n: days });
-  return i18n.t('ui.ctaBuy', { price: p.priceString, per });
+  return i18n.t('paywall.ctaStartPrice', { price: p.priceString, per });
 }
 
 /** Kleine lettertjes onder de knop: wat je na de proefperiode betaalt en hoe je opzegt. */
