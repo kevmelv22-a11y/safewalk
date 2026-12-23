@@ -2,14 +2,14 @@ import { ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation } from 'convex/react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../convex/_generated/api';
-import type { Id } from '../convex/_generated/dataModel';
-import { Screen, H1, P, Button, Card, Notice } from '../src/components/ui';
-import { InvitePanel } from '../src/components/InvitePanel';
-import { PhoneContactAdder } from '../src/components/PhoneContactAdder';
-import { useContacts } from '../src/lib/queries';
-import { errorNl } from '../src/lib/convex';
-import { confirmAction, showError } from '../src/lib/confirm';
+import { api } from '../../convex/_generated/api';
+import type { Id } from '../../convex/_generated/dataModel';
+import { Screen, H1, P, Button, Card, Notice } from '../../src/components/ui';
+import { InvitePanel } from '../../src/components/InvitePanel';
+import { PhoneContactAdder } from '../../src/components/PhoneContactAdder';
+import { useContacts } from '../../src/lib/queries';
+import { errorNl } from '../../src/lib/convex';
+import { confirmAction, showError } from '../../src/lib/confirm';
 
 export default function Contacts() {
   const { t } = useTranslation();

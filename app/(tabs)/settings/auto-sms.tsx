@@ -1,19 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import { i18n } from '../../src/i18n';
+import { i18n } from '../../../src/i18n';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useQuery } from 'convex/react';
 import { router } from 'expo-router';
-import { api } from '../../convex/_generated/api';
-import { Screen, H1, P, Button, Card, Notice } from '../../src/components/ui';
-import { Toggle } from '../../src/components/Choice';
-import { useProfile } from '../../src/lib/queries';
+import { api } from '../../../convex/_generated/api';
+import { Screen, H1, P, Button, Card, Notice } from '../../../src/components/ui';
+import { Toggle } from '../../../src/components/Choice';
+import { useProfile } from '../../../src/lib/queries';
 import {
   AUTO_SMS_MAX_RECIPIENTS, AUTO_SMS_MAX_ROUNDS, autoSmsAgeOk, getAutoSmsOptIn, getAutoSmsPhones,
   hasSendSmsPermission, requestSendSmsPermission, setAutoSmsOptIn, setAutoSmsPhones,
-} from '../../src/lib/autoSms';
-import { AUTO_SMS_COPY } from '../../src/content/longShare';
-import { e164Digits } from '../../src/lib/composer';
+} from '../../../src/lib/autoSms';
+import { AUTO_SMS_COPY } from '../../../src/content/longShare';
+import { e164Digits } from '../../../src/lib/composer';
 
 export default function AutoSmsSettings() {
   useTranslation();

@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../convex/_generated/api';
-import { Screen, H1, P, Button, Card, Notice } from '../../src/components/ui';
-import { Toggle } from '../../src/components/Choice';
-import { errorNl } from '../../src/lib/convex';
+import { api } from '../../../convex/_generated/api';
+import { Screen, H1, P, Button, Card, Notice } from '../../../src/components/ui';
+import { Toggle } from '../../../src/components/Choice';
+import { errorNl } from '../../../src/lib/convex';
 
 export default function KinderenSettings() {
   const { t } = useTranslation();

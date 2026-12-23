@@ -1,36 +1,38 @@
-import { i18n } from '../src/i18n';
+import { i18n } from '../../src/i18n';
+import { screenshotMode } from '../../src/lib/screenshotMode';
+import { DashboardPreview } from '../../src/components/dashboard/DashboardPreview';
 import { useEffect, useState } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useMutation, useQuery } from 'convex/react';
-import { api } from '../convex/_generated/api';
-import { Card, Notice, Disclaimer, Button } from '../src/components/ui';
-import { ActionButtons } from '../src/components/ActionButtons';
-import { PinPad } from '../src/components/PinPad';
-import { DashboardShell } from '../src/components/dashboard/DashboardShell';
-import { DashboardHeader } from '../src/components/dashboard/DashboardHeader';
-import { StatusPanel } from '../src/components/dashboard/StatusPanel';
-import { TripPanel } from '../src/components/dashboard/TripPanel';
-import { OfflineSmsPrompt } from '../src/components/OfflineSmsPrompt';
-import { NavGrid } from '../src/components/dashboard/NavGrid';
-import { HomeCheckInDash } from '../src/components/HomeCheckInViews';
-import { HomeCheckInBoundary } from '../src/lib/homeCheckInKeeper';
-import { useContacts, useSessions } from '../src/lib/queries';
-import { formatCountdown, pinErrorNl } from '../src/lib/safety';
-import { useNow } from '../src/lib/useLiveLocations';
-import { readConsentedFix } from '../src/lib/locationOnce';
-import { LocationAccessCard } from '../src/components/LocationAccessCard';
-import { errorCode, errorNl } from '../src/lib/convex';
+import { api } from '../../convex/_generated/api';
+import { Card, Notice, Disclaimer, Button } from '../../src/components/ui';
+import { ActionButtons } from '../../src/components/ActionButtons';
+import { PinPad } from '../../src/components/PinPad';
+import { DashboardShell } from '../../src/components/dashboard/DashboardShell';
+import { DashboardHeader } from '../../src/components/dashboard/DashboardHeader';
+import { StatusPanel } from '../../src/components/dashboard/StatusPanel';
+import { TripPanel } from '../../src/components/dashboard/TripPanel';
+import { OfflineSmsPrompt } from '../../src/components/OfflineSmsPrompt';
+import { NavGrid } from '../../src/components/dashboard/NavGrid';
+import { HomeCheckInDash } from '../../src/components/HomeCheckInViews';
+import { HomeCheckInBoundary } from '../../src/lib/homeCheckInKeeper';
+import { useContacts, useSessions } from '../../src/lib/queries';
+import { formatCountdown, pinErrorNl } from '../../src/lib/safety';
+import { useNow } from '../../src/lib/useLiveLocations';
+import { readConsentedFix } from '../../src/lib/locationOnce';
+import { LocationAccessCard } from '../../src/components/LocationAccessCard';
+import { errorCode, errorNl } from '../../src/lib/convex';
 import { useTranslation } from 'react-i18next';
-import { onPressOpenEmergency } from '../src/lib/dial112';
-import { useLocale } from '../src/i18n/provider';
-import { stopSharing } from '../src/lib/location';
+import { onPressOpenEmergency } from '../../src/lib/dial112';
+import { useLocale } from '../../src/i18n/provider';
+import { stopSharing } from '../../src/lib/location';
 
 function clientRef(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export default function Dashboard() {
+function DashboardLive() {
   const { t } = useTranslation();
   const { dialDigits } = useLocale();
   const sessions = useSessions();
@@ -200,7 +202,7 @@ export default function Dashboard() {
         contactCount={myContacts.length}
         countdown={countdown}
         onOpenMine={() => router.push(`/session/${mine!._id}`)}
-        onStartTrip={() => router.push('/session/new')}
+        onStartTrip={() => router.push('/nieuwe-reis')}
         onStartShare={() => router.push('/session/delen')}
         onOpenWatch={(id) => router.push(`/watch/${id}`)}
       />
@@ -232,4 +234,16 @@ export default function Dashboard() {
       <Disclaimer />
     </DashboardShell>
   );
+}
+
+function DashboardGate() {
+  const params = useLocalSearchParams<{ preview?: string | string[] }>();
+  const flag = Array.isArray(params.preview) ? params.preview[0] : params.preview;
+  if (flag === '1') return <DashboardPreview />;
+  return <DashboardLive />;
+}
+
+export default function Dashboard() {
+  if (!screenshotMode) return <DashboardLive />;
+  return <DashboardGate />;
 }

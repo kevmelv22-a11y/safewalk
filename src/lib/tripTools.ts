@@ -40,9 +40,13 @@ export function createShareReview<T extends string>(input: {
 export type PracticeStep = 'intro' | 'walking' | 'sampleNotice' | 'arrived';
 export type PracticeAction = 'start' | 'tryHelp' | 'continue' | 'arrive' | 'reset';
 
-/** Practice is a local screen. Hardware shortcuts must not leave it into a real alert or GPS send. */
+/**
+ * Practice stays a root stack screen (`/oefenen`), outside the tab group.
+ * Expo Router omits group names, so the pathname is still `/oefenen`.
+ */
 export function practiceBlocksRealActions(path: string | null | undefined): boolean {
-  return /^\/oefenen(?:\/|$)/.test(path ?? '');
+  const value = (path ?? '').split('?')[0] ?? '';
+  return /(?:^|\/)oefenen(?:\/|$)/.test(value);
 }
 
 /** The entire simulation is a local state machine: no device, server, or delivery effects. */

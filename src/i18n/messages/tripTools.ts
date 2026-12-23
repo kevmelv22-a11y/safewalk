@@ -35,7 +35,10 @@ const nl = {
   reviewEdit: "Keuzes aanpassen",
   favoriteSave: "Onthoud {{minutes}} min als standaard",
   favoriteSaved: "Standaard op dit toestel: {{minutes}} min.",
-  favoriteError: "Je standaardreistijd kon niet worden opgeslagen."
+  favoriteError: "Je standaardreistijd kon niet worden opgeslagen.",
+  favoriteTitle: "Standaardreistijd",
+  favoriteBody: "Kies hoe lang een nieuwe reis standaard duurt. Opslaan start geen reis.",
+  favoriteOpen: "Standaard aanpassen"
 };
 
 export const tripTools: Record<AppLang, Record<keyof typeof nl, string>> = {
@@ -74,7 +77,10 @@ export const tripTools: Record<AppLang, Record<keyof typeof nl, string>> = {
     reviewEdit: "Change choices",
     favoriteSave: "Remember {{minutes}} min as default",
     favoriteSaved: "Default on this device: {{minutes}} min.",
-    favoriteError: "Could not save your default travel time."
+    favoriteError: "Could not save your default travel time.",
+    favoriteTitle: "Default trip time",
+    favoriteBody: "Choose how long a new trip lasts by default. Saving does not start a trip.",
+    favoriteOpen: "Change the default"
   },
   nl,
   de: {
@@ -112,7 +118,10 @@ export const tripTools: Record<AppLang, Record<keyof typeof nl, string>> = {
     reviewEdit: "Auswahl ändern",
     favoriteSave: "{{minutes}} Min. als Standard speichern",
     favoriteSaved: "Standard auf diesem Gerät: {{minutes}} Min.",
-    favoriteError: "Die Standardreisezeit konnte nicht gespeichert werden."
+    favoriteError: "Die Standardreisezeit konnte nicht gespeichert werden.",
+    favoriteTitle: "Standard-Reisezeit",
+    favoriteBody: "Lege fest, wie lange eine neue Fahrt üblicherweise dauert. Speichern startet keine Fahrt.",
+    favoriteOpen: "Standard ändern"
   },
   fr: {
     practice: "Mode entraînement",
@@ -149,7 +158,10 @@ export const tripTools: Record<AppLang, Record<keyof typeof nl, string>> = {
     reviewEdit: "Modifier les choix",
     favoriteSave: "Mémoriser {{minutes}} min par défaut",
     favoriteSaved: "Par défaut sur cet appareil : {{minutes}} min.",
-    favoriteError: "Impossible d’enregistrer la durée par défaut."
+    favoriteError: "Impossible d’enregistrer la durée par défaut.",
+    favoriteTitle: "Durée habituelle",
+    favoriteBody: "Choisissez la durée habituelle d’un nouveau trajet. L’enregistrement ne démarre aucun trajet.",
+    favoriteOpen: "Modifier la durée habituelle"
   },
   es: {
     practice: "Modo de práctica",
@@ -186,7 +198,10 @@ export const tripTools: Record<AppLang, Record<keyof typeof nl, string>> = {
     reviewEdit: "Cambiar opciones",
     favoriteSave: "Recordar {{minutes}} min por defecto",
     favoriteSaved: "En este dispositivo, por defecto: {{minutes}} min.",
-    favoriteError: "No se pudo guardar la duración predeterminada."
+    favoriteError: "No se pudo guardar la duración predeterminada.",
+    favoriteTitle: "Duración habitual",
+    favoriteBody: "Elige cuánto dura un viaje nuevo de forma habitual. Guardar no inicia ningún viaje.",
+    favoriteOpen: "Cambiar la duración habitual"
   },
   tr: {
     practice: "Alıştırma modu",
@@ -223,7 +238,10 @@ export const tripTools: Record<AppLang, Record<keyof typeof nl, string>> = {
     reviewEdit: "Seçimleri değiştir",
     favoriteSave: "{{minutes}} dk varsayılan olarak kaydet",
     favoriteSaved: "Bu cihazda varsayılan: {{minutes}} dk.",
-    favoriteError: "Varsayılan yolculuk süresi kaydedilemedi."
+    favoriteError: "Varsayılan yolculuk süresi kaydedilemedi.",
+    favoriteTitle: "Varsayılan yolculuk süresi",
+    favoriteBody: "Yeni bir yolculuğun alışılmış süresini seç. Kaydetmek yolculuk başlatmaz.",
+    favoriteOpen: "Varsayılanı değiştir"
   },
   ar: {
     practice: "وضع التدريب",
@@ -260,7 +278,10 @@ export const tripTools: Record<AppLang, Record<keyof typeof nl, string>> = {
     reviewEdit: "غيّر الاختيارات",
     favoriteSave: "احفظ {{minutes}} دقيقة مدةً افتراضية",
     favoriteSaved: "المدة الافتراضية على هذا الجهاز: {{minutes}} دقيقة.",
-    favoriteError: "تعذّر حفظ مدة الرحلة الافتراضية."
+    favoriteError: "تعذّر حفظ مدة الرحلة الافتراضية.",
+    favoriteTitle: "مدة الرحلة المعتادة",
+    favoriteBody: "اختر المدة المعتادة لرحلة جديدة. الحفظ لا يبدأ أي رحلة.",
+    favoriteOpen: "غيّر المدة المعتادة"
   },
   pl: {
     practice: "Tryb ćwiczeń",
@@ -297,6 +318,9 @@ export const tripTools: Record<AppLang, Record<keyof typeof nl, string>> = {
     reviewEdit: "Zmień wybór",
     favoriteSave: "Zapisz {{minutes}} min jako domyślny czas",
     favoriteSaved: "Domyślnie na tym urządzeniu: {{minutes}} min.",
-    favoriteError: "Nie udało się zapisać domyślnego czasu podróży."
+    favoriteError: "Nie udało się zapisać domyślnego czasu podróży.",
+    favoriteTitle: "Domyślny czas podróży",
+    favoriteBody: "Wybierz, jak długo zwykle trwa nowa podróż. Zapisanie nie rozpoczyna podróży.",
+    favoriteOpen: "Zmień czas domyślny"
   },
 };

@@ -142,6 +142,15 @@ export const en: Catalog = {
     premium: 'Premium',
     settings: 'Settings',
   },
+  tabs: {
+    home: 'Home',
+    newTrip: 'New trip',
+    contacts: 'Contacts',
+    ice: 'Emergency info',
+    settings: 'Settings',
+    newTripHint: 'Start a trip or a timer',
+    iceHint: 'Medical details and an ICE contact, only on this device',
+  },
   trip: {
     missed: 'Check-in missed',
     yourShare: 'Your location share',

@@ -117,6 +117,15 @@ export const ar: Catalog = {
     places: 'أماكن قريبة', placesHint: 'الشرطة والمستشفيات والأماكن المفتوحة على الخريطة',
     contacts: 'جهات الاتصال', history: 'السجل', sos: 'نداء استغاثة تقليدي', assistant: 'المساعد', premium: 'بريميوم', settings: 'الإعدادات',
   },
+  tabs: {
+    home: 'الرئيسية',
+    newTrip: 'رحلة جديدة',
+    contacts: 'جهات الاتصال',
+    ice: 'معلومات الطوارئ',
+    settings: 'الإعدادات',
+    newTripHint: 'ابدأ رحلة أو مؤقتًا',
+    iceHint: 'بيانات طبية وجهة اتصال للطوارئ، على هذا الجهاز فقط',
+  },
   trip: {
     missed: 'فات تسجيل الوصول', yourShare: 'مشاركة موقعك', yourTrip: 'رحلتك النشطة',
     toPlace: 'إلى {{destination}}',

@@ -118,16 +118,15 @@ function RootNavigation() {
         <NavigationLocale direction={direction}>
         <Stack screenOptions={{ headerStyle: { backgroundColor: theme.bg }, headerTintColor: theme.text, contentStyle: { backgroundColor: theme.bg }, headerBackTitle: t('common.back') }}>
           <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="age" options={{ title: t('screens.age'), headerBackVisible: false }} />
           <Stack.Screen name="welcome" options={{ headerShown: false }} />
-          <Stack.Screen name="dashboard" options={{ title: t('screens.dashboard'), headerBackVisible: false }} />
           <Stack.Screen name="login" options={{ title: t('screens.login') }} />
           <Stack.Screen name="signup" options={{ title: t('screens.signup') }} />
           <Stack.Screen name="forgot-password" options={{ title: t('screens.forgot') }} />
           <Stack.Screen name="reset-password" options={{ title: t('screens.reset') }} />
           <Stack.Screen name="verify-email" options={{ title: t('screens.verify') }} />
           <Stack.Screen name="alert/[id]" options={{ title: t('screens.alert') }} />
-          <Stack.Screen name="contacts" options={{ title: t('screens.contacts') }} />
           <Stack.Screen name="history" options={{ title: t('screens.history') }} />
           <Stack.Screen name="invite/[token]" options={{ title: t('screens.invite') }} />
           <Stack.Screen name="onboarding/contacts" options={{ title: t('screens.onContacts') }} />
@@ -139,23 +138,15 @@ function RootNavigation() {
           <Stack.Screen name="report" options={{ title: t('screens.report') }} />
           <Stack.Screen name="session/[id]" options={{ title: t('screens.session') }} />
           <Stack.Screen name="session/destination" options={{ title: t('screens.destination') }} />
-          <Stack.Screen name="session/new" options={{ title: t('screens.newTrip') }} />
+          <Stack.Screen name="session/new" options={{ headerShown: false }} />
           <Stack.Screen name="session/delen" options={{ title: t('screens.share') }} />
-          <Stack.Screen name="settings" options={{ title: t('screens.settings') }} />
-          <Stack.Screen name="settings/staff" options={{ title: t('screens.staff') }} />
-          <Stack.Screen name="settings/land" options={{ title: t('screens.country') }} />
           <Stack.Screen name="watch/[id]" options={{ title: t('screens.watch') }} />
           <Stack.Screen name="privacy" options={{ title: t('screens.privacy') }} />
           <Stack.Screen name="terms" options={{ title: t('screens.terms') }} />
           <Stack.Screen name="share-link" options={{ title: t('screens.shareLink') }} />
           <Stack.Screen name="device-contacts" options={{ title: t('screens.deviceContacts') }} />
           <Stack.Screen name="recordings" options={{ title: t('screens.recordings') }} />
-          <Stack.Screen name="settings/pin" options={{ title: t('screens.pin') }} />
-          <Stack.Screen name="settings/pin-herstel" options={{ title: t('flow.pinReset.screenTitle') }} />
-          <Stack.Screen name="settings/auto-sms" options={{ title: t('screens.autoSms') }} />
-          <Stack.Screen name="settings/dwangcode" options={{ title: t('screens.duress') }} />
           <Stack.Screen name="hulplijnen" options={{ title: t('screens.helplines') }} />
-          <Stack.Screen name="noodinfo" options={{ title: t('screens.ice') }} />
           <Stack.Screen name="veilige-plekken" options={{ title: t('screens.places') }} />
           <Stack.Screen name="oefenen" options={{ title: t('tripTools.practice') }} />
           <Stack.Screen name="quick-ping" options={{ title: t('screens.quick') }} />
@@ -168,7 +159,6 @@ function RootNavigation() {
           <Stack.Screen name="fake-call-ring" options={{ title: t('screens.fakeRing'), presentation: 'fullScreenModal', headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="kind" options={{ title: t('screens.child'), headerBackVisible: false }} />
           <Stack.Screen name="kind/koppelen" options={{ title: t('screens.childLink') }} />
-          <Stack.Screen name="settings/kinderen" options={{ title: t('screens.children') }} />
           <Stack.Screen name="ouder/[linkId]" options={{ title: t('screens.parent') }} />
           <Stack.Screen name="scherm" options={{ headerShown: false }} />
         </Stack>

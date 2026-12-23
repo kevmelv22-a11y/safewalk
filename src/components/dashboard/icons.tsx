@@ -41,6 +41,24 @@ export function IconSafe({ size = 28, color = '#fff' }: IconProps) {
   );
 }
 
+export function IconHome({ size = 22, color = '#F8FAFC' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5.2v-5.2H10.2V21H5a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function IconInfo({ size = 22, color = '#F8FAFC' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx={12} cy={12} r={8.2} fill="none" stroke={color} strokeWidth={2} />
+      <Path d="M12 11v5" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Circle cx={12} cy={8.2} r={1.1} fill={color} />
+    </Svg>
+  );
+}
+
 export function IconPin({ size = 22, color = '#2DD4BF' }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
