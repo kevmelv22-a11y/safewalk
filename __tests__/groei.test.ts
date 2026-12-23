@@ -2,7 +2,7 @@ import { i18n } from '../src/i18n';
 import { effectiveCaller, fakeCallAllowed, fakeCallDelayMs, fakeCallNotification, formatCallDuration, paramsFromNotificationData, sanitizeCallerName, DEFAULT_CALLER, FAKE_CALL_SOUND } from '../src/lib/fakeCall';
 import { ARRIVAL_PROMPT_M, shouldAskArrived } from '../src/lib/arrival';
 import { recordSafeArrival, shouldPromptReview } from '../src/lib/reviewPrompt';
-import { annualSavingsPct, ctaLabel, defaultPlan, freeTrialDays, renewalNote, trialLabel } from '../src/lib/paywall';
+import { annualSavingsPct, ctaLabel, defaultPlan, freeTrialDays, renewalNote, trialLabel, yearPerMonthLabel } from '../src/lib/paywall';
 import { selectPlans } from '../src/lib/offeringLoad';
 import { tripLinkMessage } from '../src/lib/composer';
 import { inviteMessage, referralResultCopy } from '../src/lib/referralCopy';
@@ -100,6 +100,11 @@ describe('Premium-scherm: jaarabonnement en proefperiode uit de winkel', () => {
     expect(annualSavingsPct(month, yearAndroidTrial)).toBe(30);
     expect(annualSavingsPct(null, yearAndroidTrial)).toBeNull();
     expect(annualSavingsPct(month, { price: 40, priceString: '€ 40' })).toBeNull(); // duurder dan 12× maand
+  });
+  it('maandbedrag komt uit de winkel of uit de jaarprijs', () => {
+    expect(yearPerMonthLabel(yearAndroidTrial, 'nl')).toBe('€ 2,08');
+    expect(yearPerMonthLabel({ price: 24.99, priceString: '€ 24,99', currencyCode: 'EUR' }, 'nl')).toMatch(/2,08/);
+    expect(yearPerMonthLabel(null, 'nl')).toBeNull();
   });
   it('fallback: geen jaarpakket → alleen maand', () => {
     const m = { id: 'm' }; const y = { id: 'y' };

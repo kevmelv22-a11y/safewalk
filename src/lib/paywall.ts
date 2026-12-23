@@ -9,6 +9,7 @@ type Period = { unit: string; value: number };
 export type ProductLike = {
   price: number;
   priceString: string;
+  currencyCode?: string | null;
   pricePerMonthString?: string | null;
   introPrice?: { price: number; periodUnit: string; periodNumberOfUnits: number; cycles: number } | null;
   defaultOption?: { freePhase?: { billingPeriod?: Period | null } | null } | null;
@@ -38,6 +39,23 @@ export function annualSavingsPct(monthly: ProductLike | null | undefined, annual
   if (!monthly || !annual || !(monthly.price > 0) || !(annual.price > 0)) return null;
   const pct = Math.round((1 - annual.price / (monthly.price * 12)) * 100);
   return pct >= 1 && pct < 100 ? pct : null;
+}
+
+const PRICE_LOCALES: Record<string, string> = {
+  nl: 'nl-NL', en: 'en-US', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', tr: 'tr-TR', ar: 'ar-SA', pl: 'pl-PL',
+};
+
+/** Maandbedrag bij het jaarabonnement: winkeltekst als die er is, anders jaarprijs / 12 in de valuta van de winkel. */
+export function yearPerMonthLabel(annual: ProductLike | null | undefined, lang: string): string | null {
+  if (!annual) return null;
+  if (annual.pricePerMonthString) return annual.pricePerMonthString;
+  if (!(annual.price > 0) || !annual.currencyCode) return null;
+  const locale = PRICE_LOCALES[lang] ?? lang;
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: annual.currencyCode }).format(annual.price / 12);
+  } catch {
+    return null;
+  }
 }
 
 export type Plan = 'annual' | 'monthly';
