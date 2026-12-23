@@ -3,6 +3,8 @@ import { AppState, Platform, Text, View } from 'react-native';
 import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { startAlarm } from './dangerAlarm';
+import { i18n } from '../i18n';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Houdt het alarm aan zolang de server een actief incident heeft.
@@ -12,6 +14,7 @@ import { startAlarm } from './dangerAlarm';
  * "kan niet zonder PIN stoppen" is géén absolute OS-garantie.
  */
 export function AlarmGuard() {
+  useTranslation();
   const active = useQuery(api.incidents.active);
   const player = useRef<{ stop: () => Promise<void> } | null>(null);
 
@@ -41,7 +44,7 @@ export function AlarmGuard() {
   return (
     <View accessibilityLiveRegion="assertive" style={{ backgroundColor: '#7f1d1d', padding: 8 }}>
       <Text style={{ color: '#fff', textAlign: 'center', fontWeight: '800', fontSize: 13 }}>
-        Alarm actief — stop alleen met veiligheidscode (OS kan app alsnog beëindigen)
+        {i18n.t('fix.alarmBanner')}
       </Text>
     </View>
   );

@@ -75,9 +75,27 @@ describe('no hardcoded user-visible UI outside i18n', () => {
       ...filesUnder(path.join(ROOT, 'src/components'), /\.tsx$/),
       ...filesUnder(path.join(ROOT, 'src/web'), /\.tsx$/),
       path.join(ROOT, 'src/lib/confirm.ts'),
+      path.join(ROOT, 'src/lib/notifications.ts'),
+      path.join(ROOT, 'src/lib/alarmGuard.tsx'),
+      path.join(ROOT, 'src/lib/safety.ts'),
     ];
     const hits = files.flatMap(visible);
     expect(hits).toEqual([]);
+  });
+
+  it('keeps the previously missed screens on translation keys', () => {
+    const files = [
+      'app/(tabs)/settings/dwangcode.tsx',
+      'app/alert/[id].tsx',
+      'app/ouder/[linkId].tsx',
+      'app/premium.tsx',
+      'src/lib/alarmGuard.tsx',
+      'src/lib/notifications.ts',
+    ];
+    for (const rel of files) {
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      expect(src).not.toMatch(/Gemeld:|Laatst bekende locatie|Een dwangcode is een tweede code|Alles goed\?|Stuur locatie|Jaar'|Maand'|Bespaar /);
+    }
   });
 
   it('fails on user-visible template literals and string concatenation', () => {

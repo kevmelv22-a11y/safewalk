@@ -2,6 +2,7 @@ import type { Catalog } from './nl';
 import { flowByLang } from './flow';
 import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
+import { fixByLang } from './fixCopy';
 
 export const en: Catalog = {
   common: {
@@ -485,4 +486,5 @@ export const en: Catalog = {
   staff: staffByLang.en,
   flow: flowByLang.en,
   ui: uiByLang.en,
+  fix: fixByLang.en,
 };

@@ -12,8 +12,7 @@ import { ContactComposer } from '../src/components/ContactComposer';
 import { locationMessage } from '../src/lib/composer';
 import { Choice, Toggle } from '../src/components/Choice';
 import { useLinkCodes } from '../src/store/linkCodes';
-import { CODE_HINT, LINK_KEY_WARNING } from '../src/content/liveSharing';
-import { LINK_DURATIONS, LINK_DURATION_LABEL, type LinkDuration } from '../convex/liveShare';
+import { LINK_DURATIONS, type LinkDuration } from '../convex/liveShare';
 
 /**
  * Externe tracking-link voor contacten zonder app.

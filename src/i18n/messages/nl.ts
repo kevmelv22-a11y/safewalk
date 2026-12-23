@@ -2,6 +2,7 @@
 import { flowByLang } from './flow';
 import { staffByLang } from './staffCopy';
 import { uiByLang } from './ui';
+import { fixByLang } from './fixCopy';
 
 export const nl = {
   common: {
@@ -485,6 +486,7 @@ export const nl = {
   staff: staffByLang.nl,
   flow: flowByLang.nl,
   ui: uiByLang.nl,
+  fix: fixByLang.nl,
 } as const;
 
 type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };

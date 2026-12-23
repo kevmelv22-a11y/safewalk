@@ -43,6 +43,8 @@ export default function NewSession() {
   const [dest, setDest] = useState(i18n.t('ui.homeDest')); const [minutes, setMinutes] = useState<number>(DEFAULT_TRAVEL_MINUTES);
   const [favorite, setFavorite] = useState<TravelMinutes | null>(null);
   const editedMinutes = useRef(false);
+  const favoriteRef = useRef<TravelMinutes | null>(null);
+  const etaKnown = useRef(false);
   const [timerLabel, setTimerLabel] = useState(() => i18n.t('ui.timerDate')); const [timerMinutes, setTimerMinutes] = useState(60);
   const [sel, setSel] = useState<Id<'users'>[]>([]); const [phoneSel, setPhoneSel] = useState<string[]>([]);
   const phoneBook = useQuery(api.deviceContacts.list) ?? [];
@@ -58,8 +60,10 @@ export default function NewSession() {
     let live = true;
     void loadTravelMinutes().then((stored) => {
       if (!live || stored === null) return;
+      favoriteRef.current = stored;
       setFavorite(stored);
-      if (!editedMinutes.current && !useTripDraft.getState().destination) setMinutes(stored);
+      // Zonder ETA vult de opgeslagen standaard het formulier. Een ETA voor deze rit gaat voor.
+      if (!editedMinutes.current && !etaKnown.current) setMinutes(stored);
     }).catch(() => undefined);
     return () => { live = false; };
   }, []);
@@ -68,12 +72,16 @@ export default function NewSession() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standaardkeuze volgt de (later geladen) contactenlijst
   useEffect(() => { if (!linkTouched) setWithLink(contacts.length === 0); }, [contacts.length, linkTouched]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- formulier volgt de gekozen bestemming
-    if (!destination) return setEta(null);
+    if (!destination) {
+      etaKnown.current = false;
+      if (!editedMinutes.current && favoriteRef.current !== null) setMinutes(favoriteRef.current);
+      return setEta(null);
+    }
     setDest(destination.label);
     let live = true;
     Location.getLastKnownPositionAsync().then((l) => {
       if (!live || !l) return; const e = roughEtaMs({ lat: l.coords.latitude, lng: l.coords.longitude }, destination);
+      etaKnown.current = true;
       setEta(e);
       if (!editedMinutes.current) setMinutes(suggestMinutes(e));
     }).catch(() => {});
@@ -111,7 +119,7 @@ export default function NewSession() {
     let shared = true;
     try { await startSharing(id, { until: untilFor(arrival.getTime() + 2 * 3600_000) }); }
     catch { shared = false; } // reisscherm toont dan "niet gedeeld" + knop om te hervatten
-    await scheduleCheckInReminder(arrival).catch(() => {});
+    await scheduleCheckInReminder(arrival, id).catch(() => {});
     await localNotify(kind === 'timer' ? i18n.t('ui.notifyTimer') : i18n.t('ui.notifyTrip'), !shared
       ? i18n.t('ui.notifyNoPerm')
       : sharingMode() === 'background'

@@ -3,7 +3,7 @@ import { v } from 'convex/values';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import type { Doc, Id } from './_generated/dataModel';
 import { queuePush } from './notify';
-import { lowBatteryPush } from './pushText';
+import { almostArrivedPush, lowBatteryPush, tripEndedPush, tripStartedPush } from './pushText';
 import { haversineMeters, ALMOST_ARRIVED_M } from './geo';
 import { normalizeBatteryPct } from './deviceStatus';
 import { acceptedContact, audit, canViewSession, displayName, fail, isPremium, rateLimit, requireAdult, requireAdultOrLinkedChild, requireUser, sessionOpen } from './lib';
@@ -13,6 +13,7 @@ import { recordedAtMs, revealDetails, sessionWhat, shouldSignalLowBattery } from
 import { extendArrivalLinks, insertTripLink } from './tracking';
 import { parseRideShare } from './rideShare';
 import { SHARE_MAX_MS, SHARE_DEFAULT_LABEL, clampShareEnd } from './longShare';
+import { requireSessionPin } from './pinGate';
 
 const activeViewerIds = async (ctx: MutationCtx, sessionId: Id<'sessions'>) =>
   (await ctx.db.query('sessionViewers').withIndex('by_session', (q) => q.eq('sessionId', sessionId)).collect()).filter((x) => x.revokedAt === undefined).map((x) => x.viewerId);
@@ -34,6 +35,7 @@ async function applyArrivalProgress(ctx: MutationCtx, uid: Id<'users'>, s: Doc<'
     await queuePush(ctx, {
       kind: 'almost_arrived', sessionId: s._id, recipients: await activeViewerIds(ctx, s._id),
       title: `${name} is bijna aangekomen`, body: `${name} is minder dan ${ALMOST_ARRIVED_M} m van ${s.destinationLabel}.`,
+      localize: (lang) => almostArrivedPush(lang, name, ALMOST_ARRIVED_M, s.destinationLabel),
     });
   }
   return next;
@@ -52,7 +54,11 @@ async function closeSession(ctx: MutationCtx, id: Id<'sessions'>, status: 'ended
     const body = share
       ? { arrived: `${name} heeft het delen gestopt.`, stopped: `${name} heeft het delen van de locatie gestopt.`, expired: `Het locatie delen van ${name} is verlopen.` }[reason]
       : { arrived: `${name} heeft bevestigd veilig te zijn aangekomen.`, stopped: `${name} heeft het delen van de reis gestopt.`, expired: `De reis van ${name} is verlopen; locatie wordt niet meer gedeeld.` }[reason];
-    await queuePush(ctx, { kind: 'trip_ended', sessionId: id, recipients: active, title: share ? 'Delen gestopt' : s.kind === 'timer' ? 'Timer beëindigd' : 'Reis beëindigd', body });
+    await queuePush(ctx, {
+      kind: 'trip_ended', sessionId: id, recipients: active,
+      title: share ? 'Delen gestopt' : s.kind === 'timer' ? 'Timer beëindigd' : 'Reis beëindigd', body,
+      localize: (lang) => tripEndedPush(lang, name, share, s.kind === 'timer', reason),
+    });
   }
   // Kijkers met alleen een link (e-mail): aankomst of gestopt. Laatste e-mail; daarna wordt hun adres gewist.
   if (reason !== 'replaced') await notifyLinkViewers(ctx, id, reason === 'arrived' ? 'arrived' : 'ended', { what: sessionWhat(s), at: now });
@@ -119,7 +125,8 @@ async function startCore(ctx: MutationCtx, uid: Id<'users'>, a: StartInput) {
     title: kind === 'share' ? `${name} deelt nu locatie` : kind === 'timer' ? `${name} heeft een timer gestart` : `${name} deelt een reis met je`,
     body: kind === 'share'
       ? `${name} deelt locatie tot ${at}${a.shareUntilStop ? ' (of eerder als diegene stopt; daarna eventueel verlengen)' : ''}.${privacyNote}`
-      : kind === 'timer' ? `${name}: ${dest} (tot ${at}).${privacyNote}` : `${name} is onderweg naar ${dest} (verwacht ${at}).${privacyNote}${rideNote}` });
+      : kind === 'timer' ? `${name}: ${dest} (tot ${at}).${privacyNote}` : `${name} is onderweg naar ${dest} (verwacht ${at}).${privacyNote}${rideNote}`,
+    localize: (lang) => tripStartedPush(lang, { name, kind, dest, at, privacy: !!a.privacyMode, untilStop: !!a.shareUntilStop, ride: rideNote }) });
   await audit(ctx, uid, 'session.started', id, { viewers: a.viewerIds.length, kind, privacy: !!a.privacyMode, untilStop: !!a.shareUntilStop });
   return id;
 }
@@ -176,13 +183,23 @@ export const begin = mutation({
   },
 });
 
-export const end = mutation({ args: { sessionId: v.id('sessions') }, handler: async (ctx, { sessionId }) => {
-  const uid = await requireUser(ctx);
-  const s = await ctx.db.get(sessionId);
-  if (!s || s.userId !== uid) fail('SESSION_NOT_FOUND');
-  if (s!.endedAt === undefined) await closeSession(ctx, sessionId, 'ended');
-  await audit(ctx, uid, 'session.ended', sessionId);
-} });
+export const end = mutation({
+  args: {
+    sessionId: v.id('sessions'),
+    pin: v.optional(v.string()),
+    lat: v.optional(v.number()), lng: v.optional(v.number()), accuracyM: v.optional(v.number()),
+    locationAt: v.optional(v.number()), locationConsent: v.optional(v.boolean()),
+  },
+  handler: async (ctx, a) => {
+    const uid = await requireUser(ctx);
+    const s = await ctx.db.get(a.sessionId);
+    if (!s || s.userId !== uid) fail('SESSION_NOT_FOUND');
+    const gate = await requireSessionPin(ctx, uid, a.pin, a.sessionId, a);
+    if (gate === 'duress') return;
+    if (s!.endedAt === undefined) await closeSession(ctx, a.sessionId, 'ended');
+    await audit(ctx, uid, 'session.ended', a.sessionId);
+  },
+});
 
 /** Alleen bij "tot ik stop": verleng de lopende deelperiode met maximaal 24 uur vanaf nu. */
 export const renewShare = mutation({ args: { sessionId: v.id('sessions') }, handler: async (ctx, { sessionId }) => {
@@ -211,13 +228,23 @@ export const revokeViewer = mutation({ args: { sessionId: v.id('sessions'), view
 } });
 
 /** "Alles goed" (extendMinutes=0 → bevestigen en sessie beëindigen) of verlengen (max 3×, max 60 min). */
-export const respondCheckIn = mutation({ args: { sessionId: v.id('sessions'), extendMinutes: v.number() }, handler: async (ctx, a) => {
+export const respondCheckIn = mutation({
+  args: {
+    sessionId: v.id('sessions'), extendMinutes: v.number(), pin: v.optional(v.string()),
+    lat: v.optional(v.number()), lng: v.optional(v.number()), accuracyM: v.optional(v.number()),
+    locationAt: v.optional(v.number()), locationConsent: v.optional(v.boolean()),
+  },
+  handler: async (ctx, a) => {
   const uid = await requireUser(ctx);
   const s = await ctx.db.get(a.sessionId);
   if (!s || s.userId !== uid || s.endedAt !== undefined) fail('CHECK_IN_NOT_FOUND');
   const all = await ctx.db.query('checkIns').withIndex('by_session', (q) => q.eq('sessionId', a.sessionId)).collect();
   const c = all.filter((x) => x.status === 'pending' || x.status === 'missed').pop();
   if (!c) fail('CHECK_IN_NOT_FOUND');
+  if (a.extendMinutes === 0) {
+    const gate = await requireSessionPin(ctx, uid, a.pin, a.sessionId, a);
+    if (gate === 'duress') return null;
+  }
   if (a.extendMinutes > 0) {
     if (a.extendMinutes > 60 || c!.extensions >= 3) fail('EXTENSION_NOT_ALLOWED');
     if (![10, 20].includes(a.extendMinutes) && !(await isPremium(ctx, uid))) fail('PREMIUM_REQUIRED'); // aanpasbare check-ins = premium

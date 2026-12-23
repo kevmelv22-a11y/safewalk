@@ -123,6 +123,9 @@ describe('Standaardreistijd op dit toestel', () => {
     const load = form.slice(form.indexOf('void loadTravelMinutes()'), form.indexOf('const now = useNow'));
     expect(load.length).toBeGreaterThan(40);
     expect(load).toContain('setMinutes(stored)');
+    expect(load).toContain('!etaKnown.current');
+    expect(form).toContain('setMinutes(suggestMinutes(e))');
+    expect(form).toContain('etaKnown.current = true');
     expect(load).not.toMatch(/begin\(|startSharing\(|router\.|Linking\.|localNotify\(|Share\.share|saveTravelMinutes/);
     const save = settings.slice(settings.indexOf('const save'), settings.indexOf('return (\n'));
     expect(save).toContain('saveTravelMinutes(selected)');

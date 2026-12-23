@@ -1,12 +1,14 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../src/lib/theme';
+import { ScreenErrorBoundary } from '../../../src/components/ScreenErrorBoundary';
 
 /** Settings keeps its own stack so staff, PIN and country stay one back-tap away, with the tab bar still visible. */
 export default function SettingsLayout() {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
+    <ScreenErrorBoundary message={t('fix.settingsLoadFail')}>
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: theme.bg },
@@ -27,5 +29,6 @@ export default function SettingsLayout() {
       <Stack.Screen name="kinderen" options={{ title: t('screens.children') }} />
       <Stack.Screen name="reistijd" options={{ title: t('tripTools.favoriteTitle') }} />
     </Stack>
+    </ScreenErrorBoundary>
   );
 }

@@ -28,8 +28,18 @@ import { LocationAccessCard } from '../../../src/components/LocationAccessCard';
 import { subscriptionNotices } from '../../../src/lib/subscriptionAccess';
 import { StaffSettingsEntry } from '../../../src/components/StaffPanel';
 import { showStaffEntry } from '../../../src/lib/staffPanel';
+import { ScreenErrorBoundary } from '../../../src/components/ScreenErrorBoundary';
 
 export default function Settings() {
+  const { t } = useTranslation();
+  return (
+    <ScreenErrorBoundary message={t('fix.settingsLoadFail')}>
+      <SettingsBody />
+    </ScreenErrorBoundary>
+  );
+}
+
+function SettingsBody() {
   const params = useLocalSearchParams<{ theme?: string | string[] }>();
   useEffect(() => {
     void applyThemeSkinFromQuery(params.theme);

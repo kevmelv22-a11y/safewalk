@@ -6,6 +6,7 @@ import type { Id } from '../../../convex/_generated/dataModel';
 import { P, Screen } from '../../../src/components/ui';
 import { StaffDenied, StaffPanelBody } from '../../../src/components/StaffPanel';
 import { staffDataEnabled, staffGate } from '../../../src/lib/staffPanel';
+import { ScreenErrorBoundary } from '../../../src/components/ScreenErrorBoundary';
 
 /**
  * Staff data queries live in LiveStaffWorkspace, which mounts only after
@@ -13,6 +14,15 @@ import { staffDataEnabled, staffGate } from '../../../src/lib/staffPanel';
  * the denial screen and no user, gift, or log subscription.
  */
 export default function StaffRoute() {
+  const { t } = useTranslation();
+  return (
+    <ScreenErrorBoundary message={t('fix.staffLoadFail')}>
+      <StaffRouteBody />
+    </ScreenErrorBoundary>
+  );
+}
+
+function StaffRouteBody() {
   const { t } = useTranslation();
   const who = useQuery(api.staff.whoami);
   const gate = staffGate(who);

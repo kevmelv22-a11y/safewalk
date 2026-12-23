@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { convex } from './convex';
 import { api } from '../../convex/_generated/api';
 import { localReminderAt } from './homeCheckIn';
+import { i18n } from '../i18n';
 
 Notifications.setNotificationHandler({
   // Nep-oproep terwijl de app open is: geen banner, het belscherm opent zelf (zie _layout).
@@ -24,7 +25,7 @@ export async function ensureNotificationCategories() {
   await Notifications.setNotificationCategoryAsync('safety', [
     {
       identifier: 'QUICK_PING',
-      buttonTitle: 'Stuur locatie',
+      buttonTitle: i18n.t('fix.quickPing'),
       options: { opensAppToForeground: true },
     },
   ]);
@@ -40,14 +41,14 @@ export async function registerPush(opts: { prompt?: boolean } = {}): Promise<Pus
   await ensureNotificationCategories();
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('safety-alerts', {
-      name: 'Veiligheidsmeldingen',
+      name: i18n.t('fix.channelSafety'),
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 400, 200, 400],
       lightColor: '#EF4444',
       bypassDnd: false,
     });
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Algemeen',
+      name: i18n.t('fix.channelDefault'),
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
@@ -92,16 +93,16 @@ export async function cancelReminders() {
   }
 }
 
-export async function scheduleCheckInReminder(dueAt: Date) {
+export async function scheduleCheckInReminder(dueAt: Date, sessionId: string) {
   await cancelReminders();
   const at = new Date(dueAt.getTime() - 60_000);
   if (at.getTime() <= Date.now()) return;
   await Notifications.scheduleNotificationAsync({
     identifier: CHECK_IN_REMINDER_ID,
     content: {
-      title: 'Alles goed?',
-      body: 'Je verwachte aankomsttijd is bijna. Bevestig in SafeWalk of verleng.',
-      data: { type: 'check_in' },
+      title: i18n.t('fix.checkInTitle'),
+      body: i18n.t('fix.checkInBody'),
+      data: { type: 'check_in', sessionId },
       categoryIdentifier: 'safety',
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },

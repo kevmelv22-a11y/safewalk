@@ -231,8 +231,9 @@ export async function setSharingCadence(next: LocationCadence) {
 }
 
 /**
- * Probeert delen met scherm uit/app op de achtergrond (Android: voorgronddienst met melding, geen
- * ACCESS_BACKGROUND_LOCATION; iOS: "tijdens gebruik" + blauwe indicator). Lukt dat niet (web, oude build,
+ * Probeert delen met scherm uit/app op de achtergrond (Android: voorgronddienst met melding;
+ * optioneel ACCESS_BACKGROUND_LOCATION / Altijd). iOS: Altijd als de gebruiker dat toestaat,
+ * anders tijdens gebruik + blauwe indicator. Lukt achtergrond niet (web, oude build,
  * Expo Go), dan valt de app terug op delen terwijl SafeWalk open is.
  */
 async function startBackgroundUpdates(): Promise<boolean> {

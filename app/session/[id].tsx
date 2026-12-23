@@ -6,20 +6,19 @@ import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
 import { useTranslation } from 'react-i18next';
-import { Screen, Button, Card, P, Notice, H1, Field } from '../../src/components/ui';
+import { Screen, Button, Card, P, Notice, H1 } from '../../src/components/ui';
 import { LiveMap } from '../../src/components/LiveMap';
 import { TripActions } from '../../src/components/TripActions';
+import { PinPad } from '../../src/components/PinPad';
 import { getConsentedLocation } from '../../src/lib/locationOnce';
-import { localSafetyEnabled, recoverWithDeviceAuth, verifyLocalSafetyCode } from '../../src/lib/localSafetyCode';
-import { errorNl } from '../../src/lib/convex';
+import { errorCode, errorNl } from '../../src/lib/convex';
 import { useLiveLocations, useNow } from '../../src/lib/useLiveLocations';
-import { checkInPhase, deliveryIcon, deliveryLabel, formatCountdown, notificationKindLabel, sharingStatus, timeAgo } from '../../src/lib/safety';
+import { checkInPhase, deliveryIcon, deliveryLabel, formatCountdown, notificationKindLabel, pinErrorNl, sharingStatus, timeAgo } from '../../src/lib/safety';
 import { signalText } from '../../convex/motionText';
 import { startSharing, stopSharing, untilFor } from '../../src/lib/location';
 import { useSharingMode, useSharingSessionId } from '../../src/lib/sharingKeeper';
 import { Choice, Toggle } from '../../src/components/Choice';
 import { useLinkCodes } from '../../src/store/linkCodes';
-import { CODE_HINT, LINK_KEY_WARNING, PRIVACY_HINT, VIEWER_ALERTS_HINT } from '../../src/content/liveSharing';
 import { LINK_DURATIONS, type LinkDuration } from '../../convex/liveShare';
 import { cancelReminders, scheduleCheckInReminder } from '../../src/lib/notifications';
 import { ARRIVAL_PROMPT_M, arrivalDistance, shouldAskArrived } from '../../src/lib/arrival';
@@ -29,7 +28,7 @@ import { shouldPromptRenewal } from '../../convex/longShare';
 import { ContactComposer } from '../../src/components/ContactComposer';
 import { OfflineSmsPrompt } from '../../src/components/OfflineSmsPrompt';
 import { rideShareLine } from '../../src/lib/rideShare';
-import { BATTERY_HINT_NL, openBatteryOptimizationSettings } from '../../src/lib/batteryOptimization';
+import { openBatteryOptimizationSettings } from '../../src/lib/batteryOptimization';
 
 export default function MySession() {
   const { t } = useTranslation();
@@ -52,8 +51,10 @@ export default function MySession() {
   const startUnsafe = useMutation(api.incidents.startUnsafe);
   const comeQuick = useMutation(api.incidents.comeQuick);
   const createTripLink = useMutation(api.tracking.createTripLink);
-  const [gateCode, setGateCode] = useState('');
-  const [gateFor, setGateFor] = useState<'safe' | 'stop' | null>(null);
+  const pinStatus = useQuery(api.security.pinStatus);
+  const verifyPin = useMutation(api.security.verifyPin);
+  const [pinFor, setPinFor] = useState<'safe' | 'stop' | 'arrive' | null>(null);
+  const [pinBusy, setPinBusy] = useState(false);
   const revokeLink = useMutation(api.tracking.revokeShareLink);
   const allLinks = useQuery(api.tracking.myShareLinks);
   const sharingId = useSharingSessionId();
@@ -66,7 +67,7 @@ export default function MySession() {
   const ended = !!s && s.endedAt !== undefined;
   const isShare = s?.kind === 'share';
   const renewDue = !!(s && shouldPromptRenewal(s, now));
-  useEffect(() => { if (ended) stopSharing(); }, [ended]);
+  useEffect(() => { if (ended) { void stopSharing(); void cancelReminders(); } }, [ended]);
   if (data === null) return (
     <Screen>
       <Notice kind="info">{i18n.t('ui.tripGone')}</Notice>
@@ -79,7 +80,7 @@ export default function MySession() {
   const respond = async (extend: number) => {
     try {
       const due = await respondCheckIn({ sessionId: id, extendMinutes: extend });
-      if (due) await scheduleCheckInReminder(new Date(due)).catch(() => {});
+      if (due) await scheduleCheckInReminder(new Date(due), id).catch(() => {});
       else {
         await stopSharing(); await cancelReminders();
         // 3e schone veilige aankomst → eenmalig vragen om een beoordeling in de winkel.
@@ -119,7 +120,7 @@ export default function MySession() {
       const clientRef = `${kind}-${Date.now()}`;
       if (kind === 'unsafe') {
         const r = await startUnsafe({
-          clientRef, sessionId: id, torchRequested: false, createTrackingLink: !!loc.locationConsent, shareRecordingScope: false, ...loc,
+          clientRef, sessionId: id, torchRequested: false, createTrackingLink: !!loc.locationConsent, shareRecordingScope: true, ...loc,
         });
         router.push({ pathname: '/danger', params: { incidentId: r.incidentId ?? '', ...(r.sharePath ? { sharePath: r.sharePath } : {}) } });
       } else {
@@ -128,32 +129,49 @@ export default function MySession() {
       }
     } catch (e) { setErr(errorNl(e)); }
   };
+  const askPin = (purpose: 'safe' | 'stop' | 'arrive') => {
+    if (pinStatus && !pinStatus.pinSet) { router.push('/onboarding/pin'); return; }
+    setErr(null);
+    setPinFor(purpose);
+  };
   const finishSafe = async () => {
+    if (pinStatus?.pinSet) { askPin('safe'); return; }
     if (ci && ci.status !== 'confirmed' && ci.status !== 'cancelled') await respond(0);
     else await stop();
   };
-  const needsCode = async (purpose: 'safe' | 'stop', run: () => Promise<void>) => {
-    if (await localSafetyEnabled()) { setGateFor(purpose); setGateCode(''); return; }
-    await run();
-  };
-  const submitGate = async () => {
-    const ok = await verifyLocalSafetyCode(gateCode);
-    if (!ok) { setErr(t('ui.localWrong')); return; }
-    const purpose = gateFor;
-    setGateFor(null); setGateCode('');
-    if (purpose === 'safe') await finishSafe();
-    else await stop();
-  };
-  const stop = async () => {
+  const stop = async (pin?: string) => {
     setStopping(true); setErr(null);
-    try { await endSession({ sessionId: id }); }
-    catch (e) {
+    try {
+      const loc = await getConsentedLocation();
+      await endSession({ sessionId: id, ...(pin ? { pin } : {}), ...loc });
+    } catch (e) {
       // Niet lokaal stoppen: de reis loopt op de server nog door (check-in kan je contacten waarschuwen).
       setErr(t('flow.session.stopFail', { error: errorNl(e) }));
       setStopping(false);
       return;
     }
     await stopSharing(); await cancelReminders(); router.replace('/dashboard');
+  };
+  const submitPin = async (pin: string) => {
+    const purpose = pinFor;
+    if (!purpose) return;
+    setPinBusy(true); setErr(null);
+    try {
+      const loc = await getConsentedLocation();
+      if (purpose === 'stop') {
+        setPinFor(null);
+        await stop(pin);
+        return;
+      }
+      const res = await verifyPin({ pin, purpose: 'arrived_safe', sessionId: id, ...loc });
+      if (!res.ok) { setErr(t('errors.pinWrong')); return; }
+      await stopSharing(); await cancelReminders();
+      setPinFor(null);
+      void recordSafeArrival({ clean: s.status !== 'alert' }).catch(() => undefined);
+      router.replace('/dashboard');
+    } catch (e) {
+      setErr(pinErrorNl(errorCode(e)));
+    } finally { setPinBusy(false); }
   };
   const resume = async () => {
     setResuming(true); setErr(null);
@@ -166,24 +184,20 @@ export default function MySession() {
       <H1>{isShare ? `📍 ${s.destinationLabel}` : s.kind === 'timer' ? `⏱️ ${s.destinationLabel}` : s.destinationLabel}</H1>
       {data.isOwner && !ended && (
         <TripActions
-          onUnsafe={() => alertContacts('unsafe')}
+          onUnsafe={async () => {
+            if (pinStatus && !pinStatus.pinSet) { router.push('/onboarding/pin'); return; }
+            await alertContacts('unsafe');
+          }}
           onCome={() => alertContacts('come')}
-          onSafe={() => needsCode('safe', finishSafe)}
+          onSafe={() => finishSafe()}
+          onError={(e) => setErr(errorNl(e))}
         />
       )}
-      {gateFor && (
+      {pinFor && (
         <Card>
-          <P>{t('ui.localGate')}</P>
-          <Field label={t('ui.localField')} value={gateCode} onChangeText={setGateCode} secureTextEntry autoComplete="off" maxLength={8} />
-          <Button title={t('common.save')} onPress={() => { void submitGate(); }} />
-          <Button title={t('flow.pinReset.link')} variant="secondary" onPress={() => {
-            void recoverWithDeviceAuth({ message: t('flow.pinReset.localPrompt'), cancel: t('common.cancel') }).then((ok) => {
-              if (!ok) { setErr(t('flow.pinReset.localFail')); return; }
-              const p = gateFor; setGateFor(null);
-              if (p === 'safe') void finishSafe(); else void stop();
-            });
-          }} />
-          <Button title={t('common.cancel')} variant="secondary" onPress={() => setGateFor(null)} />
+          <PinPad title={t('fix.sessionPinTitle')} hint={t('fix.sessionPinHint')} error={err} busy={pinBusy}
+            onSubmit={submitPin} onCancel={() => { setPinFor(null); setErr(null); }}
+            onForgot={() => router.push('/settings/pin-herstel')} />
         </Card>
       )}
       {isShare && !ended && (
@@ -235,7 +249,7 @@ export default function MySession() {
         <Card style={{ borderColor: '#22C55E', borderWidth: 2 }}>
           <P style={{ fontSize: 22, fontWeight: '800' }}>{t('flow.session.thereTitle')}</P>
           <P muted>{t('flow.session.thereBody', { meters: Math.max(5, Math.round((distance ?? ARRIVAL_PROMPT_M) / 5) * 5), place: s.destinationLabel })}</P>
-          <Button title={t('flow.session.yesArrived')} variant="success" onPress={() => respond(0)} />
+          <Button title={t('flow.session.yesArrived')} variant="success" onPress={() => { if (pinStatus?.pinSet) askPin('arrive'); else void respond(0); }} />
           <Button title={t('flow.session.notYet')} variant="secondary" onPress={() => setSnoozedAt(Date.now())} />
         </Card>
       )}
@@ -243,7 +257,7 @@ export default function MySession() {
         <Card style={phase !== 'running' ? { borderColor: '#EF4444', borderWidth: 2 } : undefined}>
           {phase === 'running' ? <P>{t('flow.session.checkinIn', { time: formatCountdown(ci.dueAt - now) })}</P> : <P style={{ fontSize: 22, fontWeight: '800' }}>{t('flow.sosx.allGood')}</P>}
           {phase === 'grace' && <P muted>{t('flow.session.confirmWithin', { time: formatCountdown(ci.dueAt + ci.graceMinutes * 60_000 - now) })}</P>}
-          <Button title={t('flow.session.arrived')} variant="success" onPress={() => respond(0)} />
+          <Button title={t('flow.session.arrived')} variant="success" onPress={() => { if (pinStatus?.pinSet) askPin('arrive'); else void respond(0); }} />
           <Button title={t('flow.session.plus10')} variant="secondary" disabled={ci.extensions >= 3} onPress={() => respond(10)} />
           <Button title={t('flow.session.plus20')} variant="secondary" disabled={ci.extensions >= 3} onPress={() => respond(20)} />
         </Card>
@@ -290,7 +304,7 @@ export default function MySession() {
         </Card>
       )}
       {err && <Notice kind="danger">{err}</Notice>}
-      {!ended && <Button title={isShare ? t('flow.share.stop') : t('flow.session.stopTrip')} variant="danger" loading={stopping} onPress={() => { void needsCode('stop', stop); }} />}
+      {!ended && <Button title={isShare ? t('flow.share.stop') : t('flow.session.stopTrip')} variant="danger" loading={stopping} onPress={() => { if (pinStatus?.pinSet) askPin('stop'); else void stop(); }} />}
     </Screen>
   );
 }

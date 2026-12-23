@@ -137,14 +137,14 @@ export function mapErrorNl(msg: string | undefined): string {
   if (msg.includes('DEK_MISSING')) return i18n.t('ui.eDEK_MISSING');
   if (msg.includes('DECRYPT_FAILED')) return i18n.t('ui.eDECRYPT_FAILED');
   if (msg.includes('RECORDING_TOO_LARGE')) return i18n.t('ui.eRECORDING_TOO_LARGE');
-  if (msg.includes('CONTACT_LIMIT')) return 'Gratis account: maximaal 2 vertrouwde contacten.';
+  if (msg.includes('CONTACT_LIMIT')) return i18n.t('errors.CONTACT_LIMIT');
   if (msg.includes('INVITATION_INVALID')) return i18n.t('ui.eINVITATION_INVALID');
   if (msg.includes('INVITATION_SELF')) return i18n.t('ui.eINVITATION_SELF');
   if (msg.includes('NO_VIEWERS')) return i18n.t('ui.valLink');
   if (msg.includes('LOCATION_CONSENT_REQUIRED')) return i18n.t('ui.eLOCATION_CONSENT_REQUIRED');
   if (msg.includes('SESSION_CLOSED')) return i18n.t('ui.eSESSION_CLOSED');
   if (msg.includes('VIEWER_NOT_TRUSTED')) return i18n.t('ui.eVIEWER_NOT_TRUSTED');
-  if (msg.includes('PREMIUM_REQUIRED')) return 'Deze functie is onderdeel van Premium.';
+  if (msg.includes('PREMIUM_REQUIRED')) return i18n.t('errors.PREMIUM_REQUIRED');
   if (msg.includes('RESTRICTED')) return i18n.t('ui.eRESTRICTED');
   if (msg.includes('RATE_LIMITED')) return i18n.t('ui.eRATE_LIMITED');
   if (msg.includes('INVALID_ARRIVAL')) return i18n.t('ui.eINVALID_ARRIVAL');
@@ -159,9 +159,9 @@ export function mapErrorNl(msg: string | undefined): string {
   if (msg.includes('INVALID_LOCATION')) return i18n.t('ui.eINVALID_LOCATION');
   if (msg.includes('EMAIL_NOT_CONFIGURED')) return i18n.t('ui.eEMAIL_NOT_CONFIGURED');
   if (msg.includes('EMAIL_SEND_FAILED')) return i18n.t('ui.eEMAIL_SEND_FAILED');
-  if (msg.includes('AGE_REQUIRED')) return 'Vul eerst je geboortejaar in. Zonder leeftijd blijven delen, opnames, contacten, aankopen en de assistent uit.';
-  if (msg.includes('AGE_UNDER_13')) return 'SafeWalk is niet bruikbaar onder 13 jaar.';
-  if (msg.includes('AGE_PARENT_REQUIRED')) return 'Van 13 tot en met 15 jaar blijven die functies dicht, tot een ouder of voogd je koppelt via kindermodus. Een vinkje of code van jou telt niet als ouder.';
+  if (msg.includes('AGE_REQUIRED')) return i18n.t('errors.AGE_REQUIRED');
+  if (msg.includes('AGE_UNDER_13')) return i18n.t('errors.AGE_UNDER_13');
+  if (msg.includes('AGE_PARENT_REQUIRED')) return i18n.t('errors.AGE_PARENT_REQUIRED');
   if (msg.includes('AGE_LOCKED')) return i18n.t('ui.eAGE_LOCKED');
   if (msg.includes('AGE_INVALID')) return i18n.t('ui.eAGE_INVALID');
   if (msg.includes('INVITE_SELF')) return i18n.t('ui.eINVITE_SELF');
@@ -173,11 +173,11 @@ export function mapErrorNl(msg: string | undefined): string {
   if (msg.includes('PIN_NOT_SET')) return i18n.t('ui.ePIN_NOT_SET');
   if (msg.includes('PIN_INVALID')) return i18n.t('ui.ePIN_INVALID');
   if (msg.includes('PIN_SAME_AS_DURESS') || msg.includes('DURESS_SAME_AS_PIN')) return i18n.t('ui.ePIN_SAME');
-  if (msg.includes('PIN_WRONG') || msg.includes('PIN_REQUIRED')) return 'Onjuiste code. Probeer opnieuw.';
+  if (msg.includes('PIN_WRONG') || msg.includes('PIN_REQUIRED')) return i18n.t('errors.pinWrong');
   if (msg.includes('WEAK_PASSWORD')) return i18n.t('ui.eWEAK_PASSWORD');
   if (/invalid code|could not verify|InvalidAccountId|InvalidSecret/i.test(msg)) return i18n.t('ui.eBAD_CODE');
-  if (isNetworkError(msg)) return 'Geen verbinding met de server. Controleer je internet en probeer het opnieuw.';
-  if (/Server Error|Uncaught|\[CONVEX|\[Request ID/i.test(msg)) return 'Er ging iets mis op de server. Probeer het opnieuw.';
+  if (isNetworkError(msg)) return i18n.t('errors.network');
+  if (/Server Error|Uncaught|\[CONVEX|\[Request ID/i.test(msg)) return i18n.t('errors.server');
   return msg;
 }
 

@@ -69,7 +69,16 @@ export default function Premium() {
   const pkg = chosen === 'annual' ? annual : chosen === 'monthly' ? monthly : null;
   const savings = annualSavingsPct(monthly?.product, annual?.product);
   const loadCopy = offeringCopy(load);
-  const shown = pending && status?.premium ? { k: 'ok' as const, t: i18n.t('ui.premThanks') } : msg ?? loadCopy;
+  const shown = pending && status?.premium
+    ? { k: 'ok' as const, t: i18n.t('ui.premThanks') }
+    : pending && !status?.premium
+      ? { k: 'warn' as const, t: msg?.t ?? i18n.t('ui.premBought') }
+      : msg ?? loadCopy;
+  useEffect(() => {
+    if (!pending || status?.premium) return;
+    const timer = setTimeout(() => setMsg({ k: 'warn', t: i18n.t('fix.premActivateSlow') }), 20_000);
+    return () => clearTimeout(timer);
+  }, [pending, status?.premium]);
   const canRetry = load?.state === 'empty' || load?.state === 'error';
 
   const run = async (fn: () => Promise<boolean>) => {
@@ -90,8 +99,8 @@ export default function Premium() {
       <Pressable key={kind} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPlan(kind)}
         style={{ borderWidth: 2, borderColor: on ? t.purple : t.border, backgroundColor: t.card, borderRadius: 16, padding: 14, gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>{kind === 'annual' ? 'Jaar' : 'Maand'}</Text>
-          {kind === 'annual' && savings ? <Text style={{ backgroundColor: t.purple, color: '#fff', fontWeight: '800', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, overflow: 'hidden' }}>Bespaar {savings}%</Text> : null}
+          <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>{kind === 'annual' ? i18n.t('fix.premYear') : i18n.t('fix.premMonth')}</Text>
+          {kind === 'annual' && savings ? <Text style={{ backgroundColor: t.purple, color: '#fff', fontWeight: '800', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, overflow: 'hidden' }}>{i18n.t('fix.premSave', { pct: savings })}</Text> : null}
         </View>
         <Text style={{ color: t.text, fontSize: 16 }}>{p.product.priceString} per {kind === 'annual' ? i18n.t('ui.perYear') : i18n.t('ui.perMonth')}{kind === 'annual' && p.product.pricePerMonthString ? ` · ${p.product.pricePerMonthString} ${i18n.t('ui.perMonth')}` : ''}</Text>
         {trial ? <Text style={{ color: t.green, fontWeight: '700' }}>{trial}</Text> : null}
