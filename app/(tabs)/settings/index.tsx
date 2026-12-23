@@ -85,6 +85,11 @@ function SettingsBody() {
       {showStaffEntry(staffWho) && <StaffSettingsEntry onOpen={() => router.push('/settings/staff')} />}
       <LocationAccessCard variant="settings" />
       <Card>
+        <P>{t('tripTools.favoriteTitle')}</P>
+        <P muted>{t('tripTools.favoriteBody')}</P>
+        <Button title={t('tripTools.favoriteOpen')} variant="secondary" onPress={() => router.push('/settings/reistijd')} />
+      </Card>
+      <Card>
         <LanguagePicker />
       </Card>
       <Card>

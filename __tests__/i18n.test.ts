@@ -199,6 +199,7 @@ describe('trip action recipient copy', () => {
       const phrase = String(i18n.t('emergency.localNumber', { lng }));
       expect(phrase).not.toMatch(fixed);
       expect(String(i18n.t('flow.session.unsafeSub', { lng }))).not.toMatch(fixed);
+      if (lng === 'nl') expect(String(i18n.t('flow.session.unsafeSub', { lng }))).toBe('Melding naar contacten. Belt geen hulpdiensten.');
       expect(String(i18n.t('flow.sosx.queued', { lng, number: phrase }))).not.toMatch(fixed);
       expect(String(i18n.t('flow.sosx.failed', { lng, number: phrase, error: 'offline' }))).not.toMatch(fixed);
       expect(String(i18n.t('ui.placesDisclaimer', { lng }))).not.toMatch(fixed);

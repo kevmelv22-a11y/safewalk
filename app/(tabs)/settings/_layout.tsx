@@ -27,6 +27,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="auto-sms" options={{ title: t('screens.autoSms') }} />
       <Stack.Screen name="dwangcode" options={{ title: t('screens.duress') }} />
       <Stack.Screen name="kinderen" options={{ title: t('screens.children') }} />
+      <Stack.Screen name="reistijd" options={{ title: t('tripTools.favoriteTitle') }} />
     </Stack>
     </ScreenErrorBoundary>
   );
